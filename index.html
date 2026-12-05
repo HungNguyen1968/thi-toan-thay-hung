@@ -818,8 +818,8 @@ function manageTab(){
   const st = E => E.openAt && now < E.openAt ? '<span class="status-wait">Chưa mở</span>' : E.closeAt && now > E.closeAt ? '<span class="status-closed">Đã đóng</span>' : '<span class="status-open">Đang mở</span>';
   return `<section class="block"><h2>Quản lý đề</h2>
     <p class="hint" style="margin-bottom:14px">Bấm Cài đặt để đổi tên đề, thời gian làm bài, số lượt vào thi, giờ mở/đóng đề hoặc cấp lại lượt cho tất cả. Muốn cộng giờ hay cấp lại lượt cho riêng một em, dùng mục Theo dõi trực tiếp. Bấm “Cập nhật từ file” để sửa đáp án hoặc ảnh của đề đã tạo bằng file Excel và ảnh mới, “Tải đáp án” để lấy file Excel đúng với đề đang chạy.</p>
-    <div class="table-wrap"><table><thead><tr><th>Tên đề</th><th></th><th>Mã</th><th>Trạng thái</th><th class="num">Số câu</th><th class="num">Thời gian</th><th class="num">Lượt mỗi thiết bị</th><th>Mở đề</th><th>Đóng đề</th><th>Tạo lúc</th></tr></thead><tbody>
-    ${S.exams.map(E => `<tr><td><strong>${esc(E.title)}</strong></td><td><div class="row nowrap"><button class="btn small" data-act="exam-edit" data-code="${esc(E.code)}">Cài đặt</button><button class="btn small" data-act="exam-sync" data-code="${esc(E.code)}">Cập nhật từ file</button><button class="btn small" data-act="exam-key" data-code="${esc(E.code)}">Tải đáp án</button>${hasEs(E) ? `<button class="btn small" data-act="es-sheet" data-code="${esc(E.code)}">In giấy làm tự luận</button>` : ''}<button class="btn small danger" data-act="del-exam" data-code="${esc(E.code)}">Xoá đề</button></div></td><td class="code-inline">${esc(E.code)}</td><td>${st(E)}</td><td class="num">${E.questions.length}</td><td class="num">${E.duration} phút</td><td class="num">${E.maxLogins || 'Không giới hạn'}</td><td>${E.openAt ? fmtDate(E.openAt) : '–'}</td><td>${E.closeAt ? fmtDate(E.closeAt) : '–'}</td><td>${fmtDate(E.createdAt)}</td></tr>`).join('')}
+    <div class="table-wrap"><table><thead><tr><th class="num">STT</th><th>Tên đề</th><th></th><th>Mã</th><th>Trạng thái</th><th class="num">Số câu</th><th class="num">Thời gian</th><th class="num">Lượt mỗi thiết bị</th><th>Mở đề</th><th>Đóng đề</th><th>Tạo lúc</th></tr></thead><tbody>
+    ${[...S.exams].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).map(E => `<tr><td class="num"><strong>${examNo(E.code)}</strong></td><td><strong>${esc(E.title)}</strong></td><td><div class="row nowrap"><button class="btn small" data-act="exam-edit" data-code="${esc(E.code)}">Cài đặt</button><button class="btn small" data-act="exam-sync" data-code="${esc(E.code)}">Cập nhật từ file</button><button class="btn small" data-act="exam-key" data-code="${esc(E.code)}">Tải đáp án</button>${hasEs(E) ? `<button class="btn small" data-act="es-sheet" data-code="${esc(E.code)}">In giấy làm tự luận</button>` : ''}<button class="btn small danger" data-act="del-exam" data-code="${esc(E.code)}">Xoá đề</button></div></td><td class="code-inline">${esc(E.code)}</td><td>${st(E)}</td><td class="num">${E.questions.length}</td><td class="num">${E.duration} phút</td><td class="num">${E.maxLogins || 'Không giới hạn'}</td><td>${E.openAt ? fmtDate(E.openAt) : '–'}</td><td>${E.closeAt ? fmtDate(E.closeAt) : '–'}</td><td>${fmtDate(E.createdAt)}</td></tr>`).join('')}
     </tbody></table></div></section>`;
 }
 async function editExam(code){
@@ -1040,9 +1040,10 @@ async function loadExams(){
   catch(e){ S.exams = []; toast('Không tải được danh sách đề.', 'err'); }
   if (S.view === 'teacher' && S.ttab !== 'create'){ $('#tpanel').innerHTML = tpanelHTML(); if (S.ttab === 'live' && S.live.watching) paintLive(); if (S.ttab === 'bank') hydrate($('#tpanel')); }
 }
+function examNo(code){ const asc = [...S.exams].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)); return asc.findIndex(e => e.code === code) + 1; }
 function examSelect(id, cur){
   if (!S.exams.length) return `<span class="hint">Chưa có đề nào. Tạo đề ở mục “Tạo đề”.</span>`;
-  return `<label class="field" style="flex:1 1 280px;max-width:520px"><span class="sr">Chọn đề</span><select class="input" id="${id}">${S.exams.map(e => `<option value="${esc(e.code)}" ${e.code === cur ? 'selected' : ''}>${esc(e.title)} – mã ${esc(e.code)}</option>`).join('')}</select></label>`;
+  return `<label class="field" style="flex:1 1 280px;max-width:520px"><span class="sr">Chọn đề</span><select class="input" id="${id}">${S.exams.map(e => `<option value="${esc(e.code)}" ${e.code === cur ? 'selected' : ''}>${examNo(e.code)}. ${esc(e.title)} – mã ${esc(e.code)}</option>`).join('')}</select></label>`;
 }
 
 function createTab(){
@@ -2440,7 +2441,7 @@ function psetTab(){
       <label class="field">Đóng lúc (tuỳ chọn)<input class="input" type="datetime-local" id="ps-close"></label>
       <label class="field">Thời gian làm bài (phút)<input class="input" type="number" min="0" max="600" id="ps-dur" value="0"><span class="hint">0 là không giới hạn. Đồng hồ chạy từ lúc em bấm Bắt đầu.</span></label>
     </div>
-    <fieldset class="pick"><legend>Chọn đề: <span id="ps-count">0</span> đề</legend><div class="pick-grid">${S.exams.map(e => `<label class="check"><input type="checkbox" name="ps-code" value="${esc(e.code)}"><span>${esc(e.title)} <span class="hint" style="display:inline">(${esc(e.code)}, ${e.questions.length} câu)</span></span></label>`).join('')}</div></fieldset>
+    <fieldset class="pick"><legend>Chọn đề: <span id="ps-count">0</span> đề</legend><div class="pick-grid">${S.exams.map(e => `<label class="check"><input type="checkbox" name="ps-code" value="${esc(e.code)}"><span>${examNo(e.code)}. ${esc(e.title)} <span class="hint" style="display:inline">(${esc(e.code)}, ${e.questions.length} câu)</span></span></label>`).join('')}</div></fieldset>
     <fieldset class="pick"><legend>Nội dung</legend><div class="checks" style="margin:4px 0 0">
       <label class="check"><input type="radio" name="ps-mode" value="wrong" checked><span>Chỉ các câu mỗi em đã làm sai. Đề em chưa làm thì lấy tất cả câu.</span></label>
       <label class="check"><input type="radio" name="ps-mode" value="all"><span>Tất cả câu của các đề đã chọn</span></label></div></fieldset>
