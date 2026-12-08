@@ -341,6 +341,7 @@ function toLocalInput(ts){ if (!ts) return ''; const d = new Date(ts); return `$
 /* trạng thái giờ mở đề / hạn nộp: '' = vào được, còn lại là lời báo */
 function timeBlock(E){ const now = Date.now(); if (E.openAt && now < E.openAt) return `Đề chưa mở. Giờ mở đề: ${fmtDate(E.openAt)}.`; if (E.closeAt && now >= E.closeAt) return `Đã hết hạn nộp bài (${fmtDate(E.closeAt)}).`; return ''; }
 const endOf = (E, sess) => Math.min(sess.endAt, E.closeAt || Infinity);
+function examNo(id){ const l = S.exams.slice().sort((a, b) => (a.uploadedAt || 0) - (b.uploadedAt || 0)); const i = l.findIndex(e => e.id === id); return i < 0 ? '' : i + 1; }
 function newCode(){ let c; do { c = rid(6); } while (S.exams.some(e => e.code === c)); return c; }
 async function getExam(id){ if (!S.cache[id]){ const e = await S.be.get('en_exams', id); if (!e) throw new Error('Không tìm thấy đề.'); S.cache[id] = indexExam(e); } return S.cache[id]; }
 async function getKey(id){ if (!S.kcache[id]){ S.kcache[id] = (await S.be.get('en_keys', id)) || { key: {}, expl: {} }; } return S.kcache[id]; }
@@ -793,6 +794,7 @@ function progressTab(){
 
 /* ---------------- GIÁO VIÊN ---------------- */
 async function loadTeacher(){
+  S.tReview = null;
   go('teacher');
   try {
     const [exams, subs] = await Promise.all([S.be.list('en_exams'), S.be.list('en_subs')]); S.exams = exams.sort((a, b) => (b.uploadedAt || 0) - (a.uploadedAt || 0)); S.subs = subs;
@@ -803,8 +805,8 @@ async function loadTeacher(){
   if (S.view === 'teacher') render();
 }
 function teacherView(){
-  const tabs = [['exams', 'Đề thi'], ['live', 'Theo dõi làm bài'], ['results', 'Kết quả'], ['students', 'Học sinh']];
-  const body = S.tab === 'results' ? tResults() : S.tab === 'students' ? tStudents() : S.tab === 'live' ? tLive() : tExams();
+  const tabs = [['exams', 'Đề thi'], ['live', 'Theo dõi làm bài'], ['results', 'Kết quả'], ['twrong', 'Câu sai cần luyện'], ['students', 'Học sinh']];
+  const body = S.tab === 'results' ? tResults() : S.tab === 'students' ? tStudents() : S.tab === 'live' ? tLive() : S.tab === 'twrong' ? tWrong() : tExams();
   clearInterval(S.liveT); if (S.tab === 'live') S.liveT = setInterval(refreshLive, 8000);
   return `<div class="wrap"><nav class="tabs">${tabs.map(([k, l]) => `<button class="tab ${S.tab === k ? 'on' : ''}" data-act="ttab" data-k="${k}">${l}</button>`).join('')}</nav>${body}</div>`;
 }
@@ -814,7 +816,7 @@ function tExams(){
   <h3>Các đề (${S.exams.length})</h3>
   ${S.exams.length ? `<div class="list">${S.exams.map(e => {
     const n = S.subs.filter(s => s.examId === e.id && s.status === 'done').length;
-    return `<div class="item"><div class="grow"><div class="title">${esc(e.title)}</div><div class="row" style="gap:8px;margin:4px 0"><span class="hint">Mã đề</span><b style="font-size:18px;letter-spacing:2px">${esc(e.code || '')}</b><button class="btn small" data-act="t-copy" data-c="${esc(e.code || '')}">Chép mã</button>${e.shuffle === false ? '<span class="chip gray">Không trộn phương án</span>' : '<span class="chip gray">Trộn phương án A–D</span>'}</div>${e.openAt || e.closeAt ? `<div class="hint" style="margin-bottom:4px">${e.openAt ? `Mở đề: <b>${fmtDate(e.openAt)}</b>` : ''}${e.openAt && e.closeAt ? ' · ' : ''}${e.closeAt ? `Hạn nộp: <b>${fmtDate(e.closeAt)}</b>` : ''}${e.open ? (Date.now() < (e.openAt || 0) ? ' <span class="chip amber">Chưa đến giờ mở</span>' : e.closeAt && Date.now() >= e.closeAt ? ' <span class="chip red">Đã hết hạn</span>' : '') : ''}</div>` : ''}<div class="hint">${e.nQ} câu · ${e.duration} phút · đáp án ${e.nKey}/${e.nQ} · lời giải ${e.nExpl}/${e.nQ}${e.hasTrans ? ' · có bản dịch' : ''}${e.nVocab ? ' · ' + e.nVocab + ' từ vựng' : ''} · ${n} bài nộp</div>${e.nKey < e.nQ ? '<span class="chip red">Thiếu đáp án – chưa nên mở</span>' : ''}</div>
+    return `<div class="item"><div class="grow"><div class="title"><span class="chip" style="margin-right:6px">Đề ${examNo(e.id)}</span>${esc(e.title)}</div><div class="row" style="gap:8px;margin:4px 0"><span class="hint">Mã đề</span><b style="font-size:18px;letter-spacing:2px">${esc(e.code || '')}</b><button class="btn small" data-act="t-copy" data-c="${esc(e.code || '')}">Chép mã</button>${e.shuffle === false ? '<span class="chip gray">Không trộn phương án</span>' : '<span class="chip gray">Trộn phương án A–D</span>'}</div><div class="row hint" style="gap:8px;margin-bottom:4px">Mở đề: <b>${e.openAt ? fmtDate(e.openAt) : 'ngay khi bấm Mở cho HS'}</b> · Hạn nộp: <b>${e.closeAt ? fmtDate(e.closeAt) : 'không hạn'}</b>${e.open ? (Date.now() < (e.openAt || 0) ? ' <span class="chip amber">Chưa đến giờ mở</span>' : e.closeAt && Date.now() >= e.closeAt ? ' <span class="chip red">Đã hết hạn</span>' : '') : ''}<button class="btn small" data-act="t-edit" data-id="${esc(e.id)}">Đặt giờ mở đề, hạn nộp</button></div><div class="hint">${e.nQ} câu · ${e.duration} phút · đáp án ${e.nKey}/${e.nQ} · lời giải ${e.nExpl}/${e.nQ}${e.hasTrans ? ' · có bản dịch' : ''}${e.nVocab ? ' · ' + e.nVocab + ' từ vựng' : ''} · ${n} bài nộp</div>${e.nKey < e.nQ ? '<span class="chip red">Thiếu đáp án – chưa nên mở</span>' : ''}</div>
       <span class="chip ${e.open ? '' : 'gray'}">${e.open ? 'Đang mở' : 'Ẩn'}</span>
       <button class="btn small" data-act="t-toggle" data-id="${esc(e.id)}">${e.open ? 'Ẩn đề' : 'Mở cho HS'}</button>
       <button class="btn small" data-act="t-preview" data-id="${esc(e.id)}">Làm thử</button>
@@ -845,14 +847,42 @@ function liveInner(){
       left = l > 0 ? fmtClock(l) : '00:00';
     }
     const ans = s.status === 'done' ? `${s.correct}/${s.total} đúng` : `${s.answered || 0}/${nQ}`;
-    return `<tr><td><b>${esc(s.student)}</b></td><td class="num">${esc(s.examCode || E.code || '')}</td><td class="hint">${esc(s.examTitle || '')}</td><td>${st}</td><td class="num">${ans}</td><td class="num">${left}</td><td>${s.vio && s.vio.n ? `<span class="chip red">${esc(vioText(s.vio))}</span>` : '<span class="hint">0</span>'}${s.reopen ? `<div class="hint">mở lại ${s.reopen} lần</div>` : ''}</td><td class="num hint">${fmtDate(s.startedAt).slice(0, 5)}</td></tr>`;
+    return `<tr><td><b>${esc(s.student)}</b></td><td class="num">${esc(s.examCode || E.code || '')}</td><td class="hint">${examNo(s.examId) ? 'Đề ' + examNo(s.examId) + ': ' : ''}${esc(s.examTitle || '')}</td><td>${st}</td><td class="num">${ans}</td><td class="num">${left}</td><td>${s.vio && s.vio.n ? `<span class="chip red">${esc(vioText(s.vio))}</span>` : '<span class="hint">0</span>'}${s.reopen ? `<div class="hint">mở lại ${s.reopen} lần</div>` : ''}</td><td class="num hint">${fmtDate(s.startedAt).slice(0, 5)}</td></tr>`;
   }).join('')}</tbody></table>`;
+}
+/* ---- câu sai cần luyện (giáo viên) ---- */
+function tWrong(){
+  if (!S.tReview){ S.be.list('en_review').then(l => { S.tReview = {}; l.forEach(d => S.tReview[d.id] = d.items || {}); if (S.view === 'teacher' && S.tab === 'twrong') render(); }).catch(() => { S.tReview = {}; render(); }); return '<p class="hint">Đang tải…</p>'; }
+  const done = S.subs.filter(s => s.status === 'done').sort((a, b) => a.submittedAt - b.submittedAt);
+  if (!done.length) return '<div class="empty">Chưa có bài nộp nào.</div>';
+  const per = new Map(); const qstat = new Map();
+  for (const s of done){
+    const o = per.get(s.studentKey) || { name: s.student, m: new Map() };
+    for (const n of (s.wrong || [])) o.m.set(`${s.examId}:${n}`, { examId: s.examId, n, at: s.submittedAt });
+    per.set(s.studentKey, o);
+  }
+  const latest = {}; done.forEach(s => latest[s.studentKey + '|' + s.examId] = s);
+  Object.values(latest).forEach(s => (s.wrong || []).forEach(n => { const k = `${s.examId}:${n}`; const q = qstat.get(k) || { examId: s.examId, n, names: [] }; q.names.push(s.student); qstat.set(k, q); }));
+  const rowsS = [...per.entries()].map(([k, o]) => {
+    const rv = S.tReview[k] || {}; const all = [...o.m.values()];
+    const pend = all.filter(x => { const r = rv[`${x.examId}:${x.n}`]; return !(r && r.streak >= 2 && r.t > x.at); });
+    return { name: o.name, all: all.length, pend };
+  }).sort((a, b) => b.pend.length - a.pend.length);
+  const top = [...qstat.values()].sort((a, b) => b.names.length - a.names.length).slice(0, 15);
+  const kindOf = x => { const E = S.cache[x.examId] || S.exams.find(e => e.id === x.examId); if (!E || !E.questions) return ''; const q = E.questions.find(q => q.n === x.n); const g = (E.groups || []).find(g => g.id === (q && q.g)); return q ? skillOf(q, g) : ''; };
+  return `<p class="hint">Gom các câu học sinh làm sai hoặc bỏ trống. Em làm lại đúng <b>2 lần liên tiếp</b> ở mục <b>Ôn câu sai</b> (trang của em) thì câu được tính là xong.</p>
+  <table class="t"><thead><tr><th>Học sinh</th><th>Còn phải luyện</th><th>Đã luyện xong</th><th>Theo dạng (còn phải luyện)</th></tr></thead><tbody>${rowsS.map(r => {
+    const bk = {}; r.pend.forEach(x => { const k = kindOf(x) || 'Khác'; bk[k] = (bk[k] || 0) + 1; });
+    return `<tr><td><b>${esc(r.name)}</b></td><td class="num">${r.pend.length ? `<span class="chip red">${r.pend.length} câu</span>` : '<span class="chip">0</span>'}</td><td class="num">${r.all - r.pend.length}/${r.all}</td><td class="hint">${Object.entries(bk).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${esc(k)}: <b>${n}</b>`).join(' · ')}</td></tr>`;
+  }).join('')}</tbody></table>
+  <h3>Câu nhiều em làm sai nhất (lần làm gần nhất)</h3>
+  <table class="t"><thead><tr><th>Đề</th><th>Câu</th><th>Dạng</th><th>Số em sai</th><th>Ai sai</th></tr></thead><tbody>${top.map(q => `<tr><td>Đề ${examNo(q.examId)} <span class="hint">(${esc(codeOf(q.examId))})</span></td><td class="num">${q.n}</td><td class="hint">${esc(kindOf(q))}</td><td class="num"><b>${q.names.length}</b></td><td class="hint">${esc(q.names.join(', '))}</td></tr>`).join('')}</tbody></table>`;
 }
 function tLive(){ return `<div id="live-box">${liveInner()}</div>`; }
 function tResults(){
   const subs = S.subs.slice().sort((a, b) => (b.submittedAt || b.at || 0) - (a.submittedAt || a.at || 0));
-  if (!subs.length) return '<div class="empty">Chưa có bài làm nào.</div>';
-  return `<div class="row" style="margin-bottom:10px"><button class="btn small" data-act="t-reload">Tải lại</button><button class="btn small primary" data-act="t-excel">Tải file Excel kết quả</button></div><table class="t"><thead><tr><th>Học sinh</th><th>Mã đề</th><th>Đề</th><th>Điểm</th><th>Thời gian</th><th>Rời trang</th><th>Lúc</th><th></th></tr></thead><tbody>${subs.map(s => `<tr><td>${esc(s.student)}</td><td class="num"><b>${esc(s.examCode || codeOf(s.examId))}</b></td><td>${esc(s.examTitle)}</td><td class="num"><b>${s.status === 'done' ? fmtNum(s.score) : '<span class="chip amber">đang làm ' + (s.answered || 0) + ' câu</span>'}</b></td><td class="num">${s.timeUsed ? Math.round(s.timeUsed / 60000) + ' phút' : ''}</td><td>${s.vio && s.vio.n ? `<span class="chip red">${esc(vioText(s.vio))}</span>` : '<span class="hint">0</span>'}${s.reopen ? `<div class="hint">mở lại ${s.reopen} lần</div>` : ''}</td><td class="num hint">${fmtDate(s.submittedAt || s.at)}</td><td>${s.status === 'done' ? `<button class="btn small" data-act="r-open" data-id="${esc(s.id)}">Xem</button>` : ''}<button class="btn small ghost danger" data-act="t-delsub" data-id="${esc(s.id)}">Xoá</button></td></tr>`).join('')}</tbody></table>`;
+  if (!subs.length) return '<div class="row" style="margin-bottom:10px"><button class="btn small" data-act="t-reload">Tải lại</button></div><div class="empty">Chưa có bài làm nào.</div>';
+  return `<div class="row" style="margin-bottom:10px"><button class="btn small" data-act="t-reload">Tải lại</button><button class="btn small primary" data-act="t-excel">Tải file Excel kết quả</button></div><table class="t"><thead><tr><th>Học sinh</th><th>Mã đề</th><th>Đề</th><th>Điểm</th><th>Thời gian</th><th>Rời trang</th><th>Lúc</th><th></th></tr></thead><tbody>${subs.map(s => `<tr><td>${esc(s.student)}</td><td class="num"><b>${esc(s.examCode || codeOf(s.examId))}</b></td><td>${examNo(s.examId) ? 'Đề ' + examNo(s.examId) + ': ' : ''}${esc(s.examTitle)}</td><td class="num"><b>${s.status === 'done' ? fmtNum(s.score) : '<span class="chip amber">đang làm ' + (s.answered || 0) + ' câu</span>'}</b></td><td class="num">${s.timeUsed ? Math.round(s.timeUsed / 60000) + ' phút' : ''}</td><td>${s.vio && s.vio.n ? `<span class="chip red">${esc(vioText(s.vio))}</span>` : '<span class="hint">0</span>'}${s.reopen ? `<div class="hint">mở lại ${s.reopen} lần</div>` : ''}</td><td class="num hint">${fmtDate(s.submittedAt || s.at)}</td><td>${s.status === 'done' ? `<button class="btn small" data-act="r-open" data-id="${esc(s.id)}">Xem</button>` : ''}<button class="btn small ghost danger" data-act="t-delsub" data-id="${esc(s.id)}">Xoá</button></td></tr>`).join('')}</tbody></table>`;
 }
 function tStudents(){
   const r = S.roster || { students: [] };
@@ -899,8 +929,8 @@ async function exportExcel(){
   const done = S.subs.filter(x => x.status === 'done').sort((a, b) => a.submittedAt - b.submittedAt);
   if (!done.length) return toast('Chưa có bài nộp nào.');
   const ex = id => S.exams.find(e => e.id === id) || {};
-  const rows = [['Họ tên', 'Mã đề', 'Tên đề', 'Lần làm', 'Điểm (thang 10)', 'Số câu đúng', 'Tổng số câu', 'Thời gian làm (phút)', 'Số lần rời trang', 'Tổng thời gian rời trang', 'Chi tiết rời trang', 'Mở lại bài', 'Tự nộp khi hết giờ', 'Bắt đầu', 'Nộp lúc'],
-    ...done.map(x => [x.student, x.examCode || ex(x.examId).code || '', x.examTitle || ex(x.examId).title || '', x.attempt || '', r2(x.score), x.correct, x.total, Math.round((x.timeUsed || 0) / 60000), (x.vio && x.vio.n) || 0, x.vio && x.vio.n ? fmtDur(x.vio.ms) : '', ((x.vio && x.vio.log) || []).map(v => `${fmtDate(v.t).slice(0, 5)} (${fmtDur(v.d)})`).join('; '), x.reopen || 0, x.auto ? 'Có' : '', fmtDate(x.startedAt), fmtDate(x.submittedAt)])];
+  const rows = [['Họ tên', 'Mã đề', 'Đề số', 'Tên đề', 'Lần làm', 'Điểm (thang 10)', 'Số câu đúng', 'Tổng số câu', 'Thời gian làm (phút)', 'Số lần rời trang', 'Tổng thời gian rời trang', 'Chi tiết rời trang', 'Mở lại bài', 'Tự nộp khi hết giờ', 'Bắt đầu', 'Nộp lúc'],
+    ...done.map(x => [x.student, x.examCode || ex(x.examId).code || '', examNo(x.examId), x.examTitle || ex(x.examId).title || '', x.attempt || '', r2(x.score), x.correct, x.total, Math.round((x.timeUsed || 0) / 60000), (x.vio && x.vio.n) || 0, x.vio && x.vio.n ? fmtDur(x.vio.ms) : '', ((x.vio && x.vio.log) || []).map(v => `${fmtDate(v.t).slice(0, 5)} (${fmtDur(v.d)})`).join('; '), x.reopen || 0, x.auto ? 'Có' : '', fmtDate(x.startedAt), fmtDate(x.submittedAt)])];
   const stu = new Map();
   done.forEach(x => { const r = stu.get(x.studentKey) || { name: x.student, m: new Map(), all: [] }; r.m.set(x.examId, x); r.all.push(x.score); stu.set(x.studentKey, r); });
   const used = S.exams.filter(e => done.some(x => x.examId === e.id)).concat([...new Set(done.map(x => x.examId))].filter(id => !S.exams.some(e => e.id === id)).map(id => ({ id, title: (done.find(x => x.examId === id) || {}).examTitle || id, code: '' })));
@@ -1013,7 +1043,7 @@ document.addEventListener('click', async e => {
     case 't-edit': return editExam(b.dataset.id);
     case 't-del': { const ex = S.exams.find(x => x.id === b.dataset.id); if (!(await modal({ title: 'Xoá đề', body: `Xoá “${ex.title}” khỏi trang? Bài làm của học sinh vẫn giữ trong mục Kết quả.`, ok: 'Xoá' }))) return; await S.be.del('en_exams', ex.id); await S.be.del('en_keys', ex.id); return loadTeacher(); }
     case 't-delsub': { if (!(await modal({ title: 'Xoá bài làm', body: 'Xoá bài làm này?', ok: 'Xoá' }))) return; await S.be.del('en_subs', b.dataset.id); return loadTeacher(); }
-    case 't-reload': return loadTeacher();
+    case 't-reload': S.tReview = null; return loadTeacher();
     case 't-excel': return exportExcel();
   }
 });
