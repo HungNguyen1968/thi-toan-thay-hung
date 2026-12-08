@@ -489,10 +489,10 @@ async function startExam(id, preview){
   clearInterval(S.xTick); S.xTick = setInterval(tick, 1000); tick();
   if (sess.awayAt) awayEnd(); else if (sess.reopen && !preview) pushProgress(E, sess, true);
 }
-function subBase(E, sess){ return { examId: E.id, examTitle: E.title, examCode: E.code || '', student: S.me.name, studentKey: S.me.key, attempt: sess.attempt, startedAt: sess.startedAt, vio: { n: (sess.vio || {}).n || 0, ms: (sess.vio || {}).ms || 0, log: (sess.vio || {}).log || [] }, reopen: sess.reopen || 0, shuffled: !!sess.perm }; }
+function subBase(E, sess){ return { examId: E.id, examTitle: E.title, examCode: E.code || '', student: S.me.name, studentKey: S.me.key, attempt: sess.attempt, startedAt: sess.startedAt, endAt: S.x && S.x.preview ? sess.endAt : Math.min(sess.endAt, E.closeAt || Infinity), vio: { n: (sess.vio || {}).n || 0, ms: (sess.vio || {}).ms || 0, log: (sess.vio || {}).log || [] }, reopen: sess.reopen || 0, shuffled: !!sess.perm }; }
 async function pushProgress(E, sess, force){
   if (S.x && S.x.preview) return;
-  const now = Date.now(); if (!force && now - (sess._pushed || 0) < 20000) return;
+  const now = Date.now(); if (!force && now - (sess._pushed || 0) < 15000) return;
   sess._pushed = now;
   try { await S.be.set('en_subs', sess.subId, { ...subBase(E, sess), status: 'doing', answered: Object.keys(sess.answers).length, answers: sess.answers, at: now }); } catch(e){}
 }
@@ -803,8 +803,9 @@ async function loadTeacher(){
   if (S.view === 'teacher') render();
 }
 function teacherView(){
-  const tabs = [['exams', 'Đề thi'], ['results', 'Kết quả'], ['students', 'Học sinh']];
-  const body = S.tab === 'results' ? tResults() : S.tab === 'students' ? tStudents() : tExams();
+  const tabs = [['exams', 'Đề thi'], ['live', 'Theo dõi làm bài'], ['results', 'Kết quả'], ['students', 'Học sinh']];
+  const body = S.tab === 'results' ? tResults() : S.tab === 'students' ? tStudents() : S.tab === 'live' ? tLive() : tExams();
+  clearInterval(S.liveT); if (S.tab === 'live') S.liveT = setInterval(refreshLive, 8000);
   return `<div class="wrap"><nav class="tabs">${tabs.map(([k, l]) => `<button class="tab ${S.tab === k ? 'on' : ''}" data-act="ttab" data-k="${k}">${l}</button>`).join('')}</nav>${body}</div>`;
 }
 function tExams(){
@@ -821,6 +822,33 @@ function tExams(){
       <button class="btn small ghost danger" data-act="t-del" data-id="${esc(e.id)}">Xoá</button></div>`;
   }).join('')}</div>` : '<div class="empty">Chưa có đề. Bấm “Chọn file đề…” để thêm.</div>'}`;
 }
+/* ---- theo dõi làm bài (tự cập nhật 8 giây/lần) ---- */
+async function refreshLive(){
+  if (S.view !== 'teacher' || S.tab !== 'live') return clearInterval(S.liveT);
+  try { S.subs = await S.be.list('en_subs'); } catch(e){ return; }
+  const el = $('#live-box'); if (el) el.innerHTML = liveInner();
+}
+function liveInner(){
+  const now = Date.now(); const day = now - 12 * 3600000;
+  const rows = S.subs.filter(s => s.status !== 'done' ? (s.at || s.startedAt || 0) > day - 12 * 3600000 : (s.submittedAt || 0) > day).sort((a, b) => (a.status === 'done') - (b.status === 'done') || (b.at || b.submittedAt || 0) - (a.at || a.submittedAt || 0));
+  const doing = rows.filter(s => s.status !== 'done');
+  const head = `<p>Đang làm: <b>${doing.length}</b> · Đã nộp trong 12 giờ qua: <b>${rows.length - doing.length}</b> · <span class="hint">cập nhật lúc ${fmtDate(now).slice(0, 5)} (tự cập nhật 8 giây/lần)</span></p>`;
+  if (!rows.length) return head + '<div class="empty">Chưa có học sinh nào làm bài trong 12 giờ qua.</div>';
+  return head + `<table class="t"><thead><tr><th>Học sinh</th><th>Mã đề</th><th>Đề</th><th>Trạng thái</th><th>Đã chọn</th><th>Còn lại</th><th>Rời trang</th><th>Bắt đầu</th></tr></thead><tbody>${rows.map(s => {
+    const E = S.exams.find(e => e.id === s.examId) || {}; const nQ = E.nQ || s.total || 40;
+    let st, left = '';
+    if (s.status === 'done'){ st = `<span class="chip">Đã nộp ${fmtDate(s.submittedAt).slice(0, 5)}</span> <b>${fmtNum(s.score)}</b>`; }
+    else {
+      const end = s.endAt || ((s.startedAt || 0) + (E.duration || 50) * 60000); const l = (end - now) / 1000;
+      const stale = now - (s.at || 0) > 60000;
+      st = l <= -60 ? '<span class="chip red">Quá giờ, chưa nộp</span>' : stale ? '<span class="chip amber">Đang làm (mất tín hiệu?)</span>' : '<span class="chip amber">Đang làm</span>';
+      left = l > 0 ? fmtClock(l) : '00:00';
+    }
+    const ans = s.status === 'done' ? `${s.correct}/${s.total} đúng` : `${s.answered || 0}/${nQ}`;
+    return `<tr><td><b>${esc(s.student)}</b></td><td class="num">${esc(s.examCode || E.code || '')}</td><td class="hint">${esc(s.examTitle || '')}</td><td>${st}</td><td class="num">${ans}</td><td class="num">${left}</td><td>${s.vio && s.vio.n ? `<span class="chip red">${esc(vioText(s.vio))}</span>` : '<span class="hint">0</span>'}${s.reopen ? `<div class="hint">mở lại ${s.reopen} lần</div>` : ''}</td><td class="num hint">${fmtDate(s.startedAt).slice(0, 5)}</td></tr>`;
+  }).join('')}</tbody></table>`;
+}
+function tLive(){ return `<div id="live-box">${liveInner()}</div>`; }
 function tResults(){
   const subs = S.subs.slice().sort((a, b) => (b.submittedAt || b.at || 0) - (a.submittedAt || a.at || 0));
   if (!subs.length) return '<div class="empty">Chưa có bài làm nào.</div>';
