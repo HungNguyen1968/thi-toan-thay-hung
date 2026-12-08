@@ -203,16 +203,22 @@ details.ex>summary{cursor:pointer;color:var(--pen);font-weight:700;font-size:14p
 <div id="modal-root"></div>
 <script>
 'use strict';
-/* Dùng chung dự án Firebase với trang Thi Toán (chung mã khoá giáo viên và danh sách học sinh).
-   Dữ liệu môn Anh nằm trong các bảng riêng bắt đầu bằng en_. Mở trang với ?local=1 để thử trên một máy. */
+/* Dự án Firebase riêng cho môn Anh + Văn (thi-anh-van-thayhung), tách khỏi trang Toán.
+   Dữ liệu môn Anh nằm trong các bảng bắt đầu bằng en_. Mở trang với ?local=1 để thử trên một máy. */
 const FIREBASE_CONFIG = {
-  apiKey: "AIzaSyBlSLK8KP6TpgMp72FyOSWuE262dfn9vgk",
-  authDomain: "thi-online-toan-thayhung.firebaseapp.com",
-  projectId: "thi-online-toan-thayhung",
-  storageBucket: "thi-online-toan-thayhung.firebasestorage.app",
-  messagingSenderId: "356255155851",
-  appId: "1:356255155851:web:e4fb99bd46e0417015768e"
+  apiKey: "AIzaSyBn8ayWMdG0vz9KqLHk7F8fY1i-56-RXhQ",
+  authDomain: "thi-anh-van-thayhung.firebaseapp.com",
+  projectId: "thi-anh-van-thayhung",
+  storageBucket: "thi-anh-van-thayhung.firebasestorage.app",
+  messagingSenderId: "758310525606",
+  appId: "1:758310525606:web:a8c3eff978ee0ff7533267"
 };
+/* Danh sách học sinh và mã khoá giáo viên vẫn đọc từ dự án Toán, để thầy chỉ quản lý một nơi (trang Toán). */
+const SHARED_FS = 'https://firestore.googleapis.com/v1/projects/thi-online-toan-thayhung/databases/(default)/documents';
+const SHARED_KEY = 'AIzaSyBlSLK8KP6TpgMp72FyOSWuE262dfn9vgk';
+const SHARED_COLS = ['roster', 'config'];
+function fsDec(v){ if (!v) return null; if ('stringValue' in v) return v.stringValue; if ('integerValue' in v) return +v.integerValue; if ('doubleValue' in v) return v.doubleValue; if ('booleanValue' in v) return v.booleanValue; if ('nullValue' in v) return null; if ('timestampValue' in v) return v.timestampValue; if ('mapValue' in v){ const o = {}; for (const [k, x] of Object.entries(v.mapValue.fields || {})) o[k] = fsDec(x); return o; } if ('arrayValue' in v) return (v.arrayValue.values || []).map(fsDec); return null; }
+async function sharedGet(col, id){ const r = await fetch(`${SHARED_FS}/${col}/${encodeURIComponent(id)}?key=${SHARED_KEY}`); if (r.status === 404) return null; if (!r.ok) throw new Error('Lỗi ' + r.status); const d = await r.json(); return fsDec({ mapValue: { fields: d.fields || {} } }); }
 const LOCAL = /[?&]local=1/.test(location.search) || !FIREBASE_CONFIG;
 
 /* ---------------- tiện ích ---------------- */
@@ -279,7 +285,7 @@ async function makeFirebaseBackend(cfg){
   const q = (col, field, value) => { let r = fs.collection(col); if (field !== undefined) r = r.where(field, '==', value); return r; };
   return {
     kind: 'firebase',
-    async get(col, id){ const s = await fs.collection(col).doc(id).get(); return s.exists ? s.data() : null; },
+    async get(col, id){ if (SHARED_COLS.includes(col)) return sharedGet(col, id); const s = await fs.collection(col).doc(id).get(); return s.exists ? s.data() : null; },
     async set(col, id, data){ await fs.collection(col).doc(id).set(JSON.parse(JSON.stringify(data))); },
     async del(col, id){ await fs.collection(col).doc(id).delete(); },
     async list(col, field, value){ const s = await q(col, field, value).get(); return s.docs.map(d => ({ ...d.data(), id: d.id })); }
