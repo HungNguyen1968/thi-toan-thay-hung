@@ -344,8 +344,18 @@ function fmtDur(ms){ const s = Math.round(ms / 1000); return s < 60 ? s + ' giâ
 function vioText(v){ return v && v.n ? `${v.n} lần · ${fmtDur(v.ms || 0)}` : ''; }
 function toLocalInput(ts){ if (!ts) return ''; const d = new Date(ts); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; }
 function timeBlock(E){ const now = Date.now(); if (E.openAt && now < E.openAt) return `Đề chưa mở. Giờ mở đề: ${fmtDate(E.openAt)}.`; if (E.closeAt && now >= E.closeAt) return `Đã hết hạn nộp bài (${fmtDate(E.closeAt)}).`; return ''; }
-const endOf = (E, sess) => S.x && S.x.preview ? sess.endAt : Math.min(sess.endAt, E.closeAt || Infinity);
-const graceEnd = (E, sess) => endOf(E, sess) + GRACE_MIN * 60000;
+const endOf = (E, sess) => (S.x && S.x.preview ? sess.endAt : Math.min(sess.endAt, E.closeAt || Infinity)) + (+sess.extra || 0) * 60000;
+/* Giáo viên cộng thêm giờ: lưu ở vn_extra/<mã bài>, máy học sinh đọc định kỳ */
+async function pullExtra(E, sess, quiet){
+  if (!sess || !sess.subId || (S.x && S.x.preview)) return;
+  let d; try { d = await S.be.get('vn_extra', sess.subId); } catch(e){ return; }
+  const m = d ? +d.min || 0 : 0; if (m === (+sess.extra || 0)) return;
+  const add = m - (+sess.extra || 0); sess.extra = m; sess.graceShown = false;
+  if (S.x && S.x.sess === sess){ save(false); pushProgress(E, sess, true); render(); if (!quiet) toast(`Thầy đã cộng thêm ${add} phút làm bài.`); }
+  else LS.setJSON(sessKey(E.id), sess);
+}
+const gMin = E => (E && E.photoMin != null && E.photoMin !== '' ? Math.max(0, +E.photoMin) : GRACE_MIN);
+const graceEnd = (E, sess) => endOf(E, sess) + gMin(E) * 60000;
 function examNo(id){ const l = S.exams.slice().sort((a, b) => (a.uploadedAt || 0) - (b.uploadedAt || 0)); const i = l.findIndex(e => e.id === id); return i < 0 ? '' : i + 1; }
 function newCode(){ let c; do { c = rid(6); } while (S.exams.some(e => e.code === c)); return c; }
 function indexExam(E){ E._q = {}; E.questions.forEach(q => E._q[q.n] = q); E._p = {}; E.parts.forEach(p => E._p[p.id] = p); return E; }
@@ -503,13 +513,14 @@ async function startExam(id, preview){
   let sess = preview ? null : LS.getJSON(sessKey(id));
   if (sess && sess.done) sess = null;
   S.x = { E, sess, preview };
+  if (sess && !preview) await pullExtra(E, sess, true);
   if (sess && Date.now() > graceEnd(E, sess) + 5000) return submitExam(true);
   if (!sess && !preview){ const tb = timeBlock(E); if (tb) return modal({ title: examName(E), body: tb, ok: 'Đóng', cancel: '' }); }
   if (!sess){
     const dur = E.duration || 120;
     const ok = await modal({ title: examName(E), html: `<p>${E.questions.length} câu · <b>${dur} phút</b>. Đồng hồ chạy ngay khi bắt đầu.</p>
       <p><b>Cách làm bài:</b> với mỗi câu, em <b>gõ câu trả lời</b> vào ô, hoặc <b>viết ra giấy rồi chụp ảnh</b> tải lên (được nhiều ảnh). Phần Viết nên làm ra giấy như thi thật.</p>
-      <p>Hết ${dur} phút, em còn <b>${GRACE_MIN} phút</b> chỉ để chụp và tải ảnh, sau đó bài tự nộp.</p>
+      <p>Hết ${dur} phút, em còn <b>${gMin(E)} phút</b> chỉ để chụp và tải ảnh, sau đó bài tự nộp.</p>
       ${E.openAt ? `<p>Đề mở lúc: <b>${fmtDate(E.openAt)}</b>.</p>` : ''}${E.closeAt && !preview ? `<p>Hạn nộp bài: <b>${fmtDate(E.closeAt)}</b>.</p>` : ''}
       <p><b>Không rời trang khi đang thi</b>: mỗi lần chuyển sang ứng dụng hay trang khác đều bị ghi lại (trừ lúc em chụp hoặc chọn ảnh).</p>`, ok: 'Bắt đầu' });
     if (!ok){ S.x = null; return; }
@@ -522,7 +533,7 @@ async function startExam(id, preview){
   clearInterval(S.xTick); S.xTick = setInterval(tick, 1000); tick();
   if (sess.awayAt) awayEnd(); else if (sess.reopen && !preview) pushProgress(E, sess, true);
 }
-function subBase(E, sess){ return { examId: E.id, examTitle: E.title, examCode: E.code || '', student: S.me.name, studentKey: S.me.key, attempt: sess.attempt, startedAt: sess.startedAt, endAt: endOf(E, sess), vio: { n: (sess.vio || {}).n || 0, ms: (sess.vio || {}).ms || 0, log: (sess.vio || {}).log || [] }, reopen: sess.reopen || 0 }; }
+function subBase(E, sess){ return { examId: E.id, examTitle: E.title, examCode: E.code || '', student: S.me.name, studentKey: S.me.key, attempt: sess.attempt, startedAt: sess.startedAt, endAt: endOf(E, sess), extra: +sess.extra || 0, vio: { n: (sess.vio || {}).n || 0, ms: (sess.vio || {}).ms || 0, log: (sess.vio || {}).log || [] }, reopen: sess.reopen || 0 }; }
 async function pushProgress(E, sess, force){
   if (S.x && S.x.preview) return;
   const now = Date.now(); if (!force && now - (sess._pushed || 0) < 15000) return;
@@ -534,6 +545,7 @@ const inGrace = () => S.x && Date.now() >= endOf(S.x.E, S.x.sess);
 function tick(){
   if (S.view !== 'exam' || !S.x) return clearInterval(S.xTick);
   const { E, sess } = S.x; const now = Date.now();
+  if (!S.x.preview && now - (S.x._px || 0) > 20000){ S.x._px = now; pullExtra(E, sess); }
   const el = $('#xtimer');
   if (now < endOf(E, sess)){
     const left = (endOf(E, sess) - now) / 1000;
@@ -541,7 +553,7 @@ function tick(){
     if (Math.abs(left - 300) < 0.6) toast('Còn 5 phút!');
   } else {
     const left = (graceEnd(E, sess) - now) / 1000;
-    if (!sess.graceShown){ sess.graceShown = true; save(); render(); modal({ title: 'Hết giờ làm bài', html: `<p>Em còn <b>${GRACE_MIN} phút</b> để chụp và tải ảnh bài viết trên giấy. Ô gõ chữ đã khoá.</p><p>Tải ảnh xong thì bấm <b>Nộp bài</b>. Hết ${GRACE_MIN} phút bài tự nộp.</p>`, ok: 'Đã hiểu', cancel: '' }); }
+    if (!sess.graceShown && gMin(E) > 0){ sess.graceShown = true; save(); render(); modal({ title: 'Hết giờ làm bài', html: `<p>Em còn <b>${gMin(E)} phút</b> để chụp và tải ảnh bài viết trên giấy. Ô gõ chữ đã khoá.</p><p>Tải ảnh xong thì bấm <b>Nộp bài</b>. Hết ${gMin(E)} phút bài tự nộp.</p>`, ok: 'Đã hiểu', cancel: '' }); }
     if (el){ el.textContent = 'Nộp ảnh ' + fmtClock(left); el.classList.add('warn'); }
     if (left <= 0){ clearInterval(S.xTick); submitExam(true); }
   }
@@ -746,7 +758,7 @@ function tExams(){
   <h3>Các đề (${S.exams.length})</h3>
   ${S.exams.length ? `<div class="list">${S.exams.map(e => {
     const n = S.subs.filter(s => s.examId === e.id && s.status === 'done').length;
-    return `<div class="item"><div class="grow"><div class="title"><span class="chip" style="margin-right:6px">Đề ${examNo(e.id)}</span>${esc(e.title)}</div><div class="row" style="gap:8px;margin:4px 0"><span class="hint">Mã đề</span><b style="font-size:18px;letter-spacing:2px">${esc(e.code || '')}</b><button class="btn small" data-act="t-copy" data-c="${esc(e.code || '')}">Chép mã</button></div><div class="row" style="gap:8px;margin-bottom:4px;font-size:15px">🕒 Mở đề: <b>${e.openAt ? fmtDate(e.openAt) : 'ngay khi bấm Mở cho HS'}</b> · Hạn nộp: <b>${e.closeAt ? fmtDate(e.closeAt) : 'không hạn'}</b></div><div class="hint">${e.questions.length} câu · ${e.duration} phút · hướng dẫn chấm ${e.nGuide}/${e.questions.length} câu · ${n} bài nộp</div></div>
+    return `<div class="item"><div class="grow"><div class="title"><span class="chip" style="margin-right:6px">Đề ${examNo(e.id)}</span>${esc(e.title)}</div><div class="row" style="gap:8px;margin:4px 0"><span class="hint">Mã đề</span><b style="font-size:18px;letter-spacing:2px">${esc(e.code || '')}</b><button class="btn small" data-act="t-copy" data-c="${esc(e.code || '')}">Chép mã</button></div><div class="row" style="gap:8px;margin-bottom:4px;font-size:15px">🕒 Mở đề: <b>${e.openAt ? fmtDate(e.openAt) : 'ngay khi bấm Mở cho HS'}</b> · Hạn nộp: <b>${e.closeAt ? fmtDate(e.closeAt) : 'không hạn'}</b></div><div class="hint">${e.questions.length} câu · ${e.duration} phút + ${gMin(e)} phút nộp ảnh · hướng dẫn chấm ${e.nGuide}/${e.questions.length} câu · ${n} bài nộp</div></div>
       <span class="chip ${examStatus(e)[1]}">${examStatus(e)[0]}</span>
       <button class="btn small" data-act="t-toggle" data-id="${esc(e.id)}">${e.open ? 'Ẩn đề' : 'Mở cho HS'}</button>
       <button class="btn small" data-act="t-preview" data-id="${esc(e.id)}">Làm thử</button>
@@ -757,6 +769,7 @@ function tExams(){
 async function refreshLive(){
   if (S.view !== 'teacher' || S.tab !== 'live') return clearInterval(S.liveT);
   try { S.subs = await S.be.list('vn_subs'); } catch(e){ return; }
+  try { const xs = await S.be.list('vn_extra'); S.extra = {}; xs.forEach(x => { if (x.subId) S.extra[x.subId] = +x.min || 0; }); } catch(e){}
   const el = $('#live-box'); if (el) el.innerHTML = liveInner();
 }
 function liveInner(){
@@ -765,17 +778,17 @@ function liveInner(){
   const doing = rows.filter(s => s.status !== 'done');
   const head = `<p>Đang làm: <b>${doing.length}</b> · Đã nộp trong 12 giờ qua: <b>${rows.length - doing.length}</b> · <span class="hint">tự cập nhật 8 giây/lần</span></p>`;
   if (!rows.length) return head + '<div class="empty">Chưa có học sinh nào làm bài trong 12 giờ qua.</div>';
-  return head + `<table class="t"><thead><tr><th>Học sinh</th><th>Mã đề</th><th>Trạng thái</th><th>Đã làm</th><th>Còn lại</th><th>Rời trang</th><th>Bắt đầu</th></tr></thead><tbody>${rows.map(s => {
+  return head + `<table class="t"><thead><tr><th>Học sinh</th><th>Mã đề</th><th>Trạng thái</th><th>Đã làm</th><th>Còn lại</th><th>Rời trang</th><th>Bắt đầu</th><th></th></tr></thead><tbody>${rows.map(s => {
     const E = S.exams.find(e => e.id === s.examId) || {}; const nQ = (E.questions || []).length || s.total || 7;
     let st, left = '';
     if (s.status === 'done') st = `<span class="chip">Đã nộp ${fmtDate(s.submittedAt).slice(0, 5)}</span> ${isGraded(s) ? bigScore(s.score) : '<span class="chip amber">chờ chấm</span>'}`;
     else {
-      const end = s.endAt || ((s.startedAt || 0) + (E.duration || 120) * 60000); const l = (end - now) / 1000;
+      const ex = (S.extra && S.extra[s.id] != null) ? S.extra[s.id] : (+s.extra || 0); const end = (s.endAt || ((s.startedAt || 0) + (E.duration || 120) * 60000)) - (+s.extra || 0) * 60000 + ex * 60000; const l = (end - now) / 1000;
       const stale = now - (s.at || 0) > 60000;
-      st = l <= -GRACE_MIN * 60 - 60 ? '<span class="chip red">Quá giờ, chưa nộp</span>' : l <= 0 ? '<span class="chip amber">Đang nộp ảnh</span>' : stale ? '<span class="chip amber">Đang làm (mất tín hiệu?)</span>' : '<span class="chip amber">Đang làm</span>';
+      st = l <= -gMin(E) * 60 - 60 ? '<span class="chip red">Quá giờ, chưa nộp</span>' : l <= 0 ? '<span class="chip amber">Đang nộp ảnh</span>' : stale ? '<span class="chip amber">Đang làm (mất tín hiệu?)</span>' : '<span class="chip amber">Đang làm</span>';
       left = l > 0 ? fmtClock(l) : '00:00';
     }
-    return `<tr><td><b>${esc(s.student)}</b></td><td class="num">${esc(s.examCode || E.code || '')}</td><td>${st}</td><td class="num">${s.answered || 0}/${nQ}</td><td class="num">${left}</td><td>${s.vio && s.vio.n ? `<span class="chip red">${esc(vioText(s.vio))}</span>` : '<span class="hint">0</span>'}${s.reopen ? `<div class="hint">mở lại ${s.reopen} lần</div>` : ''}</td><td class="num hint">${fmtDate(s.startedAt).slice(0, 5)}</td></tr>`;
+    return `<tr><td><b>${esc(s.student)}</b></td><td class="num">${esc(s.examCode || E.code || '')}</td><td>${st}</td><td class="num">${s.answered || 0}/${nQ}</td><td class="num">${left}</td><td>${s.vio && s.vio.n ? `<span class="chip red">${esc(vioText(s.vio))}</span>` : '<span class="hint">0</span>'}${s.reopen ? `<div class="hint">mở lại ${s.reopen} lần</div>` : ''}</td><td class="num hint">${fmtDate(s.startedAt).slice(0, 5)}</td><td>${s.status !== 'done' ? `<button class="btn small primary" data-act="t-addtime" data-id="${esc(s.id)}">+ Thêm giờ</button>${(S.extra && S.extra[s.id]) ? `<div class="hint">đã cộng ${S.extra[s.id]} phút</div>` : ''}` : ''}</td></tr>`;
   }).join('')}</tbody></table>`;
 }
 function tLive(){ return `<div id="live-box">${liveInner()}</div>`; }
@@ -850,10 +863,10 @@ async function exportExcel(){
 }
 async function editExam(id){
   const e = S.exams.find(x => x.id === id); if (!e) return;
-  const ok = await modal({ title: 'Sửa đề', html: `<label class="field">Tên đề<input class="input" id="e-t" value="${esc(e.title)}"></label><label class="field">Thời gian (phút)<input class="input" id="e-d" type="number" min="5" max="240" value="${e.duration}"></label><label class="field">Ngày giờ mở đề (đặt giờ thì đề tự mở đúng giờ; để trống = mở ngay khi bấm Mở cho HS)<input class="input" type="datetime-local" id="e-o" value="${toLocalInput(e.openAt)}"></label><label class="field">Hạn nộp bài (để trống = không hạn)<input class="input" type="datetime-local" id="e-x" value="${toLocalInput(e.closeAt)}"></label><label class="row" style="gap:8px;margin-top:6px"><input type="checkbox" id="e-c"> Đổi mã đề mới (mã cũ hết dùng được)</label>`, ok: 'Lưu',
-    validate: (_, el) => { const t = $('#e-t', el).value.trim(); const d = +$('#e-d', el).value; if (!t) return 'Nhập tên đề.'; if (!(d >= 5)) return 'Thời gian không hợp lệ.'; const ov = $('#e-o', el).value, xv = $('#e-x', el).value; const oa = ov ? new Date(ov).getTime() : null, xa = xv ? new Date(xv).getTime() : null; if (oa && xa && xa <= oa) return 'Hạn nộp phải sau giờ mở đề.'; S._e = { t, d, nc: $('#e-c', el).checked, oa, xa }; return ''; } });
+  const ok = await modal({ title: 'Sửa đề', html: `<label class="field">Tên đề<input class="input" id="e-t" value="${esc(e.title)}"></label><label class="field">Thời gian (phút)<input class="input" id="e-d" type="number" min="5" max="240" value="${e.duration}"></label><label class="field">Ngày giờ mở đề (đặt giờ thì đề tự mở đúng giờ; để trống = mở ngay khi bấm Mở cho HS)<input class="input" type="datetime-local" id="e-o" value="${toLocalInput(e.openAt)}"></label><label class="field">Hạn nộp bài (để trống = không hạn)<input class="input" type="datetime-local" id="e-x" value="${toLocalInput(e.closeAt)}"></label><label class="field">Thêm phút để chụp và nộp ảnh bài viết<input class="input" type="number" min="0" max="60" id="e-p" value="${gMin(e)}"><span class="hint">Hết giờ làm bài, học sinh chỉ còn được chụp và nộp ảnh trong số phút này.</span></label><label class="row" style="gap:8px;margin-top:6px"><input type="checkbox" id="e-c"> Đổi mã đề mới (mã cũ hết dùng được)</label>`, ok: 'Lưu',
+    validate: (_, el) => { const t = $('#e-t', el).value.trim(); const d = +$('#e-d', el).value; if (!t) return 'Nhập tên đề.'; if (!(d >= 5)) return 'Thời gian không hợp lệ.'; const ov = $('#e-o', el).value, xv = $('#e-x', el).value; const oa = ov ? new Date(ov).getTime() : null, xa = xv ? new Date(xv).getTime() : null; if (oa && xa && xa <= oa) return 'Hạn nộp phải sau giờ mở đề.'; const pm = Math.round(+$('#e-p', el).value); if (!(pm >= 0 && pm <= 60)) return 'Số phút nộp ảnh từ 0 đến 60.'; S._e = { t, d, nc: $('#e-c', el).checked, oa, xa, pm }; return ''; } });
   if (!ok) return;
-  const full = await S.be.get('vn_exams', id); full.title = S._e.t; full.duration = S._e.d; full.openAt = S._e.oa; full.closeAt = S._e.xa; if (S._e.oa) full.open = true; if (S._e.nc || !full.code) full.code = newCode(); full.updatedAt = Date.now();
+  const full = await S.be.get('vn_exams', id); full.title = S._e.t; full.duration = S._e.d; full.openAt = S._e.oa; full.closeAt = S._e.xa; full.photoMin = S._e.pm; if (S._e.oa) full.open = true; if (S._e.nc || !full.code) full.code = newCode(); full.updatedAt = Date.now();
   await S.be.set('vn_exams', id, full); delete S.cache[id]; loadTeacher();
 }
 
@@ -877,7 +890,12 @@ document.addEventListener('click', async e => {
     case 'go-teacher': return goTeacher();
     case 'logout': if (S.role === 'student') LS.del('tv_me'); else { try { sessionStorage.removeItem('tv_t'); } catch(e){} } S.role = null; S.me = null; return go('home');
     case 'stab': S.tab = b.dataset.k; if (S.tab === 'progress') await Promise.all(doneSubs().map(s => getExam(s.examId).catch(() => null))); return render();
-    case 'ttab': S.tab = b.dataset.k; return render();
+    case 'ttab': S.tab = b.dataset.k; if (S.tab === 'live') setTimeout(refreshLive, 50); return render();
+    case 't-addtime': { const sub = S.subs.find(x => x.id === b.dataset.id); if (!sub) return;
+      const v = await modal({ title: `Thêm giờ cho ${sub.student}`, body: 'Nhập số phút cộng thêm. Máy của em nhận trong khoảng 20 giây, đồng hồ tăng ngay. Nếu em đang trong lúc nộp ảnh, ô gõ chữ mở lại.', input: 'number', value: '10', ok: 'Cộng thêm giờ', validate: v => (+v >= 1 && +v <= 120) ? '' : 'Nhập từ 1 đến 120 phút.' });
+      if (!v) return; const old = (S.extra && S.extra[sub.id]) || 0;
+      try { await S.be.set('vn_extra', sub.id, { subId: sub.id, min: old + Math.round(+v), at: Date.now() }); toast(`Đã cộng ${Math.round(+v)} phút cho ${sub.student}.`); } catch(e){ return toast('Không lưu được: ' + e.message, 'err'); }
+      return refreshLive(); }
     case 'x-start': return startExam(b.dataset.id);
     case 'x-code': return enterCode();
     case 't-copy': { const c = b.dataset.c; try { await navigator.clipboard.writeText(c); toast('Đã chép mã đề ' + c); } catch(_){ toast('Mã đề: ' + c); } return; }
