@@ -177,6 +177,26 @@ details.ex>summary{cursor:pointer;color:var(--pen);font-weight:700;font-size:14p
 .score-parts .stat span{color:#fff;opacity:.92;font-size:15px}
 .score-who{font-size:clamp(26px,4vw,40px);font-weight:800;margin-bottom:4px}
 .score-when{font-size:16px;opacity:.9;margin-top:.45em;padding-top:.6em}
+.sc-cell{display:inline-block;min-width:64px;padding:4px 12px;border-radius:10px;font-size:30px;font-weight:900;line-height:1.1;color:#fff;text-align:center;font-variant-numeric:tabular-nums}
+.sc-cell.sc-good{background:#16a34a}.sc-cell.sc-mid{background:#4f46e5}.sc-cell.sc-low{background:#ea580c}
+.rs-pick{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:6px 0 4px}
+.rs-pick select{min-width:320px;max-width:100%;font-size:16px;padding:10px 12px}
+.rs-info{color:var(--muted);font-size:15px;margin:6px 0 0}
+.rs-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:18px 0;border:1.5px solid var(--ink);border-radius:12px;overflow:hidden;background:var(--surface)}
+.rs-stats div{padding:14px 18px;border-right:1px solid var(--line)}
+.rs-stats div:last-child{border-right:0}
+.rs-stats dt{font-size:14px;color:var(--muted)}
+.rs-stats dd{margin:4px 0 0;font-size:40px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1.05}
+.rs-stats dd.sc-good{color:#22c55e}.rs-stats dd.sc-mid{color:#818cf8}.rs-stats dd.sc-low{color:#f97316}
+.rs-wrap{overflow-x:auto;border-radius:12px}
+.rs-wrap table.t td{font-size:15px}
+.rs-chart{display:flex;gap:8px;align-items:flex-end;overflow-x:auto;padding:26px 4px 4px;border-bottom:2px solid var(--ink);margin-bottom:24px}
+.rs-col{flex:1 0 46px;max-width:96px;display:flex;flex-direction:column;gap:6px}
+.rs-track{height:200px;display:flex;align-items:flex-end}
+.rs-bar{width:100%;position:relative;min-height:2px;border-radius:6px 6px 0 0;background:var(--pen)}
+.rs-bar.sc-good{background:linear-gradient(180deg,#22c55e,#15803d)}.rs-bar.sc-mid{background:linear-gradient(180deg,#818cf8,#4f46e5)}.rs-bar.sc-low{background:linear-gradient(180deg,#fb923c,#c2410c)}
+.rs-cv{position:absolute;bottom:100%;left:-6px;right:-6px;text-align:center;font-size:14px;font-weight:800;padding-bottom:3px}
+.rs-cl{font-size:12px;text-align:center;color:var(--muted);white-space:nowrap}
 .sc-pill{font-size:22px;font-weight:800;color:var(--pen)}
 .vocab{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}
 .vw{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
@@ -475,7 +495,7 @@ function examsTab(){
   ${doing.length ? `<h3>Đang làm dở</h3><div class="list">${doing.map(e => `<div class="item"><div class="grow"><div class="title">Mã đề ${esc(e.code || '')}</div></div><button class="btn primary" data-act="x-start" data-id="${esc(e.id)}">Làm tiếp</button></div>`).join('')}</div>` : ''}
   ${Object.keys(by).length ? `<h3>Bài đã làm</h3><div class="list">${Object.entries(by).map(([id, xs]) => {
     xs.sort((p, q) => q.submittedAt - p.submittedAt); const best = Math.max(...xs.map(x => x.score)); const e = S.exams.find(x => x.id === id);
-    return `<div class="item"><div class="grow"><div class="title">${esc(subName(xs[0]))}</div><div class="hint">Đã làm ${xs.length} lần · cao nhất <b class="sc-pill">${fmtNum(best)}</b> · gần nhất ${fmtDate(xs[0].submittedAt)}</div></div>${e && e.open && !timeBlock(e) ? `<button class="btn" data-act="x-start" data-id="${esc(id)}">Làm lại</button>` : ''}<button class="btn" data-act="r-open" data-id="${esc(xs[0].id)}">Xem bài làm (${fmtNum(xs[0].score)})</button></div>`;
+    return `<div class="item"><div class="grow"><div class="title">${esc(subName(xs[0]))}</div><div class="hint">Đã làm ${xs.length} lần · cao nhất ${bigScore(best)} · gần nhất ${fmtDate(xs[0].submittedAt)}</div></div>${e && e.open && !timeBlock(e) ? `<button class="btn" data-act="x-start" data-id="${esc(id)}">Làm lại</button>` : ''}<button class="btn" data-act="r-open" data-id="${esc(xs[0].id)}">Xem bài làm (${fmtNum(xs[0].score)})</button></div>`;
   }).join('')}</div>` : ''}`;
 }
 async function enterCode(){
@@ -660,6 +680,7 @@ function perBars(per){
   return `<table class="t"><tbody>${rows.map(r => `<tr><td>${esc(r.k)}</td><td class="num" style="width:70px">${r.ok}/${r.n}</td><td style="width:38%"><div class="bar ${r.p < .5 ? 'low' : r.p < .75 ? 'mid' : ''}"><i style="width:${Math.round(r.p * 100)}%"></i></div></td></tr>`).join('')}</tbody></table>`;
 }
 function kindLevel(per){ const o = {}; for (const [k, [ok, n]] of Object.entries(per)){ const kk = k.startsWith('Đọc hiểu') ? 'Đọc hiểu' : k; o[kk] = o[kk] || [0, 0]; o[kk][0] += ok; o[kk][1] += n; } return o; }
+const bigScore = v => `<span class="sc-cell ${scoreTheme(v)}">${fmtNum(v)}</span>`;
 const scoreTheme = v => v >= 8 ? 'sc-good' : v >= 5 ? 'sc-mid' : 'sc-low';
 function resultView(){
   const { sub, E, K, only } = S.r;
@@ -863,7 +884,7 @@ function liveInner(){
   return head + `<table class="t"><thead><tr><th>Học sinh</th><th>Mã đề</th><th>Đề</th><th>Trạng thái</th><th>Đã chọn</th><th>Còn lại</th><th>Rời trang</th><th>Bắt đầu</th></tr></thead><tbody>${rows.map(s => {
     const E = S.exams.find(e => e.id === s.examId) || {}; const nQ = E.nQ || s.total || 40;
     let st, left = '';
-    if (s.status === 'done'){ st = `<span class="chip">Đã nộp ${fmtDate(s.submittedAt).slice(0, 5)}</span> <b>${fmtNum(s.score)}</b>`; }
+    if (s.status === 'done'){ st = `<span class="chip">Đã nộp ${fmtDate(s.submittedAt).slice(0, 5)}</span> ${bigScore(s.score)}`; }
     else {
       const end = s.endAt || ((s.startedAt || 0) + (E.duration || 50) * 60000); const l = (end - now) / 1000;
       const stale = now - (s.at || 0) > 60000;
@@ -904,9 +925,25 @@ function tWrong(){
 }
 function tLive(){ return `<div id="live-box">${liveInner()}</div>`; }
 function tResults(){
-  const subs = S.subs.slice().sort((a, b) => (b.submittedAt || b.at || 0) - (a.submittedAt || a.at || 0));
-  if (!subs.length) return '<div class="row" style="margin-bottom:10px"><button class="btn small" data-act="t-reload">Tải lại</button></div><div class="empty">Chưa có bài làm nào.</div>';
-  return `<div class="row" style="margin-bottom:10px"><button class="btn small" data-act="t-reload">Tải lại</button><button class="btn small primary" data-act="t-excel">Tải file Excel kết quả</button></div><table class="t"><thead><tr><th>Học sinh</th><th>Mã đề</th><th>Đề</th><th>Điểm</th><th>Thời gian</th><th>Rời trang</th><th>Lúc</th><th></th></tr></thead><tbody>${subs.map(s => `<tr><td>${esc(s.student)}</td><td class="num"><b>${esc(s.examCode || codeOf(s.examId))}</b></td><td>${examNo(s.examId) ? 'Đề ' + examNo(s.examId) + ': ' : ''}${esc(s.examTitle)}</td><td class="num"><b>${s.status === 'done' ? fmtNum(s.score) : '<span class="chip amber">đang làm ' + (s.answered || 0) + ' câu</span>'}</b></td><td class="num">${s.timeUsed ? Math.round(s.timeUsed / 60000) + ' phút' : ''}</td><td>${s.vio && s.vio.n ? `<span class="chip red">${esc(vioText(s.vio))}</span>` : '<span class="hint">0</span>'}${s.reopen ? `<div class="hint">mở lại ${s.reopen} lần</div>` : ''}</td><td class="num hint">${fmtDate(s.submittedAt || s.at)}</td><td>${s.status === 'done' ? `<button class="btn small" data-act="r-open" data-id="${esc(s.id)}">Xem</button>` : ''}<button class="btn small ghost danger" data-act="t-delsub" data-id="${esc(s.id)}">Xoá</button></td></tr>`).join('')}</tbody></table>`;
+  const graded = s => s.status === 'done' && (typeof isGraded !== 'function' || isGraded(s));
+  const sel = S.resExam || '';
+  const exams = S.exams.slice().sort((a, b) => (examNo(a.id) || 0) - (examNo(b.id) || 0));
+  const all = S.subs.filter(s => !sel || s.examId === sel).sort((a, b) => (b.submittedAt || b.at || 0) - (a.submittedAt || a.at || 0));
+  const E = sel ? S.exams.find(e => e.id === sel) : null;
+  const cnt = id => S.subs.filter(s => s.examId === id && s.status === 'done').length;
+  const pick = `<h2 style="margin:18px 0 6px">Xem kết quả thi</h2><div class="rs-pick"><select class="input" data-act="t-resexam"><option value="">Tất cả các đề (${S.subs.filter(s => s.status === 'done').length} bài)</option>${exams.map(e => `<option value="${esc(e.id)}" ${e.id === sel ? 'selected' : ''}>Đề ${examNo(e.id)} · ${esc(e.code || '')} – ${esc(e.title)} (${cnt(e.id)} bài)</option>`).join('')}</select><button class="btn" data-act="t-reload">Tải lại</button>${all.length ? '<button class="btn primary" data-act="t-excel">Tải file Excel</button>' : ''}</div>
+    ${E ? `<p class="rs-info">Mã đề <b>${esc(E.code || '')}</b>. ${E.questions.length} câu, ${E.duration} phút, tổng 10 điểm. Mở đề: ${E.openAt ? fmtDate(E.openAt) : 'ngay khi mở cho HS'}. Hạn nộp: ${E.closeAt ? fmtDate(E.closeAt) : 'không hạn'}.</p>` : ''}`;
+  if (!all.length) return pick + '<div class="empty" style="margin-top:14px">Chưa có bài làm nào.</div>';
+  const done = all.filter(graded), sc = done.map(s => +s.score || 0);
+  const avg = sc.length ? sc.reduce((a, b) => a + b, 0) / sc.length : 0;
+  const stat = (t, v, colored) => `<div><dt>${t}</dt><dd class="${colored && sc.length ? scoreTheme(v) : ''}">${sc.length || !colored ? fmtNum(r2(v)) : '–'}</dd></div>`;
+  const stats = `<dl class="rs-stats">${stat('Bài đã nộp', all.filter(s => s.status === 'done').length)}${stat('Điểm trung bình', avg, 1)}${stat('Cao nhất', sc.length ? Math.max(...sc) : 0, 1)}${stat('Thấp nhất', sc.length ? Math.min(...sc) : 0, 1)}</dl>`;
+  const scoreCell = s => s.status !== 'done' ? '<span class="chip amber">đang làm</span>' : graded(s) ? bigScore(s.score) : `<span class="chip amber">chờ chấm</span>`;
+  const table = `<div class="rs-wrap"><table class="t"><thead><tr><th class="num">#</th><th>Học sinh</th>${sel ? '' : '<th>Đề</th>'}<th class="num">Điểm</th><th class="num">Câu đúng</th><th class="num">Thời gian</th><th>Rời trang</th><th>Nộp lúc</th><th></th></tr></thead><tbody>${all.map((s, i) => `<tr><td class="num">${i + 1}</td><td><b>${esc(s.student)}</b></td>${sel ? '' : `<td><b>${esc(s.examCode || codeOf(s.examId))}</b> <span class="hint">${examNo(s.examId) ? 'Đề ' + examNo(s.examId) + ': ' : ''}${esc(s.examTitle || '')}</span></td>`}<td class="num">${scoreCell(s)}</td><td class="num">${s.status === 'done' ? (s.correct || 0) + '/' + (s.total || '') : (s.answered || 0) + ' câu'}</td><td class="num">${s.timeUsed ? Math.round(s.timeUsed / 60000) + ' phút' : ''}</td><td>${s.vio && s.vio.n ? `<span class="chip red">${esc(vioText(s.vio))}</span>` : '<span class="hint">0</span>'}</td><td class="num hint">${fmtDate(s.submittedAt || s.at)}</td><td><div class="row" style="gap:6px;flex-wrap:nowrap">${s.status === 'done' ? `<button class="btn small" data-act="r-open" data-id="${esc(s.id)}">Xem bài</button>` : ''}<button class="btn small ghost danger" data-act="t-delsub" data-id="${esc(s.id)}">Xoá</button></div></td></tr>`).join('')}</tbody></table></div>`;
+  const bins = Array(10).fill(0); sc.forEach(v => bins[Math.min(9, Math.max(0, Math.floor(v)))]++);
+  const top = Math.max(1, ...bins);
+  const hist = sc.length ? `<h3 style="margin-top:26px">Phân tích tổng điểm</h3><div class="rs-chart" role="img" aria-label="Phân bố điểm">${bins.map((c, i) => `<div class="rs-col"><div class="rs-track"><div class="rs-bar ${scoreTheme(i + .5)}" style="height:${c / top * 100}%"><span class="rs-cv">${c || ''}</span></div></div><span class="rs-cl">${i}–${i + 1}</span></div>`).join('')}</div>` : '';
+  return pick + stats + table + hist;
 }
 function tStudents(){
   const r = S.roster || { students: [] };
@@ -918,7 +955,7 @@ function tStudents(){
     const name = st ? st.name : (xs[0] && xs[0].student) || k;
     const per = {}; const m = {}; xs.forEach(s => m[s.examId] = s); Object.values(m).forEach(s => Object.entries(s.per || {}).forEach(([kk, [ok, n]]) => { per[kk] = per[kk] || [0, 0]; per[kk][0] += ok; per[kk][1] += n; }));
     const weak = Object.entries(per).filter(([, [, n]]) => n >= 3).sort((a, b) => a[1][0] / a[1][1] - b[1][0] / b[1][1])[0];
-    return `<tr><td>${esc(name)}</td><td class="num">${xs.length}</td><td class="num">${xs.length ? fmtNum(xs.reduce((a, s) => a + s.score, 0) / xs.length) : ''}</td><td class="num">${xs.length ? fmtNum(xs[xs.length - 1].score) : ''}</td><td>${weak ? esc(weak[0]) + ` (${weak[1][0]}/${weak[1][1]})` : ''}</td></tr>`;
+    return `<tr><td>${esc(name)}</td><td class="num">${xs.length}</td><td class="num">${xs.length ? fmtNum(xs.reduce((a, s) => a + s.score, 0) / xs.length) : ''}</td><td class="num">${xs.length ? bigScore(xs[xs.length - 1].score) : ''}</td><td>${weak ? esc(weak[0]) + ` (${weak[1][0]}/${weak[1][1]})` : ''}</td></tr>`;
   }).join('')}</tbody></table>` : '<div class="empty">Chưa có học sinh.</div>'}`;
 }
 function validExam(x){
@@ -1023,6 +1060,7 @@ document.addEventListener('scroll', hideHL, true);
 /* ---------------- sự kiện ---------------- */
 document.addEventListener('change', e => {
   const t = e.target;
+  if (t.dataset.act === 't-resexam'){ S.resExam = t.value; return render(); }
   if (t.dataset.act === 't-upload' && t.files.length){ uploadExams([...t.files]); t.value = ''; }
   if (t.dataset.act === 'r-only'){ S.r.only = t.checked; render(); paintResultBlanks(); }
 });
