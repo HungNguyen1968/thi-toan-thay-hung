@@ -164,6 +164,17 @@ details.ex>summary{cursor:pointer;color:var(--pen);font-weight:700;font-size:14p
 .trans{margin-top:10px;padding:12px 14px;border-radius:10px;background:var(--amber-soft);border:1px solid var(--amber-line);font-size:15px}
 .note{margin-top:10px;padding:10px 14px;border-radius:10px;background:var(--pen-soft);font-size:15px}
 .score-big{font-size:64px;font-weight:800;line-height:1;letter-spacing:-.03em}
+.score-hero{display:flex;align-items:center;gap:22px;flex-wrap:wrap;padding:22px 26px;border-radius:18px;color:#fff;margin-bottom:12px;box-shadow:0 8px 22px rgba(0,0,0,.18)}
+.score-hero.sc-good{background:linear-gradient(135deg,#15803d,#22c55e)}
+.score-hero.sc-mid{background:linear-gradient(135deg,#1d4ed8,#7c3aed)}
+.score-hero.sc-low{background:linear-gradient(135deg,#b45309,#f97316)}
+.score-lbl{font-size:18px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;opacity:.92}
+.score-num{font-size:120px;font-weight:900;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.score-num small{font-size:40px;font-weight:700;opacity:.9;margin-left:6px}
+.score-parts .stat{background:rgba(255,255,255,.18);border-color:transparent;color:#fff}
+.score-parts .stat b{color:#fff;font-size:30px}
+.score-parts .stat span{color:#fff;opacity:.92;font-size:15px}
+.sc-pill{font-size:22px;font-weight:800;color:var(--pen)}
 .vocab{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}
 .vw{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
 .vw b{font-size:16px}
@@ -445,10 +456,11 @@ async function loadStudent(){
   if (S.view === 'student') render();
 }
 const doneSubs = () => S.subs.filter(s => s.status === 'done').sort((a, b) => a.submittedAt - b.submittedAt);
+function demoBar(){ return S.me && S.me.key === '_demo' ? `<div class="notice" style="margin-top:12px"><b>Chế độ xem thử giao diện học sinh.</b> Bài làm ở đây không được lưu và không gửi cho thầy. <button class="btn small" data-act="demo-exit" style="margin-left:8px">Quay lại trang giáo viên</button></div>` : ''; }
 function studentView(){
   const tabs = [['exams', 'Đề thi'], ['wrong', 'Ôn câu sai'], ['skills', 'Luyện theo dạng'], ['words', 'Sổ từ vựng'], ['progress', 'Tiến bộ']];
   const body = S.tab === 'wrong' ? wrongTab() : S.tab === 'skills' ? skillsTab() : S.tab === 'words' ? wordsTab() : S.tab === 'progress' ? progressTab() : examsTab();
-  return `<div class="wrap"><h2 style="margin-top:20px">Chào ${esc(S.me.name)}</h2>
+  return `<div class="wrap"><h2 style="margin-top:20px">Chào ${esc(S.me.name)}</h2>${demoBar()}
   <nav class="tabs">${tabs.map(([k, l]) => `<button class="tab ${S.tab === k ? 'on' : ''}" data-act="stab" data-k="${k}">${l}</button>`).join('')}</nav>${body}</div>`;
 }
 function examsTab(){
@@ -460,7 +472,7 @@ function examsTab(){
   ${doing.length ? `<h3>Đang làm dở</h3><div class="list">${doing.map(e => `<div class="item"><div class="grow"><div class="title">Mã đề ${esc(e.code || '')}</div></div><button class="btn primary" data-act="x-start" data-id="${esc(e.id)}">Làm tiếp</button></div>`).join('')}</div>` : ''}
   ${Object.keys(by).length ? `<h3>Bài đã làm</h3><div class="list">${Object.entries(by).map(([id, xs]) => {
     xs.sort((p, q) => q.submittedAt - p.submittedAt); const best = Math.max(...xs.map(x => x.score)); const e = S.exams.find(x => x.id === id);
-    return `<div class="item"><div class="grow"><div class="title">${esc(subName(xs[0]))}</div><div class="hint">Đã làm ${xs.length} lần · cao nhất <b>${fmtNum(best)}</b> · gần nhất ${fmtDate(xs[0].submittedAt)}</div></div>${e && e.open && !timeBlock(e) ? `<button class="btn" data-act="x-start" data-id="${esc(id)}">Làm lại</button>` : ''}<button class="btn" data-act="r-open" data-id="${esc(xs[0].id)}">Xem bài làm (${fmtNum(xs[0].score)})</button></div>`;
+    return `<div class="item"><div class="grow"><div class="title">${esc(subName(xs[0]))}</div><div class="hint">Đã làm ${xs.length} lần · cao nhất <b class="sc-pill">${fmtNum(best)}</b> · gần nhất ${fmtDate(xs[0].submittedAt)}</div></div>${e && e.open && !timeBlock(e) ? `<button class="btn" data-act="x-start" data-id="${esc(id)}">Làm lại</button>` : ''}<button class="btn" data-act="r-open" data-id="${esc(xs[0].id)}">Xem bài làm (${fmtNum(xs[0].score)})</button></div>`;
   }).join('')}</div>` : ''}`;
 }
 async function enterCode(){
@@ -478,13 +490,14 @@ async function enterCode(){
 /* ---- làm bài ---- */
 const sessKey = id => `ta_sess_${id}_${S.me ? S.me.key : ''}`;
 async function startExam(id, preview){
+  if (S.me && S.me.key === '_demo') preview = true;
   let E; try { E = await getExam(id); } catch(e){ return toast(e.message, 'err'); }
   let sess = preview ? null : LS.getJSON(sessKey(id));
   if (sess && sess.done) sess = null;
   if (sess && Date.now() > endOf(E, sess) + 5000){ S.x = { E, sess, preview }; return submitExam(true); }
   if (!sess && !preview){ const tb = timeBlock(E); if (tb) return modal({ title: examName(E), body: tb, ok: 'Đóng', cancel: '' }); }
   if (!sess){
-    const ok = await modal({ title: examName(E), html: `<p>${E.questions.length} câu · <b>${E.duration || 50} phút</b>. Đồng hồ chạy ngay khi bắt đầu, hết giờ bài tự nộp.</p>${E.closeAt && !preview ? `<p>Hạn nộp bài: <b>${fmtDate(E.closeAt)}</b>${E.closeAt < Date.now() + (E.duration || 50) * 60000 ? ' – <b>đến giờ này bài tự nộp</b>, em không đủ ' + (E.duration || 50) + ' phút.' : '.'}</p>` : ''}<p><b>Không rời trang khi đang thi</b>: mỗi lần chuyển sang ứng dụng hay trang khác đều bị ghi lại, thầy sẽ thấy số lần và thời gian.</p><p class="hint">Mẹo: bôi đen chữ trong bài đọc để tô vàng; bấm vào ô (1), (2)… để nhảy tới câu đó.</p>`, ok: 'Bắt đầu' });
+    const ok = await modal({ title: examName(E), html: `<p>${E.questions.length} câu · <b>${E.duration || 50} phút</b>. Đồng hồ chạy ngay khi bắt đầu, hết giờ bài tự nộp.</p>${E.openAt ? `<p>Đề mở lúc: <b>${fmtDate(E.openAt)}</b>.</p>` : ''}${E.closeAt && !preview ? `<p>Hạn nộp bài: <b>${fmtDate(E.closeAt)}</b>${E.closeAt < Date.now() + (E.duration || 50) * 60000 ? ' – <b>đến giờ này bài tự nộp</b>, em không đủ ' + (E.duration || 50) + ' phút.' : '.'}</p>` : ''}<p><b>Không rời trang khi đang thi</b>: mỗi lần chuyển sang ứng dụng hay trang khác đều bị ghi lại, thầy sẽ thấy số lần và thời gian.</p><p class="hint">Mẹo: bôi đen chữ trong bài đọc để tô vàng; bấm vào ô (1), (2)… để nhảy tới câu đó.</p>`, ok: 'Bắt đầu' });
     if (!ok) return;
     const attempt = S.subs.filter(s => s.examId === id).length + 1;
     sess = { examId: id, startedAt: Date.now(), endAt: Math.min(Date.now() + (E.duration || 50) * 60000, (!preview && E.closeAt) || Infinity), answers: {}, flags: {}, hl: {}, g: E.groups[0].id, cur: E.questions[0].n, attempt, subId: `${id}__${S.me.key}__${attempt}__${rid(4)}`, vio: { n: 0, ms: 0, log: [] }, reopen: 0 };
@@ -643,6 +656,7 @@ function perBars(per){
   return `<table class="t"><tbody>${rows.map(r => `<tr><td>${esc(r.k)}</td><td class="num" style="width:70px">${r.ok}/${r.n}</td><td style="width:38%"><div class="bar ${r.p < .5 ? 'low' : r.p < .75 ? 'mid' : ''}"><i style="width:${Math.round(r.p * 100)}%"></i></div></td></tr>`).join('')}</tbody></table>`;
 }
 function kindLevel(per){ const o = {}; for (const [k, [ok, n]] of Object.entries(per)){ const kk = k.startsWith('Đọc hiểu') ? 'Đọc hiểu' : k; o[kk] = o[kk] || [0, 0]; o[kk][0] += ok; o[kk][1] += n; } return o; }
+const scoreTheme = v => v >= 8 ? 'sc-good' : v >= 5 ? 'sc-mid' : 'sc-low';
 function resultView(){
   const { sub, E, K, only } = S.r;
   const mins = Math.round((sub.timeUsed || 0) / 60000);
@@ -650,7 +664,7 @@ function resultView(){
   const vocab = (K.vocab || []);
   return `<div class="wrap"><div class="row" style="margin-top:16px"><button class="btn small" data-act="r-back">← ${back}</button></div>
   <h2 style="margin-top:16px">${esc(examName(E))}${S.role === 'teacher' && E.code ? ` <span class="chip gray">Mã đề ${esc(E.code)}</span>` : ''}</h2>
-  <div class="statgrid"><div class="stat"><b class="num">${fmtNum(sub.score)}</b><span>điểm / 10</span></div><div class="stat"><b class="num">${sub.correct}/${sub.total}</b><span>câu đúng</span></div><div class="stat"><b class="num">${mins}</b><span>phút làm bài</span></div><div class="stat"><b class="num">${(sub.wrong || []).length}</b><span>câu sai/bỏ trống</span></div></div>
+  <div class="score-hero ${scoreTheme(sub.score)}"><div><div class="score-lbl">Điểm</div><div class="score-num">${fmtNum(sub.score)}<small>/10</small></div></div></div><div class="statgrid"><div class="stat"><div class="stat"><b class="num">${sub.correct}/${sub.total}</b><span>câu đúng</span></div><div class="stat"><b class="num">${mins}</b><span>phút làm bài</span></div><div class="stat"><b class="num">${(sub.wrong || []).length}</b><span>câu sai/bỏ trống</span></div></div>
   ${S.role === 'teacher' ? `<p class="hint" style="margin-top:8px">Học sinh: <b>${esc(sub.student)}</b> · nộp lúc ${fmtDate(sub.submittedAt)}${sub.auto ? ' (tự nộp khi hết giờ)' : ''}</p>
     ${(sub.vio && sub.vio.n) || sub.reopen ? `<div class="notice" style="margin-top:8px"><b>Rời trang khi đang thi:</b> ${sub.vio && sub.vio.n ? esc(vioText(sub.vio)) + ` (${(sub.vio.log || []).map(x => `${fmtDate(x.t).slice(0, 5)}: ${fmtDur(x.d)}`).join('; ')})` : 'không'}${sub.reopen ? ` · <b>mở lại bài ${sub.reopen} lần</b> (tải lại/đóng rồi mở lại trang)` : ''}</div>` : `<p class="hint">Không rời trang lần nào khi đang thi.</p>`}` : ''}
   ${sub.shuffled ? `<p class="hint" style="margin-top:8px">Lúc thi, thứ tự các phương án A–D đã được xáo trộn. Phần xem lại dưới đây xếp theo thứ tự gốc của đề để khớp với lời giải (đáp án em chọn vẫn được tô đúng).</p>` : ''}
@@ -814,7 +828,7 @@ function teacherView(){
   const tabs = [['exams', 'Đề thi'], ['live', 'Theo dõi làm bài'], ['results', 'Kết quả'], ['twrong', 'Câu sai cần luyện'], ['students', 'Học sinh']];
   const body = S.tab === 'results' ? tResults() : S.tab === 'students' ? tStudents() : S.tab === 'live' ? tLive() : S.tab === 'twrong' ? tWrong() : tExams();
   clearInterval(S.liveT); if (S.tab === 'live') S.liveT = setInterval(refreshLive, 8000);
-  return `<div class="wrap"><nav class="tabs">${tabs.map(([k, l]) => `<button class="tab ${S.tab === k ? 'on' : ''}" data-act="ttab" data-k="${k}">${l}</button>`).join('')}</nav>${body}</div>`;
+  return `<div class="wrap"><nav class="tabs">${tabs.map(([k, l]) => `<button class="tab ${S.tab === k ? 'on' : ''}" data-act="ttab" data-k="${k}">${l}</button>`).join('')}</nav><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn small" data-act="as-student">Xem giao diện học sinh</button></div>${body}</div>`;
 }
 function tExams(){
   return `<div class="card"><div class="row"><div class="spacer"><b>Thêm đề</b><div class="hint">Chọn các file .json trong thư mục <b>de_json</b> (do TACH_DE.bat tạo). Chọn được nhiều file cùng lúc. Đề mới thêm ở trạng thái <b>ẩn</b>. Mỗi đề có một <b>mã đề</b>: gửi mã cho học sinh, các em nhập mã để vào thi (học sinh không thấy tên đề).</div></div>
@@ -1012,6 +1026,8 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
   const a = b.dataset.act; if (b.tagName === 'INPUT') return;
   switch (a){
+    case 'as-student': S.me = { key: '_demo', name: 'Học sinh (xem thử)' }; S.role = 'student'; S.tab = 'exams'; return loadStudent();
+    case 'demo-exit': S.me = null; S.role = 'teacher'; S.tab = 'exams'; return loadTeacher();
     case 'go-student': return goStudent();
     case 'go-teacher': return goTeacher();
     case 'logout': if (S.role === 'student') LS.del('ta_me'); else { try { sessionStorage.removeItem('ta_t'); } catch(e){} } S.role = null; S.me = null; S.review = null; S.words = null; return go('home');
