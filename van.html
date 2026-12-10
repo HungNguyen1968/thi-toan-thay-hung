@@ -173,7 +173,10 @@ details.ex>summary{cursor:pointer;color:var(--pen);font-weight:700;font-size:14p
 .score-num small{font-size:40px;font-weight:700;opacity:.9;margin-left:6px}
 .score-parts .stat{background:rgba(255,255,255,.18);border-color:transparent;color:#fff}
 .score-parts .stat b{color:#fff;font-size:30px}
+.score-parts .stat small{color:#fff;opacity:.85}
 .score-parts .stat span{color:#fff;opacity:.92;font-size:15px}
+.score-who{font-size:26px;font-weight:800;margin-bottom:4px}
+.score-when{font-size:15px;opacity:.9;margin-top:6px}
 .sc-pill{font-size:22px;font-weight:800;color:var(--pen)}
 .vocab{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}
 .vw{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
@@ -678,7 +681,7 @@ function resultView(){
   const showGuide = teacher || graded || preview;
   const parts = E.parts.map(p => { const [t, f] = partPoints(E, s, p.id); return `<div class="stat"><b>${graded ? fmtNum(t) : '…'}<small>/${fmtNum(f)}</small></b><span>${esc(p.title)}</span></div>`; }).join('');
   const head = graded
-    ? `<div class="score-hero ${scoreTheme(s.score)}"><div><div class="score-lbl">Điểm</div><div class="score-num">${fmtNum(s.score)}<small>/10</small></div></div><div class="statgrid grow score-parts" style="flex:1">${parts}</div></div>${s.overall ? `<div class="note" style="margin-top:12px"><b>Nhận xét chung:</b> ${esc(s.overall)}</div>` : ''}`
+    ? `<div class="score-hero ${scoreTheme(s.score)}"><div><div class="score-who">${esc(s.student || (S.me && S.me.name) || '')}</div><div class="score-lbl">Điểm Ngữ văn</div><div class="score-num">${fmtNum(s.score)}<small>/10</small></div><div class="score-when">${s.submittedAt ? 'Nộp lúc ' + fmtDate(s.submittedAt) : ''}</div></div><div class="statgrid grow score-parts" style="flex:1">${parts}</div></div>${s.overall ? `<div class="note" style="margin-top:12px"><b>Nhận xét chung:</b> ${esc(s.overall)}</div>` : ''}`
     : `<div class="notice">${preview ? 'Bài làm thử của giáo viên (không lưu).' : `Bài đã nộp lúc ${fmtDate(s.submittedAt)}. <b>Đang chờ chấm</b>${s.esPending < E.questions.length ? ` (còn ${s.esPending} câu)` : ''}. Chấm xong em vào đây xem điểm và nhận xét từng câu.`}</div>`;
   const qs = E.questions.map(q => {
     const a = (s.answers || {})[q.n] || {}; const m = (s.marks || {})[q.n];
@@ -709,7 +712,7 @@ function teacherView(){
   const tabs = [['exams', 'Đề thi'], ['live', 'Theo dõi làm bài'], ['results', 'Kết quả'], ['students', 'Học sinh']];
   const body = S.tab === 'results' ? tResults() : S.tab === 'students' ? tStudents() : S.tab === 'live' ? tLive() : tExams();
   clearInterval(S.liveT); if (S.tab === 'live') S.liveT = setInterval(refreshLive, 8000);
-  return `<div class="wrap"><nav class="tabs">${tabs.map(([k, l]) => `<button class="tab ${S.tab === k ? 'on' : ''}" data-act="ttab" data-k="${k}">${l}</button>`).join('')}</nav><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn small" data-act="as-student">Xem giao diện học sinh</button></div>${body}</div>`;
+  return `<div class="wrap"><nav class="tabs">${tabs.map(([k, l]) => `<button class="tab ${S.tab === k ? 'on' : ''}" data-act="ttab" data-k="${k}">${l}</button>`).join('')}</nav><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn primary" data-act="as-student">👁 Xem giao diện học sinh</button></div>${body}</div>`;
 }
 /* Trạng thái đề theo giờ, giống trang Toán: chưa mở / đang mở / đã đóng */
 function examStatus(e){ const now = Date.now(); if (!e.open) return ['Ẩn', 'gray']; if (e.openAt && now < e.openAt) return ['Chưa mở', 'gray']; if (e.closeAt && now >= e.closeAt) return ['Đã đóng', 'red']; return ['Đang mở', '']; }
@@ -721,11 +724,11 @@ function tExams(){
   <h3>Các đề (${S.exams.length})</h3>
   ${S.exams.length ? `<div class="list">${S.exams.map(e => {
     const n = S.subs.filter(s => s.examId === e.id && s.status === 'done').length;
-    return `<div class="item"><div class="grow"><div class="title"><span class="chip" style="margin-right:6px">Đề ${examNo(e.id)}</span>${esc(e.title)}</div><div class="row" style="gap:8px;margin:4px 0"><span class="hint">Mã đề</span><b style="font-size:18px;letter-spacing:2px">${esc(e.code || '')}</b><button class="btn small" data-act="t-copy" data-c="${esc(e.code || '')}">Chép mã</button></div><div class="row hint" style="gap:8px;margin-bottom:4px">Mở đề: <b>${e.openAt ? fmtDate(e.openAt) : 'ngay khi bấm Mở cho HS'}</b> · Hạn nộp: <b>${e.closeAt ? fmtDate(e.closeAt) : 'không hạn'}</b></div><div class="hint">${e.questions.length} câu · ${e.duration} phút · hướng dẫn chấm ${e.nGuide}/${e.questions.length} câu · ${n} bài nộp</div></div>
+    return `<div class="item"><div class="grow"><div class="title"><span class="chip" style="margin-right:6px">Đề ${examNo(e.id)}</span>${esc(e.title)}</div><div class="row" style="gap:8px;margin:4px 0"><span class="hint">Mã đề</span><b style="font-size:18px;letter-spacing:2px">${esc(e.code || '')}</b><button class="btn small" data-act="t-copy" data-c="${esc(e.code || '')}">Chép mã</button></div><div class="row" style="gap:8px;margin-bottom:4px;font-size:15px">🕒 Mở đề: <b>${e.openAt ? fmtDate(e.openAt) : 'ngay khi bấm Mở cho HS'}</b> · Hạn nộp: <b>${e.closeAt ? fmtDate(e.closeAt) : 'không hạn'}</b></div><div class="hint">${e.questions.length} câu · ${e.duration} phút · hướng dẫn chấm ${e.nGuide}/${e.questions.length} câu · ${n} bài nộp</div></div>
       <span class="chip ${examStatus(e)[1]}">${examStatus(e)[0]}</span>
       <button class="btn small" data-act="t-toggle" data-id="${esc(e.id)}">${e.open ? 'Ẩn đề' : 'Mở cho HS'}</button>
       <button class="btn small" data-act="t-preview" data-id="${esc(e.id)}">Làm thử</button>
-      <button class="btn small" data-act="t-edit" data-id="${esc(e.id)}">Sửa</button>
+      <button class="btn small primary" data-act="t-edit" data-id="${esc(e.id)}">Đặt ngày giờ / Sửa</button>
       <button class="btn small ghost danger" data-act="t-del" data-id="${esc(e.id)}">Xoá</button></div>`;
   }).join('')}</div>` : '<div class="empty">Chưa có đề. Bấm “Chọn file đề…” để thêm.</div>'}`;
 }
@@ -810,7 +813,7 @@ async function exportExcel(){
 }
 async function editExam(id){
   const e = S.exams.find(x => x.id === id); if (!e) return;
-  const ok = await modal({ title: 'Sửa đề', html: `<label class="field">Tên đề<input class="input" id="e-t" value="${esc(e.title)}"></label><label class="field">Thời gian (phút)<input class="input" id="e-d" type="number" min="5" max="240" value="${e.duration}"></label><label class="field">Ngày giờ mở đề (để trống = mở ngay khi bấm Mở cho HS)<input class="input" type="datetime-local" id="e-o" value="${toLocalInput(e.openAt)}"></label><label class="field">Hạn nộp bài (để trống = không hạn)<input class="input" type="datetime-local" id="e-x" value="${toLocalInput(e.closeAt)}"></label><label class="row" style="gap:8px;margin-top:6px"><input type="checkbox" id="e-c"> Đổi mã đề mới (mã cũ hết dùng được)</label>`, ok: 'Lưu',
+  const ok = await modal({ title: 'Sửa đề', html: `<label class="field">Tên đề<input class="input" id="e-t" value="${esc(e.title)}"></label><label class="field">Thời gian (phút)<input class="input" id="e-d" type="number" min="5" max="240" value="${e.duration}"></label><label class="field">Ngày giờ mở đề (đặt giờ thì đề tự mở đúng giờ; để trống = mở ngay khi bấm Mở cho HS)<input class="input" type="datetime-local" id="e-o" value="${toLocalInput(e.openAt)}"></label><label class="field">Hạn nộp bài (để trống = không hạn)<input class="input" type="datetime-local" id="e-x" value="${toLocalInput(e.closeAt)}"></label><label class="row" style="gap:8px;margin-top:6px"><input type="checkbox" id="e-c"> Đổi mã đề mới (mã cũ hết dùng được)</label>`, ok: 'Lưu',
     validate: (_, el) => { const t = $('#e-t', el).value.trim(); const d = +$('#e-d', el).value; if (!t) return 'Nhập tên đề.'; if (!(d >= 5)) return 'Thời gian không hợp lệ.'; const ov = $('#e-o', el).value, xv = $('#e-x', el).value; const oa = ov ? new Date(ov).getTime() : null, xa = xv ? new Date(xv).getTime() : null; if (oa && xa && xa <= oa) return 'Hạn nộp phải sau giờ mở đề.'; S._e = { t, d, nc: $('#e-c', el).checked, oa, xa }; return ''; } });
   if (!ok) return;
   const full = await S.be.get('vn_exams', id); full.title = S._e.t; full.duration = S._e.d; full.openAt = S._e.oa; full.closeAt = S._e.xa; if (S._e.oa) full.open = true; if (S._e.nc || !full.code) full.code = newCode(); full.updatedAt = Date.now();
