@@ -164,19 +164,19 @@ details.ex>summary{cursor:pointer;color:var(--pen);font-weight:700;font-size:14p
 .trans{margin-top:10px;padding:12px 14px;border-radius:10px;background:var(--amber-soft);border:1px solid var(--amber-line);font-size:15px}
 .note{margin-top:10px;padding:10px 14px;border-radius:10px;background:var(--pen-soft);font-size:15px}
 .score-big{font-size:64px;font-weight:800;line-height:1;letter-spacing:-.03em}
-.score-hero{display:flex;align-items:center;gap:22px;flex-wrap:wrap;padding:22px 26px;border-radius:18px;color:#fff;margin-bottom:12px;box-shadow:0 8px 22px rgba(0,0,0,.18)}
+.score-hero{display:flex;flex-direction:column;align-items:stretch;gap:18px;padding:22px 26px;border-radius:18px;color:#fff;margin-bottom:12px;box-shadow:0 8px 22px rgba(0,0,0,.18)}
 .score-hero.sc-good{background:linear-gradient(135deg,#15803d,#22c55e)}
 .score-hero.sc-mid{background:linear-gradient(135deg,#1d4ed8,#7c3aed)}
 .score-hero.sc-low{background:linear-gradient(135deg,#b45309,#f97316)}
 .score-lbl{font-size:18px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;opacity:.92}
-.score-num{font-size:120px;font-weight:900;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
-.score-num small{font-size:40px;font-weight:700;opacity:.9;margin-left:6px}
+.score-num{font-size:clamp(150px,30vw,340px);font-weight:900;line-height:1;text-shadow:0 6px 18px rgba(0,0,0,.25);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.score-num small{font-size:.3em;font-weight:700;opacity:.9;margin-left:6px}
 .score-parts .stat{background:rgba(255,255,255,.18);border-color:transparent;color:#fff}
 .score-parts .stat b{color:#fff;font-size:30px}
 .score-parts .stat small{color:#fff;opacity:.85}
 .score-parts .stat span{color:#fff;opacity:.92;font-size:15px}
-.score-who{font-size:26px;font-weight:800;margin-bottom:4px}
-.score-when{font-size:15px;opacity:.9;margin-top:6px}
+.score-who{font-size:clamp(26px,4vw,40px);font-weight:800;margin-bottom:4px}
+.score-when{font-size:16px;opacity:.9;margin-top:.45em;padding-top:.6em}
 .sc-pill{font-size:22px;font-weight:800;color:var(--pen)}
 .vocab{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}
 .vw{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
@@ -434,7 +434,7 @@ async function loadStudent(){
   if (S.view === 'student') render();
 }
 const doneSubs = () => S.subs.filter(s => s.status === 'done').sort((a, b) => a.submittedAt - b.submittedAt);
-function demoBar(){ return S.me && S.me.key === '_demo' ? `<div class="notice" style="margin-top:12px"><b>Chế độ xem thử giao diện học sinh.</b> Bài làm ở đây không được lưu và không gửi cho thầy. <button class="btn small" data-act="demo-exit" style="margin-left:8px">Quay lại trang giáo viên</button></div>` : ''; }
+function demoBar(){ return S.me && S.me.key === '_demo' ? `<div class="notice" style="margin-top:12px"><b>Chế độ xem thử giao diện học sinh.</b> Bài làm ở đây không được lưu và không gửi cho thầy. <button class="btn small" data-act="demo-exit" style="margin-left:8px">Quay lại trang giáo viên</button><div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">Làm thử ngay (không cần giờ mở): ${S.exams.map(e => `<button class="btn small primary" data-act="x-start" data-id="${esc(e.id)}">${esc(e.code || '')} · ${esc(e.title)}</button>`).join('')}</div></div>` : ''; }
 function studentView(){
   const tabs = [['exams', 'Đề thi'], ['progress', 'Tiến bộ']];
   const body = S.tab === 'progress' ? progressTab() : examsTab();
@@ -468,9 +468,10 @@ async function enterCode(){
   if (!c){ err.textContent = 'Nhập mã đề thầy đã gửi.'; return inp.focus(); }
   let e = S.exams.find(x => x.code === c);
   if (!e){ try { const l = await S.be.list('vn_exams', 'code', c); e = l[0]; if (e) S.exams.push(e); } catch(_){} }
-  if (!e || !e.open){ err.textContent = 'Mã đề không đúng hoặc đề chưa mở. Kiểm tra lại với thầy.'; return; }
+  const demo = S.me && S.me.key === '_demo';
+  if (!e || (!e.open && !demo)){ err.textContent = 'Mã đề không đúng hoặc đề chưa mở. Kiểm tra lại với thầy.'; return; }
   const tb = timeBlock(e); const d = LS.getJSON(sessKey(e.id));
-  if (tb && !(d && !d.done)){ err.textContent = tb; return; }
+  if (tb && !demo && !(d && !d.done)){ err.textContent = tb; return; }
   err.textContent = ''; startExam(e.id);
 }
 
