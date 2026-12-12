@@ -816,15 +816,18 @@ function teacherView(){
   return `<div class="wrap">${modeNotice()}<nav class="subtabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" class="subtab" aria-selected="${S.ttab === k}" data-act="ttab" data-k="${k}">${l}</button>`).join('')}</nav><div id="tpanel">${tpanelHTML()}</div></div>`;
 }
 const tpanelHTML = () => S.ttab === 'create' ? createTab() : S.ttab === 'live' ? liveTab() : S.ttab === 'preview' ? previewTab() : S.ttab === 'manage' ? manageTab() : S.ttab === 'psets' ? psetTab() : S.ttab === 'bank' ? bankTab() : S.ttab === 'roster' ? rosterTab() : S.ttab === 'dudoan' ? ddTab() : resultsTab();
-function manageTab(){
-  if (!S.exams.length) return `<section class="block"><h2>Quản lý đề</h2><div class="empty">Chưa có đề nào. Tạo đề ở mục “Tạo đề”.</div></section>`;
+const manageTable = (list, extra) => {
   const now = Date.now();
   const st = E => E.openAt && now < E.openAt ? '<span class="status-wait">Chưa mở</span>' : E.closeAt && now > E.closeAt ? '<span class="status-closed">Đã đóng</span>' : '<span class="status-open">Đang mở</span>';
+  return `<div class="table-wrap"><table><thead><tr><th class="num">STT</th><th>Tên đề</th><th></th><th>Mã</th><th>Trạng thái</th><th class="num">Số câu</th><th class="num">Thời gian</th><th class="num">Lượt mỗi thiết bị</th><th>Mở đề</th><th>Đóng đề</th><th>Tạo lúc</th></tr></thead><tbody>
+    ${[...list].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).map(E => `<tr><td class="num"><strong>${examNo(E.code)}</strong></td><td><strong>${esc(E.title)}</strong>${isDD(E) ? ` <span class="chip info">Dự đoán · ${esc(ddGroup(E))}</span>` : ''}</td><td><div class="row nowrap"><button class="btn small" data-act="exam-edit" data-code="${esc(E.code)}">Cài đặt</button><button class="btn small" data-act="exam-sync" data-code="${esc(E.code)}">Cập nhật từ file</button><button class="btn small" data-act="exam-key" data-code="${esc(E.code)}">Tải đáp án</button>${hasEs(E) ? `<button class="btn small" data-act="es-sheet" data-code="${esc(E.code)}">In giấy làm tự luận</button>` : ''}${extra ? extra(E) : ''}<button class="btn small danger" data-act="del-exam" data-code="${esc(E.code)}">Xoá đề</button></div></td><td class="code-inline">${esc(E.code)}</td><td>${st(E)}</td><td class="num">${E.questions.length}</td><td class="num">${E.duration} phút</td><td class="num">${E.maxLogins || 'Không giới hạn'}</td><td>${E.openAt ? fmtDate(E.openAt) : '–'}</td><td>${E.closeAt ? fmtDate(E.closeAt) : '–'}</td><td>${fmtDate(E.createdAt)}</td></tr>`).join('')}
+    </tbody></table></div>`;
+};
+function manageTab(){
+  if (!S.exams.length) return `<section class="block"><h2>Quản lý đề</h2><div class="empty">Chưa có đề nào. Tạo đề ở mục “Tạo đề”.</div></section>`;
   return `<section class="block"><h2>Quản lý đề</h2>
     <p class="hint" style="margin-bottom:14px">Bấm Cài đặt để đổi tên đề, thời gian làm bài, số lượt vào thi, giờ mở/đóng đề hoặc cấp lại lượt cho tất cả. Muốn cộng giờ hay cấp lại lượt cho riêng một em, dùng mục Theo dõi trực tiếp. Bấm “Cập nhật từ file” để sửa đáp án hoặc ảnh của đề đã tạo bằng file Excel và ảnh mới, “Tải đáp án” để lấy file Excel đúng với đề đang chạy.</p>
-    <div class="table-wrap"><table><thead><tr><th class="num">STT</th><th>Tên đề</th><th></th><th>Mã</th><th>Trạng thái</th><th class="num">Số câu</th><th class="num">Thời gian</th><th class="num">Lượt mỗi thiết bị</th><th>Mở đề</th><th>Đóng đề</th><th>Tạo lúc</th></tr></thead><tbody>
-    ${[...S.exams].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).map(E => `<tr><td class="num"><strong>${examNo(E.code)}</strong></td><td><strong>${esc(E.title)}</strong>${isDD(E) ? ` <span class="chip info">Dự đoán · ${esc(ddGroup(E))}</span>` : ''}</td><td><div class="row nowrap"><button class="btn small" data-act="exam-edit" data-code="${esc(E.code)}">Cài đặt</button><button class="btn small" data-act="exam-sync" data-code="${esc(E.code)}">Cập nhật từ file</button><button class="btn small" data-act="exam-key" data-code="${esc(E.code)}">Tải đáp án</button>${hasEs(E) ? `<button class="btn small" data-act="es-sheet" data-code="${esc(E.code)}">In giấy làm tự luận</button>` : ''}<button class="btn small danger" data-act="del-exam" data-code="${esc(E.code)}">Xoá đề</button></div></td><td class="code-inline">${esc(E.code)}</td><td>${st(E)}</td><td class="num">${E.questions.length}</td><td class="num">${E.duration} phút</td><td class="num">${E.maxLogins || 'Không giới hạn'}</td><td>${E.openAt ? fmtDate(E.openAt) : '–'}</td><td>${E.closeAt ? fmtDate(E.closeAt) : '–'}</td><td>${fmtDate(E.createdAt)}</td></tr>`).join('')}
-    </tbody></table></div></section>`;
+    ${manageTable(S.exams)}</section>`;
 }
 async function editExam(code){
   let E0 = null; try { E0 = await S.be.get('exams', code); } catch(e){}
@@ -2194,49 +2197,43 @@ async function loadDD(){
   paintDD();
 }
 function paintDD(){ if (S.view === 'teacher' && S.ttab === 'dudoan'){ const el = $('#tpanel'); if (el) el.innerHTML = ddTab(); } }
-function ddLowQ(E, subs){
-  if (!subs.length) return '–';
-  const low = E.questions.map((q, i) => ({ n: q.n, p: Math.round(subs.filter(s => s.perQ && s.perQ[i]).length / subs.length * 100), es: q.type === 'es' })).filter(x => !x.es && x.p < 50);
-  return low.length ? low.map(x => `Câu ${x.n} (${x.p}%)`).join(', ') : 'Không có';
-}
 function ddTab(){
   const D = S.dd || {};
-  const top = `<section class="block"><div class="row between"><h2 style="margin:0">Đề dự đoán</h2><div class="row"><button class="btn primary" data-act="dd-new">Tạo đề dự đoán mới</button><button class="btn" data-act="dd-reload">Tải lại</button></div></div>
-    <p class="hint" style="margin-top:8px">Mục này tách riêng khỏi các đề luyện. Mỗi đề dự đoán thuộc một nhóm (một ý tưởng trọng tâm). Điểm quy về thang 10, mỗi em tính lần nộp mới nhất của mỗi đề. Phần Luyện đề và mục Kết quả vẫn như cũ.</p></section>`;
-  if (D.loading || (!D.loaded && !D.error)) return top + `<section class="block"><p class="hint" role="status">Đang tải đề dự đoán…</p></section>`;
-  if (D.error) return top + `<section class="block"><p>${errSpan('Không tải được: ' + D.error)}</p><button class="btn" data-act="dd-reload">Thử lại</button></section>`;
+  const ex = S.exams.filter(isDD);
+  const extra = E => `<button class="btn small" data-act="dd-group" data-code="${esc(E.code)}">Đổi nhóm</button><button class="btn small" data-act="dd-out" data-code="${esc(E.code)}">Đưa về Luyện đề</button>`;
+  const manage = `<section class="block"><div class="row between" style="margin-bottom:16px"><h2 style="margin:0">Quản lý đề dự đoán</h2><button class="btn primary" data-act="dd-new">Tạo đề dự đoán mới</button></div>
+    <p class="hint" style="margin-bottom:14px">Giống mục Quản lý đề, chỉ có các đề dự đoán. Các nút Cài đặt, Cập nhật từ file, Tải đáp án, Xoá đề dùng như cũ. “Đổi nhóm” để xếp đề vào nhóm khác, “Đưa về Luyện đề” để chuyển đề sang phần luyện đề.</p>
+    ${ex.length ? manageTable(ex, extra) : '<div class="empty">Chưa có đề dự đoán nào. Bấm “Tạo đề dự đoán mới”, hoặc đưa một đề đã có vào đây ở cuối trang.</div>'}</section>`;
+  const codes = new Set(ex.map(e => e.code));
+  const cur = codes.has(S.res.code) ? S.res.code : (ex[0] && ex[0].code);
+  const results = ex.length ? `<section class="block"><h2>Xem kết quả đề dự đoán</h2>
+    <div class="row"><label class="field" style="flex:1 1 280px;max-width:520px"><span class="sr">Chọn đề</span><select class="input" id="res-code">${ex.map(e => `<option value="${esc(e.code)}" ${e.code === cur ? 'selected' : ''}>${examNo(e.code)}. ${esc(ddGroup(e))} – ${esc(e.title)} – mã ${esc(e.code)}</option>`).join('')}</select></label><button class="btn primary" data-act="res-load">Xem kết quả</button></div>
+    <div id="res-area">${codes.has(S.res.code) ? resAreaHTML() : '<p class="hint" style="margin-top:14px">Chọn đề rồi bấm “Xem kết quả”.</p>'}</div></section>` : '';
   const others = S.exams.filter(e => !isDD(e));
   const addBox = `<section class="block"><h2>Đưa đề đã có vào Đề dự đoán</h2>
     ${others.length ? `<div class="row"><label class="field" style="flex:1 1 280px;max-width:520px"><span class="sr">Chọn đề</span><select class="input" id="dd-pick">${others.map(e => `<option value="${esc(e.code)}">${examNo(e.code)}. ${esc(e.title)} – mã ${esc(e.code)}</option>`).join('')}</select></label><button class="btn" data-act="dd-add">Đưa vào Đề dự đoán</button></div>
     <p class="hint" style="margin-top:8px">Dùng khi đề đã tạo ở mục Tạo đề như bình thường. Bài làm và điểm cũ giữ nguyên.</p>` : '<p class="hint">Không còn đề luyện nào để chuyển.</p>'}</section>`;
-  const ex = D.exams;
-  if (!ex.length) return top + `<section class="block"><div class="empty">Chưa có đề dự đoán nào. Bấm “Tạo đề dự đoán mới”, hoặc đưa một đề đã có vào đây.</div></section>` + addBox;
-  const groups = new Map();
-  ex.forEach(E => { const g = ddGroup(E); const r = groups.get(g) || { exams: [], tens: [] }; r.exams.push(E); D.subs[E.code].forEach(s => r.tens.push(ddTen(s, E))); groups.set(g, r); });
-  const gNames = [...groups.keys()];
-  const gTable = `<div class="table-wrap"><table><thead><tr><th>Nhóm đề</th><th class="num">Số đề</th><th class="num">Bài nộp</th><th class="num">Điểm TB</th><th class="num">Cao nhất</th><th class="num">Thấp nhất</th><th class="num">Tỉ lệ từ 8 điểm</th></tr></thead><tbody>${gNames.map(g => { const r = groups.get(g), t = r.tens; return `<tr><td><strong>${esc(g)}</strong></td><td class="num">${r.exams.length}</td><td class="num">${t.length}</td><td class="num">${ddCell(ddAvg(t))}</td><td class="num">${t.length ? ddCell(Math.max(...t)) : '–'}</td><td class="num">${t.length ? ddCell(Math.min(...t)) : '–'}</td><td class="num">${t.length ? Math.round(t.filter(v => v >= 8).length / t.length * 100) + '%' : '–'}</td></tr>`; }).join('')}</tbody></table></div>`;
-  const stu = new Map();
-  ex.forEach(E => D.subs[E.code].forEach(s => { const k = s.nameKey || normName(s.name); const r = stu.get(k) || { name: s.name, cls: '', g: new Map(), all: [] }; const v = ddTen(s, E); const a = r.g.get(ddGroup(E)) || []; a.push(v); r.g.set(ddGroup(E), a); r.all.push(v); r.name = s.name; if (s.cls) r.cls = s.cls; stu.set(k, r); }));
-  const sRows = [...stu.values()].sort((a, b) => a.name.localeCompare(b.name, 'vi'));
-  const sTable = sRows.length ? `<div class="table-wrap"><table><thead><tr><th>Họ tên</th><th>Lớp</th>${gNames.map(g => `<th class="num">${esc(g)}</th>`).join('')}<th class="num">TB chung</th></tr></thead><tbody>${sRows.map(r => `<tr><td>${esc(r.name)}</td><td>${esc(r.cls)}</td>${gNames.map(g => { const a = r.g.get(g); return `<td class="num">${a ? `${ddCell(ddAvg(a))}${groups.get(g).exams.length > 1 ? ` <small class="hint">(${a.length}/${groups.get(g).exams.length} đề)</small>` : ''}` : '<span class="hint">chưa làm</span>'}</td>`; }).join('')}<td class="num">${ddCell(ddAvg(r.all))}</td></tr>`).join('')}</tbody></table></div>
-    <p class="hint">Ô dưới 5 điểm là nhóm em đó chưa nắm. Ô “chưa làm” là em chưa nộp đề nào của nhóm.</p>` : '<div class="empty">Chưa có học sinh nào nộp đề dự đoán.</div>';
-  const eTable = `<div class="table-wrap"><table><thead><tr><th>Nhóm đề</th><th>Tên đề</th><th>Mã</th><th class="num">Bài nộp</th><th class="num">Điểm TB</th><th>Câu dưới 50% làm đúng</th><th></th></tr></thead><tbody>${ex.map(E => { const ss = D.subs[E.code]; return `<tr><td>${esc(ddGroup(E))}</td><td><strong>${esc(E.title)}</strong></td><td class="code-inline">${esc(E.code)}</td><td class="num">${ss.length}</td><td class="num">${ddCell(ddAvg(ss.map(s => ddTen(s, E))))}</td><td>${ddLowQ(E, ss)}</td><td><div class="row nowrap"><button class="btn small" data-act="dd-res" data-code="${esc(E.code)}">Xem kết quả</button><button class="btn small" data-act="dd-group" data-code="${esc(E.code)}">Đổi nhóm</button><button class="btn small" data-act="dd-out" data-code="${esc(E.code)}">Đưa về Luyện đề</button></div></td></tr>`; }).join('')}</tbody></table></div>`;
-  return top
-    + `<section class="block"><h2>Điểm theo nhóm đề</h2>${gTable}</section>`
-    + `<section class="block"><h2>Điểm từng học sinh theo nhóm</h2>${sTable}</section>`
-    + `<section class="block"><h2>Các đề dự đoán</h2><p class="hint" style="margin-bottom:12px">Bấm “Xem kết quả” để xem bảng điểm, chấm tự luận, nhận xét như mọi đề khác.</p>${eTable}</section>`
-    + addBox;
+  let stats = '';
+  if (ex.length){
+    const sh = body => `<section class="block"><div class="row between" style="margin-bottom:12px"><h2 style="margin:0">Thống kê theo nhóm đề</h2><button class="btn" data-act="dd-reload">Tải lại</button></div>${body}</section>`;
+    if (D.error) stats = sh(`<p>${errSpan('Không tải được: ' + D.error)}</p>`);
+    else if (!D.loaded) stats = sh('<p class="hint" role="status">Đang tải thống kê…</p>');
+    else {
+      const ex2 = ex.filter(E => D.subs[E.code]).sort((a, b) => ddGroup(a).localeCompare(ddGroup(b), 'vi', { numeric: true }) || (a.createdAt - b.createdAt));
+      const groups = new Map();
+      ex2.forEach(E => { const g = ddGroup(E); const r = groups.get(g) || { exams: [], tens: [] }; r.exams.push(E); D.subs[E.code].forEach(s => r.tens.push(ddTen(s, E))); groups.set(g, r); });
+      const gNames = [...groups.keys()];
+      const gTable = `<div class="table-wrap"><table><thead><tr><th>Nhóm đề</th><th class="num">Số đề</th><th class="num">Bài nộp</th><th class="num">Điểm TB</th><th class="num">Cao nhất</th><th class="num">Thấp nhất</th><th class="num">Tỉ lệ từ 8 điểm</th></tr></thead><tbody>${gNames.map(g => { const r = groups.get(g), t = r.tens; return `<tr><td><strong>${esc(g)}</strong></td><td class="num">${r.exams.length}</td><td class="num">${t.length}</td><td class="num">${ddCell(ddAvg(t))}</td><td class="num">${t.length ? ddCell(Math.max(...t)) : '–'}</td><td class="num">${t.length ? ddCell(Math.min(...t)) : '–'}</td><td class="num">${t.length ? Math.round(t.filter(v => v >= 8).length / t.length * 100) + '%' : '–'}</td></tr>`; }).join('')}</tbody></table></div>`;
+      const stu = new Map();
+      ex2.forEach(E => D.subs[E.code].forEach(s => { const k = s.nameKey || normName(s.name); const r = stu.get(k) || { name: s.name, cls: '', g: new Map(), all: [] }; const v = ddTen(s, E); const a = r.g.get(ddGroup(E)) || []; a.push(v); r.g.set(ddGroup(E), a); r.all.push(v); r.name = s.name; if (s.cls) r.cls = s.cls; stu.set(k, r); }));
+      const sRows = [...stu.values()].sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+      const sTable = sRows.length ? `<h3>Điểm từng học sinh theo nhóm</h3><div class="table-wrap"><table><thead><tr><th>Họ tên</th><th>Lớp</th>${gNames.map(g => `<th class="num">${esc(g)}</th>`).join('')}<th class="num">TB chung</th></tr></thead><tbody>${sRows.map(r => `<tr><td>${esc(r.name)}</td><td>${esc(r.cls)}</td>${gNames.map(g => { const a = r.g.get(g); return `<td class="num">${a ? `${ddCell(ddAvg(a))}${groups.get(g).exams.length > 1 ? ` <small class="hint">(${a.length}/${groups.get(g).exams.length} đề)</small>` : ''}` : '<span class="hint">chưa làm</span>'}</td>`; }).join('')}<td class="num">${ddCell(ddAvg(r.all))}</td></tr>`).join('')}</tbody></table></div>
+    <p class="hint">Điểm quy về thang 10, mỗi em tính lần nộp mới nhất của mỗi đề. Ô dưới 5 điểm là nhóm em đó chưa nắm.</p>` : '<p class="hint" style="margin-top:12px">Chưa có học sinh nào nộp đề dự đoán.</p>';
+      stats = sh(gTable + sTable);
+    }
+  }
+  return manage + results + stats + addBox;
 }
-function ddMineHTML(dd, mineRow){
-  const groups = new Map();
-  dd.forEach(it => { const g = ddGroup(it.exam); const a = groups.get(g) || []; a.push(it); groups.set(g, a); });
-  return [...groups].sort((a, b) => a[0].localeCompare(b[0], 'vi', { numeric: true })).map(([g, items]) => {
-    const shown = items.filter(it => it.exam.showScore);
-    const avg = ddAvg(shown.map(it => ddTen(it.sub, it.exam)));
-    return `<h3>${esc(g)}${avg != null ? ` <span class="chip info">TB ${fmtNum(round2(avg))}/10</span>` : ''}</h3><div class="mine">${items.map(mineRow).join('')}</div>`;
-  }).join('');
-}
-
 /* ---------------- bài đã làm & luyện câu sai ---------------- */
 const paintMine = () => { const el = $('#h-area'); if (el) el.innerHTML = mineHTML(); };
 async function loadMine(nameArg){
@@ -2294,7 +2291,7 @@ function mineHTML(){
       <label class="check" style="margin-top:12px"><input type="checkbox" id="p-only" ${H.onlyNew ? 'checked' : ''}><span>Chỉ các câu chưa luyện đúng</span></label>
       <p class="hint" style="margin-top:8px">Chỉ gồm các đề thầy cô đã cho xem đáp án. Luyện tập không tính điểm.</p></div>`
     : `<p class="hint" style="margin-top:14px">Chưa có câu sai nào để luyện. Câu sai chỉ hiện ở các đề thầy cô đã cho xem đáp án.</p>`;
-  const mineRow = ({ sub, exam }) => `<div class="mine-row"><div><div class="mine-t">${esc(exam.title)}</div><span class="hint">Mã ${esc(exam.code)}, nộp lúc ${fmtDate(sub.submittedAt)}</span>${sub.comment ? `<div class="comment"><strong>Nhận xét:</strong> ${esc(sub.comment)}</div>` : ''}</div>
+  const mineRow = ({ sub, exam }) => `<div class="mine-row"><div><div class="mine-t">${esc(exam.title)}</div><span class="hint">${isDD(exam) ? `${esc(ddGroup(exam))}, ` : ''}Mã ${esc(exam.code)}, nộp lúc ${fmtDate(sub.submittedAt)}</span>${sub.comment ? `<div class="comment"><strong>Nhận xét:</strong> ${esc(sub.comment)}</div>` : ''}</div>
       <div class="row end">${exam.showScore ? `<span class="mine-score">${fmtNum(sub.score)} <small>/ ${fmtNum(sub.max != null ? sub.max : maxScore(exam))}</small></span>${sub.esPending > 0 ? '<span class="chip wait">Chờ chấm tự luận</span>' : ''}` : `<span class="hint">Chờ công bố điểm</span>`}${exam.showScore || exam.showAnswers ? `<button class="btn small" data-act="h-view" data-code="${esc(exam.code)}">Xem lại</button>` : ''}</div></div>`;
   const dd = H.items.filter(x => isDD(x.exam)), lu = H.items.filter(x => !isDD(x.exam));
   const tab = dd.length ? (H.tab || 'luyen') : 'luyen';
@@ -2303,7 +2300,7 @@ function mineHTML(){
   if (!dd.length) return `${head}${setsHTML()}${practice}<h3>Các bài đã nộp</h3>${list}`;
   const tabs = `<nav class="subtabs" role="tablist" style="margin:16px 0 14px"><button role="tab" class="subtab" aria-selected="${tab === 'luyen'}" data-act="h-tab" data-k="luyen">Luyện đề (${lu.length})</button><button role="tab" class="subtab" aria-selected="${tab === 'dd'}" data-act="h-tab" data-k="dd">Đề dự đoán (${dd.length})</button></nav>`;
   if (tab === 'luyen') return `${head}${tabs}${setsHTML()}${practice}<h3>Các bài đã nộp</h3>${lu.length ? list : '<div class="empty">Chưa có đề luyện nào đã nộp.</div>'}`;
-  return `${head}${tabs}${practice}${ddMineHTML(dd, mineRow)}`;
+  return `${head}${tabs}${practice}<h3>Các bài đã nộp</h3><div class="mine">${dd.map(mineRow).join('')}</div>`;
 }
 function viewMine(code){
   const it = (S.h.items || []).find(x => x.exam.code === code); if (!it) return;
@@ -3298,7 +3295,7 @@ document.addEventListener('click', async e => {
     case 'dd-add': ddMove(($('#dd-pick') || {}).value, true); break;
     case 'dd-group': ddMove(el.dataset.code, true); break;
     case 'dd-out': ddMove(el.dataset.code, false); break;
-    case 'dd-res': S.ttab = 'results'; render(); loadResults(el.dataset.code); break;
+    case 'dd-res': loadResults(el.dataset.code); break;
     case 'p-start': startPractice(); break;
     case 'p-mc': if (S.p){ const w = S.p.list[S.p.idx]; if (S.p.res[w.id]) break; if (S.p.ans[w.id] === el.dataset.v) delete S.p.ans[w.id]; else S.p.ans[w.id] = el.dataset.v; fillPZone(); } break;
     case 'p-tf': if (S.p){ const w = S.p.list[S.p.idx]; if (S.p.res[w.id]) break; const arr = Array.isArray(S.p.ans[w.id]) ? [...S.p.ans[w.id]] : [null, null, null, null]; const i = +el.dataset.i; arr[i] = arr[i] === el.dataset.v ? null : el.dataset.v; if (arr.every(v => !v)) delete S.p.ans[w.id]; else S.p.ans[w.id] = arr; fillPZone(); } break;
