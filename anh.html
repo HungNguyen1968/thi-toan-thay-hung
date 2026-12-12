@@ -547,6 +547,8 @@ function tick(){
   const el = $('#xtimer'); if (el){ el.textContent = fmtClock(left); el.classList.toggle('warn', left < 300); }
   if (left <= 0){ clearInterval(S.xTick); submitExam(true); }
   else if (Math.abs(left - 300) < 0.6) toast('Còn 5 phút!');
+  /* báo 'còn sống' cho thầy 30 giây/lần, kể cả khi em không chọn đáp án mới */
+  if (left > 0 && !S.x.preview && !document.hidden && Date.now() - (S.x.sess._pushed || 0) > 30000) pushProgress(S.x.E, S.x.sess, true);
 }
 /* ---- ghi lại khi rời trang làm bài ---- */
 function awayStart(){ if (S.view !== 'exam' || !S.x || S.x.preview || S.x.sess.awayAt) return; S.x.sess.awayAt = Date.now(); LS.setJSON(sessKey(S.x.E.id), S.x.sess); }
@@ -887,7 +889,7 @@ function liveInner(){
     if (s.status === 'done'){ st = `<span class="chip">Đã nộp ${fmtDate(s.submittedAt).slice(0, 5)}</span> ${bigScore(s.score)}`; }
     else {
       const end = s.endAt || ((s.startedAt || 0) + (E.duration || 50) * 60000); const l = (end - now) / 1000;
-      const stale = now - (s.at || 0) > 60000;
+      const stale = now - (s.at || 0) > 90000;
       st = l <= -60 ? '<span class="chip red">Quá giờ, chưa nộp</span>' : stale ? '<span class="chip amber">Đang làm (mất tín hiệu?)</span>' : '<span class="chip amber">Đang làm</span>';
       left = l > 0 ? fmtClock(l) : '00:00';
     }
