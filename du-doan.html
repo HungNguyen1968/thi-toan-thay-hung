@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Đề dự đoán Toán</title>
+<title>ĐỀ LUYỆN 9-10 ĐIỂM TOÁN</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -741,7 +741,7 @@ const closeModals = () => $$('.modal-bg').forEach(m => m._close && m._close());
 
 /* ---------------- khung trang ---------------- */
 function topbarHTML(){
-  const brand = `<div class="brand"><span class="brand-mark" aria-hidden="true"></span><span class="brand-t">Đề dự đoán Toán</span></div>`;
+  const brand = `<div class="brand"><span class="brand-mark" aria-hidden="true"></span><span class="brand-t">ĐỀ LUYỆN 9-10 ĐIỂM TOÁN</span></div>`;
   if (S.view === 'exam' && S.x){
     const s = S.x.sess;
     return `${brand}<div class="xbar"><span class="xwho">Thí sinh: <strong>${esc(s.name)}</strong></span>${s.preview ? '<span class="role-chip">Xem thử</span>' : `<span class="xvio ${s.violations ? 'bad' : ''}" id="xvio">Vi phạm: ${s.violations}</span>`}<span class="timer" id="xtimer" role="timer" aria-label="Thời gian còn lại">--:--</span><button class="btn primary small" data-act="submit">Nộp bài</button></div>`;
