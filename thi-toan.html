@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thi Toán Online</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Trang Toán chung. Đăng nhập MỘT lần ở đây (học sinh hoặc giáo viên), rồi vào cả 2 mục.
+   Mỗi mục vẫn chạy đúng trang cũ (index.html = Thi Toán, du-doan.html = Đề 9-10 điểm), mỗi mục ghi vào Firebase riêng của nó. */
+:root{
+  --paper:#F4F7FB; --grid:#E2E9F2; --surface:#FFFFFF; --ink:#15213B; --muted:#5A6781; --line:#CAD4E2;
+  --pen:#0F7A6C; --pen-ink:#FFFFFF; --pen-soft:#E2F3EF; --red:#C23430;
+  --m1:#2F5BC2; --m2:#B4442E; --on:#FFFFFF;
+  --font:"Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --bar:56px; color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --paper:#0F141D; --grid:#172030; --surface:#161D29; --ink:#E4E9F2; --muted:#98A4BA; --line:#2B3647;
+    --pen:#5CCDB9; --pen-ink:#08221E; --pen-soft:#16302C; --red:#FF8078;
+    --m1:#8FB0FF; --m2:#F08A6F; --on:#0B1220; color-scheme:dark; }
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:var(--font);color:var(--ink);background-color:var(--paper);line-height:1.5;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+button,input,select{font:inherit;color:inherit}
+[hidden]{display:none!important}
+.login{max-width:620px;margin:0 auto;padding:36px 18px 60px}
+.login h1{font-size:clamp(26px,5vw,40px);line-height:1.15;margin:10px 0 8px;font-weight:800;letter-spacing:-.02em}
+.lede{color:var(--muted);margin:0 0 20px}
+.subs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.sub{display:inline-flex;align-items:center;font-weight:700;font-size:14px;padding:3px 12px;border-radius:99px;border:1.5px solid var(--c);color:var(--c)}
+.roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:18px}
+.role{display:flex;gap:14px;align-items:center;text-align:left;padding:18px;border-radius:14px;border:1px solid var(--line);background:var(--surface);cursor:pointer}
+.role:hover{border-color:var(--pen)}
+.bubble{width:46px;height:46px;border-radius:12px;background:var(--pen-soft);color:var(--pen);display:grid;place-items:center;font-weight:800;flex:none}
+.hint{color:var(--muted);font-size:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;margin-top:18px}
+.card h2{font-size:20px;margin:0 0 14px}
+.field{display:block;font-weight:600;font-size:14px;margin-bottom:12px}
+.input{display:block;width:100%;min-height:44px;margin-top:5px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-weight:400;font-size:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:8px 18px;border-radius:10px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-weight:600;font-size:15px}
+.btn.primary{background:var(--pen);color:var(--pen-ink);border-color:var(--pen)}
+.btn.small{min-height:34px;padding:4px 12px;font-size:14px}
+.btn.ghost{background:transparent;border-color:transparent}
+.btn[disabled]{opacity:.55;cursor:wait}
+.error{color:var(--red);font-size:14px;min-height:20px;margin:4px 0 0}
+:focus-visible{outline:3px solid var(--pen);outline-offset:2px}
+.mbar{position:fixed;top:0;left:0;right:0;height:var(--bar);z-index:10;display:flex;align-items:center;gap:10px;
+  padding:0 14px;background:var(--surface);border-bottom:1px solid var(--line)}
+.tabs{display:flex;gap:6px;flex:1;min-width:0}
+.tab{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--line);background:transparent;
+  font-weight:700;font-size:15px;padding:7px 14px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.tab .dot{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.tab:hover{border-color:var(--c)}
+.tab[aria-selected="true"]{background:var(--c);border-color:var(--c);color:var(--on)}
+.tab[aria-selected="true"] .dot{background:var(--on)}
+.who{font-weight:700;font-size:14px;color:var(--pen);background:var(--pen-soft);padding:3px 11px;border-radius:99px;white-space:nowrap;max-width:34vw;overflow:hidden;text-overflow:ellipsis}
+#frames{position:fixed;top:var(--bar);left:0;right:0;bottom:0}
+body.exam .mbar{display:none}
+body.exam #frames{top:0}
+#frames iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--paper)}
+@media (max-width:620px){
+  :root{--bar:96px}
+  .mbar{flex-wrap:wrap;align-content:center;padding:6px 8px;gap:6px}
+  .tabs{order:2;flex-basis:100%;justify-content:space-between}
+  .tab{flex:1;justify-content:center;padding:6px 4px;font-size:14px;gap:6px}
+  .mbar .sp{flex:1}
+}
+</style>
+</head>
+<body>
+<main id="login" class="login" hidden>
+  <div class="subs">
+    <span class="sub" style="--c:var(--m1)">Thi Toán</span><span class="sub" style="--c:var(--m2)">Đề 9-10 điểm</span>
+  </div>
+  <h1>Thi Toán Online</h1>
+  <p class="lede">Đăng nhập một lần, dùng được cả 2 mục: Thi Toán và Đề 9-10 điểm.</p>
+  <div id="pick" class="roles">
+    <button class="role" data-act="hs"><span class="bubble">HS</span><span><b>Học sinh</b><br><span class="hint">Nhập mã đề, làm bài, xem điểm</span></span></button>
+    <button class="role" data-act="gv"><span class="bubble">GV</span><span><b>Giáo viên</b><br><span class="hint">Tạo đề, theo dõi, xem kết quả</span></span></button>
+  </div>
+  <form id="f-hs" class="card" hidden>
+    <h2>Học sinh đăng nhập</h2>
+    <div id="hs-fields"><p class="hint">Đang tải danh sách…</p></div>
+    <p class="error" id="hs-err" role="alert"></p>
+    <div class="row"><button class="btn primary" type="submit">Vào</button><button class="btn ghost" type="button" data-act="back">Quay lại</button></div>
+  </form>
+  <form id="f-gv" class="card" hidden>
+    <h2>Mã khoá giáo viên</h2>
+    <label class="field">Dùng chung mã khoá với trang Thi Toán<input class="input" id="gv-pass" type="password" autocomplete="current-password"></label>
+    <p class="error" id="gv-err" role="alert"></p>
+    <div class="row"><button class="btn primary" type="submit">Vào</button><button class="btn ghost" type="button" data-act="back">Quay lại</button></div>
+  </form>
+</main>
+
+<div id="shell" hidden>
+  <nav class="mbar" aria-label="Chọn môn thi">
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" data-mon="toan" style="--c:var(--m1)"><span class="dot"></span>Thi Toán</button>
+      <button class="tab" role="tab" data-mon="dd" style="--c:var(--m2)"><span class="dot"></span>Đề 9-10 điểm</button>
+    </div>
+    <span class="sp"></span>
+    <span class="who" id="who"></span>
+    <button class="btn small" data-act="logout">Đăng xuất</button>
+  </nav>
+  <div id="frames"></div>
+</div>
+
+<script>
+'use strict';
+/* Mỗi mục: trang cũ; tên học sinh nhớ sẵn (localStorage), mã cá nhân, khoá giáo viên (sessionStorage). */
+const MON = {
+  toan: { file: 'index.html',   name: 'Thi Toán',     me: 'tt_student',   pin: 'tt_pin_',   t: 'tt_teacher_ok' },
+  dd:   { file: 'du-doan.html', name: 'Đề 9-10 điểm', me: 'ttdd_student', pin: 'ttdd_pin_', t: 'ttdd_teacher_ok' }
+};
+const ME_KEYS = Object.values(MON).map(m => m.me), T_KEYS = Object.values(MON).map(m => m.t);
+const LOGIN = 'mt_me';   // người đã đăng nhập ở trang chung
+const LOCAL = /[?&]local=1/.test(location.search);
+/* Danh sách học sinh và mã khoá giáo viên: đọc từ dự án Toán, giống trang Thi Toán. */
+const SHARED_FS = 'https://firestore.googleapis.com/v1/projects/thi-online-toan-thayhung/databases/(default)/documents';
+const SHARED_KEY = 'AIzaSyBlSLK8KP6TpgMp72FyOSWuE262dfn9vgk';
+
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function normName(s){ return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80); }
+async function sha(s){
+  try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('thitoan:' + s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+  catch(e){ let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return 'x' + h; }
+}
+function fsDec(v){ if (!v) return null; if ('stringValue' in v) return v.stringValue; if ('integerValue' in v) return +v.integerValue; if ('doubleValue' in v) return v.doubleValue; if ('booleanValue' in v) return v.booleanValue; if ('nullValue' in v) return null; if ('timestampValue' in v) return v.timestampValue; if ('mapValue' in v){ const o = {}; for (const [k, x] of Object.entries(v.mapValue.fields || {})) o[k] = fsDec(x); return o; } if ('arrayValue' in v) return (v.arrayValue.values || []).map(fsDec); return null; }
+async function sharedGet(col, id){ const r = await fetch(`${SHARED_FS}/${col}/${encodeURIComponent(id)}?key=${SHARED_KEY}`); if (r.status === 404) return null; if (!r.ok) throw new Error('Lỗi ' + r.status); const d = await r.json(); return fsDec({ mapValue: { fields: d.fields || {} } }); }
+const ls = { get: k => { try { return localStorage.getItem(k); } catch(e){ return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch(e){} }, del: k => { try { localStorage.removeItem(k); } catch(e){} } };
+const ss = { get: k => { try { return sessionStorage.getItem(k); } catch(e){ return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch(e){} }, del: k => { try { sessionStorage.removeItem(k); } catch(e){} } };
+
+/* Ai đang đăng nhập: giáo viên (trong phiên này) trước, rồi đến học sinh đã lưu trên máy. */
+function who(){
+  const t = T_KEYS.map(ss.get).find(Boolean);
+  if (t) return { role: 'teacher', t };
+  try { const me = JSON.parse(ls.get(LOGIN)); if (me && me.name) return { role: 'student', me }; } catch(e){}
+  return null;
+}
+function saveTeacher(h){ ls.del(LOGIN); T_KEYS.forEach(k => ss.set(k, h)); }
+function saveStudent(me, pin){
+  T_KEYS.forEach(ss.del); ls.set(LOGIN, JSON.stringify(me));
+  const v = JSON.stringify({ name: me.name, cls: me.cls || '' });
+  Object.values(MON).forEach(m => { ls.set(m.me, v); if (pin && me.key) ls.set(m.pin + me.key, pin); });
+}
+function clearAll(){ ls.del(LOGIN); ME_KEYS.forEach(ls.del); T_KEYS.forEach(ss.del); }
+
+/* ---------- đăng nhập một lần ---------- */
+let roster = null;
+function showLogin(){
+  $('#shell').hidden = true; $('#login').hidden = false;
+  $('#pick').hidden = false; $('#f-hs').hidden = true; $('#f-gv').hidden = true;
+  document.title = 'Thi Toán Online';
+}
+async function openStudent(){
+  $('#pick').hidden = true; $('#f-hs').hidden = false; $('#hs-err').textContent = '';
+  if (!roster){
+    try { const d = LOCAL ? null : await sharedGet('roster', 'main');
+      roster = { requirePin: !!(d && d.requirePin), students: ((d && d.students) || []).map(x => ({ key: x.key || normName(x.name), name: x.name, cls: x.cls || '', pin: String(x.pin || '') })) }; }
+    catch(e){ roster = { requirePin: false, students: [] }; }
+  }
+  const list = roster.students.slice().sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+  $('#hs-fields').innerHTML = list.length
+    ? `<label class="field">Chọn tên em<select class="input" id="hs-name"><option value="">— chọn —</option>${list.map(s => `<option value="${esc(s.key)}">${esc(s.name)}${s.cls ? ' (' + esc(s.cls) + ')' : ''}</option>`).join('')}</select></label>${roster.requirePin ? '<label class="field">Mã cá nhân<input class="input" id="hs-pin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="4 số"></label>' : ''}`
+    : `<label class="field">Họ và tên<input class="input" id="hs-name" autocomplete="name"></label>`;
+  $('#hs-name').focus();
+}
+$('#f-hs').addEventListener('submit', e => {
+  e.preventDefault();
+  const raw = ($('#hs-name').value || '').trim(), list = roster ? roster.students : [];
+  if (!raw) return $('#hs-err').textContent = list.length ? 'Chọn tên em.' : 'Nhập họ và tên.';
+  let me;
+  if (list.length){
+    const s = list.find(x => x.key === raw); if (!s) return $('#hs-err').textContent = 'Chọn tên em.';
+    if (roster.requirePin && s.pin && ($('#hs-pin') ? $('#hs-pin').value.trim() : '') !== s.pin) return $('#hs-err').textContent = 'Mã cá nhân chưa đúng.';
+    me = { key: s.key, name: s.name, cls: s.cls };
+  } else me = { key: normName(raw), name: raw, cls: '' };
+  saveStudent(me, $('#hs-pin') ? $('#hs-pin').value.trim() : ''); enter();
+});
+$('#f-gv').addEventListener('submit', async e => {
+  e.preventDefault();
+  const v = $('#gv-pass').value, btn = $('#f-gv .primary');
+  if (v.length < 4) return $('#gv-err').textContent = 'Mã khoá cần ít nhất 4 ký tự.';
+  btn.disabled = true; $('#gv-err').textContent = '';
+  try {
+    const h = await sha(v);
+    if (!LOCAL){
+      const cfg = await sharedGet('config', 'teacher');
+      if (!cfg || !cfg.hash){ btn.disabled = false; return $('#gv-err').textContent = 'Chưa có mã khoá. Thầy đặt mã ở trang Thi Toán trước.'; }
+      if (cfg.hash !== h){ btn.disabled = false; return $('#gv-err').textContent = 'Mã khoá chưa đúng.'; }
+    }
+    saveTeacher(h); $('#gv-pass').value = ''; btn.disabled = false; enter();
+  } catch(err){ btn.disabled = false; $('#gv-err').textContent = 'Không kết nối được. Kiểm tra mạng rồi thử lại.'; }
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act;
+  if (a === 'hs') openStudent();
+  else if (a === 'gv'){ $('#pick').hidden = true; $('#f-gv').hidden = false; $('#gv-err').textContent = ''; $('#gv-pass').focus(); }
+  else if (a === 'back') showLogin();
+  else if (a === 'logout'){ if (confirm('Đăng xuất khỏi cả 2 mục?')) logout(); }
+});
+
+/* ---------- 2 mục ---------- */
+const frames = {};
+let cur = null, state = null;
+function logout(){
+  clearAll();
+  for (const k in frames){ frames[k].remove(); delete frames[k]; }
+  cur = null; state = null; showLogin();
+}
+function enter(){
+  state = who(); if (!state) return showLogin();
+  $('#login').hidden = true; $('#shell').hidden = false;
+  $('#who').textContent = state.role === 'teacher' ? 'Giáo viên' : state.me.name;
+  const q = new URLSearchParams(location.search).get('mon');
+  show(MON[q] ? q : MON[ls.get('mt_mon')] ? ls.get('mt_mon') : 'toan');
+}
+/* Trong trang mục: ẩn nút "Đổi vai trò" riêng (đã có nút chung ở trên), tự bấm đúng vai trò,
+   và khi đang làm bài thì ẩn thanh trên cùng (không đổi mục được giữa giờ thi). */
+function examSync(){ const f = frames[cur]; let on = false; try { on = !!(f && f.contentDocument && f.contentDocument.body.classList.contains('in-exam')); } catch(e){} document.body.classList.toggle('exam', on); }
+function prepare(f){
+  let doc; try { doc = f.contentDocument; } catch(e){ return; }
+  if (!doc || !doc.head || !doc.body) return;
+  if (!doc.getElementById('mt-css')){
+    const st = doc.createElement('style'); st.id = 'mt-css';
+    st.textContent = '#topbar [data-act="home"]{display:none!important}';
+    doc.head.appendChild(st);
+  }
+  new MutationObserver(examSync).observe(doc.body, { attributes: true, attributeFilter: ['class'] });
+  examSync();
+  const want = state && (state.role === 'teacher' ? 'role-teacher' : 'role-student');
+  if (!want) return;
+  let n = 0;
+  const tick = () => {
+    if (!state || f.contentDocument !== doc || doc.body.classList.contains('in-exam')) return;
+    const b = doc.querySelector('#app [data-act="' + want + '"]');
+    if (b){ b.click(); return; }
+    if (++n < 150 && !doc.querySelector('#topbar .role-chip')) setTimeout(tick, 100);
+  };
+  tick();
+}
+function show(m){
+  if (!MON[m]) m = 'toan';
+  if (!frames[m]){
+    const f = document.createElement('iframe');
+    f.src = MON[m].file + (LOCAL ? '?local=1' : '');
+    f.title = MON[m].name;
+    f.setAttribute('allow', 'fullscreen; camera; clipboard-write; autoplay');
+    f.setAttribute('allowfullscreen', '');
+    f.addEventListener('load', () => prepare(f));
+    $('#frames').appendChild(f);
+    frames[m] = f;
+  }
+  for (const k in frames) frames[k].hidden = k !== m;
+  document.querySelectorAll('.tab').forEach(b => { const on = b.dataset.mon === m; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
+  cur = m; examSync();
+  document.title = MON[m].name + ' Online';
+  ls.set('mt_mon', m);
+  try { const u = new URL(location.href); u.searchParams.set('mon', m); history.replaceState(null, '', u); } catch(e){}
+}
+document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) show(b.dataset.mon); });
+document.querySelector('.tabs').addEventListener('keydown', e => {
+  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+  const ks = Object.keys(MON), i = ks.indexOf(cur);
+  const n = ks[(i + (e.key === 'ArrowRight' ? 1 : ks.length - 1)) % ks.length];
+  show(n); document.querySelector(`.tab[data-mon="${n}"]`).focus();
+});
+/* Tên học sinh đổi ở một mục (lúc vào thi) thì mục kia cũng nhớ theo. */
+window.addEventListener('storage', e => {
+  if (!state || state.role !== 'student' || !ME_KEYS.includes(e.key) || !e.newValue) return;
+  ME_KEYS.forEach(k => { if (k !== e.key) ls.set(k, e.newValue); });
+});
+
+(function boot(){
+  const s = who();
+  if (s && s.role === 'teacher') T_KEYS.forEach(k => { if (!ss.get(k)) ss.set(k, s.t); });
+  s ? enter() : showLogin();
+})();
+</script>
+</body>
+</html>
