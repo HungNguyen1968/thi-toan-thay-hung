@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thi Online: Văn, Anh, Tin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* Trang chung 3 môn: chỉ là khung chọn môn. Mỗi môn vẫn chạy đúng trang cũ (van.html, anh.html, tinhoc.html),
+   cùng dữ liệu Firebase, nên mọi chức năng giữ nguyên. Không đụng trang Toán. */
+:root{
+  --paper:#F4F7FB; --surface:#FFFFFF; --ink:#15213B; --muted:#5A6781; --line:#CAD4E2;
+  --van:#B4442E; --anh:#0F7A6C; --tin:#2F5BC2; --on:#FFFFFF;
+  --font:"Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --bar:56px; color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --paper:#0F141D; --surface:#161D29; --ink:#E4E9F2; --muted:#98A4BA; --line:#2B3647;
+    --van:#F08A6F; --anh:#5CCDB9; --tin:#8FB0FF; --on:#0B1220; color-scheme:dark; }
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font-family:var(--font)}
+.mbar{position:fixed;top:0;left:0;right:0;height:var(--bar);z-index:10;display:flex;align-items:center;gap:10px;
+  padding:0 14px;background:var(--surface);border-bottom:1px solid var(--line)}
+.mtitle{font-weight:800;font-size:17px;white-space:nowrap;margin-right:6px}
+.mtitle small{display:block;font-weight:500;font-size:12px;color:var(--muted);line-height:1.1}
+.tabs{display:flex;gap:6px;flex:1;min-width:0}
+.tab{flex:0 1 auto;display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--line);background:transparent;
+  color:var(--ink);font:inherit;font-weight:700;font-size:15px;padding:7px 14px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.tab .dot{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.tab:hover{border-color:var(--c)}
+.tab[aria-selected="true"]{background:var(--c);border-color:var(--c);color:var(--on)}
+.tab[aria-selected="true"] .dot{background:var(--on)}
+.tab:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+#frames{position:fixed;top:var(--bar);left:0;right:0;bottom:0}
+#frames iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--paper)}
+#frames iframe[hidden]{display:none}
+@media (max-width:560px){
+  :root{--bar:52px}
+  .mbar{padding:0 8px;gap:6px}
+  .mtitle{display:none}
+  .tabs{justify-content:space-between}
+  .tab{flex:1;justify-content:center;padding:7px 6px;font-size:14px;gap:6px}
+}
+</style>
+</head>
+<body>
+<nav class="mbar" aria-label="Chọn môn thi">
+  <div class="mtitle">Thi Online<small>Văn · Anh · Tin</small></div>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-mon="van" style="--c:var(--van)"><span class="dot"></span>Ngữ Văn</button>
+    <button class="tab" role="tab" data-mon="anh" style="--c:var(--anh)"><span class="dot"></span>Tiếng Anh</button>
+    <button class="tab" role="tab" data-mon="tin" style="--c:var(--tin)"><span class="dot"></span>Tin học</button>
+  </div>
+</nav>
+<div id="frames"></div>
+<script>
+'use strict';
+/* Mỗi môn: trang cũ, khoá lưu học sinh đã đăng nhập (localStorage) và khoá giáo viên (sessionStorage). */
+const MON = {
+  van: { file: 'van.html',    name: 'Ngữ Văn',   me: 'tv_me', t: 'tv_t' },
+  anh: { file: 'anh.html',    name: 'Tiếng Anh', me: 'ta_me', t: 'ta_t' },
+  tin: { file: 'tinhoc.html', name: 'Tin học',   me: 'th_me', t: 'th_t' }
+};
+const ME_KEYS = Object.values(MON).map(m => m.me);
+const T_KEYS  = Object.values(MON).map(m => m.t);
+const frames = {};          // iframe đã mở của từng môn (giữ lại để đang làm bài không bị mất)
+const stale = new Set();    // môn cần tải lại vì người đăng nhập đã đổi
+let cur = null;
+
+function store(kind){ try { return kind === 'me' ? localStorage : sessionStorage; } catch(e){ return null; } }
+function get(st, k){ try { return st.getItem(k); } catch(e){ return null; } }
+function put(st, k, v){ try { v === null ? st.removeItem(k) : st.setItem(k, v); } catch(e){} }
+
+/* Đăng nhập một lần dùng cho cả 3 môn: môn nào chưa có thì chép từ môn đã đăng nhập. */
+function fillMissing(prefer){
+  for (const [kind, keys, pk] of [['me', ME_KEYS, MON[prefer].me], ['t', T_KEYS, MON[prefer].t]]){
+    const st = store(kind); if (!st) continue;
+    const v = get(st, pk) || keys.map(k => get(st, k)).find(Boolean);
+    if (v) keys.forEach(k => { if (!get(st, k)) put(st, k, v); });
+  }
+}
+/* Một môn vừa đăng nhập hoặc đăng xuất: làm theo ở hai môn kia. */
+window.addEventListener('storage', e => {
+  const kind = ME_KEYS.includes(e.key) ? 'me' : T_KEYS.includes(e.key) ? 't' : null;
+  if (!kind) return;
+  const keys = kind === 'me' ? ME_KEYS : T_KEYS, st = store(kind);
+  for (const k of keys){
+    if (k === e.key || get(st, k) === e.newValue) continue;
+    const had = get(st, k);
+    put(st, k, e.newValue);
+    // Đổi sang người khác thì trang môn đó phải tải lại khi mở; đăng xuất thì cũng tải lại cho sạch.
+    const m = Object.keys(MON).find(x => MON[x][kind] === k);
+    if (frames[m] && (had !== null || e.newValue === null)) stale.add(m);
+  }
+});
+
+function show(m){
+  if (!MON[m]) m = 'van';
+  if (!frames[m] || stale.has(m)) fillMissing(m);
+  if (!frames[m]){
+    const f = document.createElement('iframe');
+    const local = /[?&]local=1/.test(location.search) ? '?local=1' : '';
+    f.src = MON[m].file + local;
+    f.title = 'Thi ' + MON[m].name + ' Online';
+    f.setAttribute('allow', 'fullscreen; clipboard-write; autoplay');
+    f.setAttribute('allowfullscreen', '');
+    document.getElementById('frames').appendChild(f);
+    frames[m] = f;
+  } else if (stale.has(m)){
+    try { frames[m].contentWindow.location.reload(); } catch(e){ frames[m].src = frames[m].src; }
+  }
+  stale.delete(m);
+  for (const k in frames) frames[k].hidden = k !== m;
+  document.querySelectorAll('.tab').forEach(b => {
+    const on = b.dataset.mon === m;
+    b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1;
+  });
+  cur = m;
+  document.title = 'Thi ' + MON[m].name + ' Online';
+  try { localStorage.setItem('m3_mon', m); } catch(e){}
+  try { const u = new URL(location.href); u.searchParams.set('mon', m); history.replaceState(null, '', u); } catch(e){}
+  try { frames[m].focus(); } catch(e){}
+}
+
+document.querySelector('.tabs').addEventListener('click', e => {
+  const b = e.target.closest('.tab'); if (b) show(b.dataset.mon);
+});
+document.querySelector('.tabs').addEventListener('keydown', e => {
+  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+  const ks = Object.keys(MON), i = ks.indexOf(cur);
+  const n = ks[(i + (e.key === 'ArrowRight' ? 1 : ks.length - 1)) % ks.length];
+  show(n); document.querySelector(`.tab[data-mon="${n}"]`).focus();
+});
+
+const q = new URLSearchParams(location.search).get('mon');
+let saved = null; try { saved = localStorage.getItem('m3_mon'); } catch(e){}
+show(MON[q] ? q : MON[saved] ? saved : 'van');
+</script>
+</body>
+</html>
