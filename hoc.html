@@ -82,7 +82,13 @@ table.ad{width:100%;border-collapse:collapse;font-size:15px}
 table.ad td,table.ad th{padding:6px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}
 .items{display:grid;gap:6px}
 .item{display:grid;grid-template-columns:1.3fr 1.6fr 1.2fr .6fr 1fr auto;gap:6px;align-items:start}
-.item.ref{grid-template-columns:1.4fr 1.6fr 1.2fr 1.4fr auto}
+.item.ref{grid-template-columns:1.4fr 1.6fr 1.2fr 1.2fr .8fr auto}
+.lops{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 16px}
+.lops button{border:2px solid var(--line);background:var(--surface);border-radius:14px;padding:12px 10px;min-height:60px;font-weight:800;font-size:20px;cursor:pointer}
+.lops button small{display:block;font-weight:500;font-size:14px;color:var(--muted)}
+.lops button[aria-pressed="true"]{background:var(--pen);border-color:var(--pen);color:var(--pen-ink)}
+.lops button[aria-pressed="true"] small{color:inherit}
+.refg{border-top:1px solid var(--line);margin-top:14px;padding-top:12px;scroll-margin-top:12px}
 .item .pdfcell{display:grid;gap:4px}
 .bar2{height:10px;border-radius:99px;background:var(--grid);overflow:hidden}.bar2 i{display:block;height:100%;background:var(--pen)}
 #show canvas{background:#fff;border-radius:10px;box-shadow:0 10px 40px #0008;max-width:100%;max-height:calc(100vh - 120px)}
@@ -398,7 +404,7 @@ async function whoAmI(){
   unwatch = db.collection('members').doc(email).onSnapshot(d => { if (d.exists) whoAmI(); }, () => {});
 }
 async function enter(){
-  $('#gate').hidden = true; $('#app').hidden = false;
+  $('#gate').hidden = true; $('#app').hidden = false; REFLOP = null;
   try {
     const [c, ex1, ex2, cds, fs] = await Promise.all([
       db.collection('hoc_cfg').doc('main').get(), flist('toan', 'exams'), flist('dd', 'exams').catch(() => []),
@@ -555,26 +561,33 @@ $('#v-cd').addEventListener('click', ev => { const b = ev.target.closest('[data-
 /* ====== chuyên đề tham khảo: lấy từ đề không thi, không gắn với đề nào trên trang (lưu ở hoc_cd/tham_khao) ====== */
 const REF = 'tham_khao';
 const refList = () => ((CD[REF] || {}).items || []).filter(hasDoc);
+const LOPS = ['12', '10'];
+const lopOf = c => c.lop === '10' ? '10' : '12';   // chuyên đề đưa lên trước khi chia lớp: tính là lớp 12
+let REFLOP = null;   // lớp đang chọn; chưa chọn thì theo lớp của em
+const refLop = () => REFLOP || (/^\D*10/.test((ROSTER.find(x => x.key === viewKey) || {}).cls || '') ? '10' : '12');
 function renderRef(){
-  RT++; const list = refList();
-  const add = asT() ? `<div class="row" style="margin-bottom:12px"><button class="btn small primary" data-act="refadd">${list.length ? 'Thêm hoặc sửa' : '+ Thêm chuyên đề tham khảo'}</button></div>` : '';
-  $('#v-ref').innerHTML = add + (list.length ? `<div class="card"><div class="cds" style="margin-top:0">${list.map((c, i) => `<div class="cd" data-ri="${i}">
+  RT++; const all = refList(), lop = refLop(), list = all.map((c, i) => ({ c, i })).filter(x => lopOf(x.c) === lop);
+  const pick = `<div class="lops">${LOPS.map(l => `<button data-act="reflop" data-lop="${l}" aria-pressed="${l === lop}">LỚP ${l}<small>${all.filter(c => lopOf(c) === l).length} chuyên đề</small></button>`).join('')}</div>`;
+  const add = asT() ? `<div class="row" style="margin-bottom:12px"><button class="btn small primary" data-act="refadd">${list.length ? 'Thêm hoặc sửa' : '+ Thêm chuyên đề'} lớp ${lop}</button></div>` : '';
+  $('#v-ref').innerHTML = pick + add + (list.length ? `<div class="card"><div class="cds" style="margin-top:0">${list.map(({ c, i }) => `<div class="cd" data-ri="${i}">
     <span class="t">${esc(c.ten || 'Chuyên đề')}${c.de ? `<small>Lấy từ: ${esc(c.de)}</small>` : ''}</span>
     ${c.file || parseLink(c.link) ? '<button class="btn small primary" data-act="refopen">Trình chiếu</button>' : ''}
     ${parseLink(c.video) ? '<button class="btn small" data-act="refvideo">Xem video</button>' : ''}</div>`).join('')}</div></div>`
-    : '<div class="card empty">Thầy chưa đưa chuyên đề tham khảo nào lên.</div>');
+    : `<div class="card empty">Thầy chưa đưa chuyên đề tham khảo lớp ${lop} nào lên.</div>`);
 }
 $('#v-ref').addEventListener('click', async ev => {
   const b = ev.target.closest('[data-act]'); if (!b) return;
-  if (b.dataset.act === 'refadd'){ TAB = 'admin'; render(); await ADMIN; const x = $('#ad-ref'); if (x) x.scrollIntoView({ block: 'start' }); return; }
+  if (b.dataset.act === 'reflop'){ REFLOP = b.dataset.lop; renderRef(); $(`#v-ref [data-lop="${REFLOP}"]`).focus(); return; }
+  if (b.dataset.act === 'refadd'){ const l = refLop(); TAB = 'admin'; render(); await ADMIN; const x = $(`#ad-ref .refg[data-lop="${l}"]`); if (x) x.scrollIntoView({ block: 'start' }); return; }
   const c = refList()[+b.closest('.cd').dataset.ri]; if (c) openCd(c, b.dataset.act === 'refvideo' ? 'video' : 'doc');
 });
 function adminRef(){
-  const items = refList();
+  const all = refList();
   return `<div class="card" id="ad-ref" data-ex="${REF}"><h2>Chuyên đề tham khảo (đề không thi)</h2>
     <p class="meta">Dành cho chuyên đề lấy từ đề các em không thi trên trang. Lưu xong là em nào cũng xem được, không cần làm bài. Chuyên đề mới thêm nằm trên cùng.</p>
-    <div class="items">${(items.length ? items : [{}]).map(refItem).join('')}</div>
-    <div class="row" style="margin-top:8px"><button class="btn small" data-ad="add">+ Thêm chuyên đề tham khảo</button><button class="btn small primary" data-ad="save">Lưu</button><span class="meta" data-ad="msg"></span></div></div>`;
+    ${LOPS.map(l => { const items = all.filter(c => lopOf(c) === l); return `<div class="refg" data-lop="${l}"><div class="row" style="margin-bottom:8px"><h3 style="flex:1;margin:0">Lớp ${l}</h3><button class="btn small" data-ad="add">+ Thêm chuyên đề lớp ${l}</button></div>
+    <div class="items">${(items.length ? items : [{ lop: l }]).map(refItem).join('')}</div></div>`; }).join('')}
+    <div class="row" style="margin-top:12px"><button class="btn small primary" data-ad="save">Lưu</button><span class="meta" data-ad="msg"></span></div></div>`;
 }
 
 /* ====== quản lý (thầy) ====== */
@@ -618,6 +631,7 @@ const refItem = c => `<div class="item ref" data-file='${esc(c.file ? JSON.strin
   ${pdfCell(c)}
   <input class="input" data-f="video" placeholder="Link video (nếu có)" value="${esc(c.video || '')}">
   <input class="input" data-f="de" placeholder="Lấy từ đề nào (nếu muốn ghi)" value="${esc(c.de || '')}">
+  <select class="input" data-f="lop" aria-label="Lớp">${LOPS.map(l => `<option value="${l}"${lopOf(c) === l ? ' selected' : ''}>Lớp ${l}</option>`).join('')}</select>
   <button class="btn small" data-ad="del" title="Bỏ dòng này">✕</button></div>`;
 const adminItem = c => `<div class="item" data-file='${esc(c.file ? JSON.stringify(c.file) : '')}'>
   <input class="input" data-f="ten" placeholder="Tên chuyên đề" value="${esc(c.ten || '')}">
@@ -637,6 +651,8 @@ async function uploadPdf(file, onp){
   return { id: fid, name: file.name, size: file.size, parts: n };
 }
 const onAdChange = async ev => {
+  const sl = ev.target.closest('.refg [data-f="lop"]');   // đổi lớp thì dòng chuyển sang nhóm lớp đó
+  if (sl){ $(`#ad-ref .refg[data-lop="${sl.value}"] .items`).prepend(sl.closest('.item')); return; }
   const inp = ev.target.closest('[data-ad="pick"]'); if (!inp || !inp.files[0]) return;
   const f = inp.files[0], row = inp.closest('.item'), lab = row.querySelector('[data-k="fname"]');
   if (f.type !== 'application/pdf' && !/\.pdf$/i.test(f.name)){ lab.textContent = 'Chỉ nhận file PDF.'; return; }
@@ -660,7 +676,10 @@ const onAdClick = async ev => {
   }
   if (a === 'lock'){ const email = b.closest('[data-mem]').dataset.mem; if (!confirm('Khoá ' + email + '? Em này sẽ không vào được trang Học nữa.')) return; try { await db.collection('members').doc(email).delete(); } catch(e){} return renderAdmin(); }
   const box = b.closest('[data-ex]');
-  if (a === 'add') box.querySelector('.items').insertAdjacentHTML(...(box.dataset.ex === REF ? ['afterbegin', refItem({})] : ['beforeend', adminItem({})]));
+  if (a === 'add'){
+    const g = b.closest('.refg');
+    if (g) g.querySelector('.items').insertAdjacentHTML('afterbegin', refItem({ lop: g.dataset.lop })); else box.querySelector('.items').insertAdjacentHTML('beforeend', adminItem({}));
+  }
   else if (a === 'del') b.closest('.item').remove();
   else if (a === 'save'){
     const msg = box.querySelector('[data-ad="msg"]');
