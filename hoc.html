@@ -614,12 +614,12 @@ async function renderAdmin(){
     ${gm.length ? `<h3 style="margin-top:14px">Gmail đã duyệt trước đây</h3><table class="ad">${gm.map(m => `<tr data-mem="${esc(m.email)}"><td><b>${esc(m.name || '')}</b><br><span class="meta">${esc(m.email)}</span></td><td><button class="btn small" data-ad="lock">Khoá</button></td></tr>`).join('')}</table>` : ''}</div>
   <div class="card"><h2>Bộ nhớ Firebase trang Học</h2>
     <div class="bar2"><i style="width:${pct.toFixed(1)}%"></i></div>
-    <p class="meta">Đã dùng khoảng ${fmtMB(used)} / ${QUOTA_MB} MB (${FILES.length} file PDF). Khi gần đầy, thầy dán link Drive thay cho tải PDF lên.</p></div>
+    <p class="meta">Đã dùng khoảng ${fmtMB(used)} / ${QUOTA_MB} MB (${FILES.length} file PDF).</p></div>
   <div class="card"><h2>Lấy câu sai từ ngày</h2>
     <div class="row"><input class="input" type="date" id="ad-start" value="${esc(CFG.start)}" style="width:auto"><button class="btn primary small" id="ad-start-save">Lưu</button><span id="ad-start-msg" class="meta"></span></div></div>
   ${adminRef()}
   <div class="card"><h2>Chuyên đề cho từng Đề 9-10 điểm</h2>
-    <p class="meta">Bấm "Chọn file" để tải chuyên đề lên (hoặc dán link Drive). Ô "Câu" để trống thì chuyên đề gắn với mọi câu của đề. Chuyên đề có câu gốc của đề thì để "Mở sau khi nộp bài". Đề của lớp 10 thì chọn "Đề lớp 10" rồi bấm Lưu.</p>
+    <p class="meta">Bấm "Chọn file" để tải chuyên đề lên. Ô "Câu" để trống thì chuyên đề gắn với mọi câu của đề. Chuyên đề có câu gốc của đề thì để "Mở sau khi nộp bài". Đề của lớp 10 thì chọn "Đề lớp 10" rồi bấm Lưu.</p>
     ${EXAMS.slice(0, 30).map(adminExam).join('') || '<p class="meta">Chưa có đề nào ở trang Đề 9-10 điểm.</p>'}${oldCd()}</div>`;
 }
 /* Chuyên đề trước đây gắn với đề Thi Toán: vẫn lưu, các em không thấy nữa. Chỉ báo cho thầy biết. */
@@ -636,8 +636,8 @@ function adminExam(e){
     <div class="row" style="margin-top:8px"><button class="btn small" data-ad="add">+ Thêm chuyên đề</button><button class="btn small primary" data-ad="save">Lưu</button><span class="meta" data-ad="msg"></span></div>${wsBar(e)}</div>`;
 }
 const pdfCell = c => `<div class="pdfcell"><label class="btn small"><input type="file" accept="application/pdf,.pdf,.html,text/html" hidden data-ad="pick">Chọn file</label>
-    <span class="meta" data-k="fname">${c.file ? esc(c.file.name) + ' · ' + fmtMB(c.file.size || 0) : ''}</span>
-    <input class="input" data-f="link" placeholder="hoặc link Drive" value="${esc(c.link || '')}"></div>`;
+    <span class="meta" data-k="fname">${c.file ? esc(c.file.name) + ' · ' + fmtMB(c.file.size || 0) : c.link ? 'Đang dùng link đã lưu' : ''}</span>
+    <input type="hidden" data-f="link" value="${esc(c.link || '')}"></div>`;
 const refItem = c => `<div class="item ref" data-rc="${hasDoc(c) ? RC.push(c) - 1 : ''}" data-file='${esc(c.file ? JSON.stringify(c.file) : '')}'>
   <input class="input" data-f="ten" placeholder="Tên chuyên đề" value="${esc(c.ten || '')}">
   ${pdfCell(c)}
@@ -668,7 +668,7 @@ const onAdChange = async ev => {
   const inp = ev.target.closest('[data-ad="pick"]'); if (!inp || !inp.files[0]) return;
   const f = inp.files[0], row = inp.closest('.item'), lab = row.querySelector('[data-k="fname"]');
   if (f.type !== 'application/pdf' && !/\.(pdf|html?)$/i.test(f.name)){ lab.textContent = 'Chỉ nhận file PDF hoặc .html.'; return; }
-  if (f.size > 20 * 1048576){ lab.textContent = 'File quá 20 MB, thầy dán link Drive giúp.'; return; }
+  if (f.size > 20 * 1048576){ lab.textContent = 'File quá 20 MB, thầy chọn file nhẹ hơn giúp.'; return; }
   try { const meta = await uploadPdf(f, p => lab.textContent = 'Đang tải lên ' + Math.round(p * 100) + '%…'); row.dataset.file = JSON.stringify(meta); lab.textContent = meta.name + ' · ' + fmtMB(meta.size) + ' · đã tải lên, bấm Lưu'; if (!row.querySelector('[data-f="ten"]').value) row.querySelector('[data-f="ten"]').value = f.name.replace(/\.(pdf|html?)$/i, '').replace(/[_-]+/g, ' '); }
   catch(e){ lab.textContent = 'Chưa tải lên được, thử lại.'; }
 };
