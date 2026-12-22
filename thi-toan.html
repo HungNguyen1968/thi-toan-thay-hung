@@ -254,7 +254,8 @@ function show(m){
   if (!MON[m]) m = 'toan';
   if (!frames[m]){
     const f = document.createElement('iframe');
-    f.src = MON[m].file + (LOCAL ? '?local=1' : '');
+    const qs = [LOCAL && 'local=1', m === 'hoc' && 'v=' + Date.now()].filter(Boolean).join('&');   // trang Học: luôn lấy bản mới nhất
+    f.src = MON[m].file + (qs ? '?' + qs : '');
     f.title = MON[m].name;
     if (MON[m].own) f.dataset.own = '1';
     f.setAttribute('allow', 'fullscreen; camera; clipboard-write; autoplay');
