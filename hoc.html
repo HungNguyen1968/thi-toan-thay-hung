@@ -121,6 +121,11 @@ body.phone #show .bar .ttl{flex-basis:100%}
 body.phone #show .slide .cap{font-size:20px}
 body.phone #show .slide .big{font-size:26px}
 @media (max-width:760px){ #sim{position:static} }
+/* câu nhiều bạn sai (chỉ thầy thấy) */
+.ws{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.ws button[aria-pressed="true"]{background:var(--red-soft);border-color:var(--red);color:var(--red)}
+.ws .wq{border-top:1px solid var(--line);padding:12px 0}
+.ws .wq img{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line);background:#fff;margin-top:8px}
 </style>
 </head>
 <body>
@@ -417,7 +422,7 @@ async function renderReview(){
         ${rel.length ? `<div class="cdlink"><span class="meta">Học thêm:</span>${rel.map(c => `<button class="btn small" data-act="cd" data-ci="${cds.indexOf(c)}">${esc(c.ten || 'Chuyên đề')}</button>`).join('')}</div>` : ''}
       </div>`;
     }).join('');
-    return `<div class="card">${head}${cdHtml}${qs}</div>`;
+    return `<div class="card">${head}${cdHtml}${qs}${wsBar(e)}</div>`;
   }).join('');
   v._list = list;
   v.querySelectorAll('.qimg').forEach(fillImgs);
@@ -455,7 +460,7 @@ async function renderCd(){
     const done = isDone(e), soon = !done && (!e.closeAt || e.closeAt > now || (SIM && SIM.mode === 'before' && simExam() === e));
     const chip = done ? '<span class="chip done">Đã thi · lời giải ở mục Bài cần xem lại</span>' : soon ? `<span class="chip soon">Sắp thi${e.openAt ? ' ' + fmtTime(e.openAt) : ''} · xem trước</span>` : '<span class="chip">Đã đóng</span>';
     return `<div class="card"><div class="row"><h2 style="flex:1">${esc(e.title || 'Đề ' + e._id)}</h2>${e.p === 'dd' ? '<span class="chip dd">Đề 9-10 điểm</span>' : ''}${chip}${simBtn(e)}</div>
-      <div class="cds">${cdOf(e, done).map(c => cdRow(e, c, cdOf(e).indexOf(c))).join('')}</div></div>`;
+      <div class="cds">${cdOf(e, done).map(c => cdRow(e, c, cdOf(e).indexOf(c))).join('')}</div>${wsBar(e)}</div>`;
   }).join('');
 }
 $('#v-cd').addEventListener('click', ev => { const b = ev.target.closest('[data-act]'); if (b) openCdFromRow(b); });
@@ -492,7 +497,7 @@ function adminExam(e){
   return `<div class="card" style="background:var(--paper)" data-ex="${esc(id)}">
     <div class="row"><h3 style="flex:1">${esc(e.title || 'Đề ' + e._id)} <span class="meta">· mã ${esc(e._id)} · ${fmtTime(e.openAt)}</span></h3>${e.p === 'dd' ? '<span class="chip dd">Đề 9-10 điểm</span>' : '<span class="chip">Thi Toán</span>'}</div>
     <div class="items">${items.map(adminItem).join('')}</div>
-    <div class="row" style="margin-top:8px"><button class="btn small" data-ad="add">+ Thêm chuyên đề</button><button class="btn small primary" data-ad="save">Lưu</button><span class="meta" data-ad="msg"></span></div></div>`;
+    <div class="row" style="margin-top:8px"><button class="btn small" data-ad="add">+ Thêm chuyên đề</button><button class="btn small primary" data-ad="save">Lưu</button><span class="meta" data-ad="msg"></span></div>${wsBar(e)}</div>`;
 }
 const adminItem = c => `<div class="item" data-file='${esc(c.file ? JSON.stringify(c.file) : '')}'>
   <input class="input" data-f="ten" placeholder="Tên chuyên đề" value="${esc(c.ten || '')}">
@@ -557,6 +562,77 @@ const onAdClick = async ev => {
 };
 
 ['#v-admin', '#sim'].forEach(x => { $(x).addEventListener('change', onAdChange); $(x).addEventListener('click', onAdClick); });
+
+/* ====== câu sai 2 bạn / 1 bạn: xem ảnh đề, tải về gửi Claude soạn chuyên đề (chỉ thầy) ====== */
+const wsBar = e => asT() ? `<div class="ws" data-wsx="${esc(e.p + '_' + e._id)}"><div class="row"><span class="meta">Lấy câu làm chuyên đề:</span>
+  <button class="btn small" data-ws="2" aria-pressed="false">Câu sai từ 2 bạn</button><button class="btn small" data-ws="1" aria-pressed="false">Câu sai 1 bạn</button></div><div class="wsout"></div></div>` : '';
+async function wsData(e){   // lấy bài nộp mới nhất của từng em trong danh sách
+  const all = (await fquery(e.p, 'subs', 'code', e._id)).filter(isDoneSub).sort((a, b) => (b.submittedAt || 0) - (a.submittedAt || 0)), by = {};
+  all.forEach(s => { if (s.nameKey && !by[s.nameKey] && (!ROSTER.length || ROSTER.some(x => x.key === s.nameKey))) by[s.nameKey] = s; });
+  const subs = Object.values(by), k = await fget(e.p, 'keys', e._id);
+  const list = (e.questions || []).map((q, i) => {
+    const n = q.n || i + 1;
+    return { n, q, ok: k && k.answers ? k.answers[n] : undefined, sol: (k && k.sol && k.sol[n]) || [],
+      bad: q.type === 'es' ? [] : subs.filter(s => s.perQ && s.perQ[i] !== undefined && s.perQ[i] < 1).map(s => ({ name: (ROSTER.find(x => x.key === s.nameKey) || s).name || '', me: (s.answers || {})[n] })) };
+  });
+  return { total: subs.length, two: list.filter(x => x.bad.length >= 2), one: list.filter(x => x.bad.length === 1) };
+}
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest('[data-ws]'); if (!b || !asT()) return;
+  const w = b.closest('.ws'), out = w.querySelector('.wsout'), e = EXAMS.find(x => x.p + '_' + x._id === w.dataset.wsx), a = b.dataset.ws; if (!e) return;
+  if (a === 'pdf' || a === 'png') return wsSave(e, w, b);
+  const open = b.getAttribute('aria-pressed') === 'true';
+  w.querySelectorAll('[aria-pressed]').forEach(x => x.setAttribute('aria-pressed', x === b && !open));
+  const my = w._t = (w._t || 0) + 1;
+  if (open){ out.innerHTML = ''; return; }
+  out.innerHTML = '<p class="meta">Đang tải…</p>';
+  let d; try { d = await wsData(e); } catch(er){ if (my === w._t) out.innerHTML = '<p class="err">Chưa tải được, bấm lại thử nhé.</p>'; return; }
+  if (my !== w._t) return;
+  const list = a === '2' ? d.two : d.one; w._list = list; w._g = a;
+  w.querySelector('[data-ws="2"]').textContent = `Câu sai từ 2 bạn (${d.two.length})`; w.querySelector('[data-ws="1"]').textContent = `Câu sai 1 bạn (${d.one.length})`;
+  if (!list.length){ out.innerHTML = `<p class="meta">${d.total ? `Đã có ${d.total} bạn nộp bài, không có câu nào thuộc nhóm này.` : 'Chưa có bạn nào nộp bài đề này.'}</p>`; return; }
+  out.innerHTML = `<div class="row" style="margin:10px 0"><button class="btn small primary" data-ws="pdf">Tải cả ${list.length} câu (PDF)</button>
+    <label class="btn small"><input type="checkbox" data-wsol> Kèm lời giải</label><span class="meta" data-wmsg>${d.total} bạn đã nộp</span></div>
+    ${list.map((x, i) => `<div class="wq"><div class="row"><b>Câu ${x.n}</b><span class="chip wrong">${x.bad.length} bạn sai</span><span style="flex:1"></span><button class="btn small" data-ws="png" data-i="${i}">Tải ảnh</button></div>
+      <div class="meta">${x.bad.map(t => `${esc(t.name)}: ${esc(fmtAns(t.me, x.q.type))}`).join(' | ')} | Đáp án: <b class="ok">${esc(fmtAns(x.ok, x.q.type))}</b></div>
+      <div data-p="${e.p}" data-refs="${esc((x.q.q || []).join(','))}"></div></div>`).join('')}`;
+  out.querySelectorAll('[data-refs]').forEach(fillImgs);
+});
+const loadImg = u => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('ảnh')); i.src = u; });
+/* Một câu thành một ảnh: dòng tiêu đề + ảnh đề (+ lời giải). Không ghi tên học sinh vào file. */
+async function wsCanvas(e, x, withSol){
+  const get = async refs => { const us = await Promise.all(refs.map(r => imgUrl(e.p, r))); if (us.some(u => !u)) throw new Error('thiếu ảnh'); return Promise.all(us.map(loadImg)); };
+  const qi = await get(x.q.q || []), si = withSol ? await get(x.sol) : [];
+  const W = Math.max(900, ...[...qi, ...si].map(i => i.naturalWidth)), P = 30, F = Math.round(W / 40), L = Math.round(F * 1.5), cv = document.createElement('canvas'), c = cv.getContext('2d');
+  const bold = `700 ${F}px "Be Vietnam Pro", Arial, sans-serif`, wrap = t => { c.font = bold; const o = []; let l = ''; t.split(' ').forEach(p => { const y = l ? l + ' ' + p : p; if (l && c.measureText(y).width > W){ o.push(l); l = p; } else l = y; }); o.push(l); return o; };
+  const parts = [...wrap(`Câu ${x.n} - ${e.title || 'Đề ' + e._id}`), ...wrap(`${x.bad.length} bạn sai. Đã chọn: ${x.bad.map(t => fmtAns(t.me, x.q.type)).join(' | ')}. Đáp án: ${fmtAns(x.ok, x.q.type)}`), ...qi, ...(si.length ? ['Lời giải', ...si] : [])];
+  const hOf = t => typeof t === 'string' ? L : t.naturalHeight + 16;
+  cv.width = W + 2 * P; cv.height = parts.reduce((a, t) => a + hOf(t), 2 * P);
+  c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height); c.font = bold; c.textBaseline = 'top';
+  let y = P; parts.forEach(t => { if (typeof t === 'string'){ c.fillStyle = '#15213B'; c.fillText(t, P, y); } else c.drawImage(t, P, y + 8); y += hOf(t); });
+  return cv;
+}
+async function wsSave(e, w, b){
+  const msg = w.querySelector('[data-wmsg]'), sol = w.querySelector('[data-wsol]').checked, list = w._list, name = `${e._id}_sai_${w._g === '2' ? 'tu_2' : '1'}_ban`;
+  b.disabled = true; msg.textContent = 'Đang tạo file…';
+  try {
+    if (b.dataset.ws === 'png'){
+      const x = list[+b.dataset.i], cv = await wsCanvas(e, x, sol), a = document.createElement('a'), blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+      a.href = URL.createObjectURL(blob); a.download = `${e._id}_Cau_${x.n}.png`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    } else {
+      if (!window.jspdf) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+      let pdf = null;
+      for (const x of list){
+        const cv = await wsCanvas(e, x, sol), pw = 600, ph = cv.height * 600 / cv.width, o = pw > ph ? 'l' : 'p';
+        if (pdf) pdf.addPage([pw, ph], o); else pdf = new jspdf.jsPDF({ unit: 'pt', format: [pw, ph], orientation: o });
+        pdf.addImage(cv.toDataURL('image/jpeg', .93), 'JPEG', 0, 0, pw, ph);
+      }
+      pdf.save(name + '.pdf');
+    }
+    msg.textContent = 'Đã tải về, xem trong thư mục Tải xuống (Downloads).';
+  } catch(er){ msg.textContent = 'Chưa tạo được file. Kiểm tra mạng rồi bấm lại.'; }
+  b.disabled = false;
+}
 
 /* ====== giả lập học sinh (thầy xem đúng như em thấy) ====== */
 const TRY = '__thu__';
