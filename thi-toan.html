@@ -13,14 +13,14 @@
 :root{
   --paper:#F4F7FB; --grid:#E2E9F2; --surface:#FFFFFF; --ink:#15213B; --muted:#5A6781; --line:#CAD4E2;
   --pen:#0F7A6C; --pen-ink:#FFFFFF; --pen-soft:#E2F3EF; --red:#C23430;
-  --m1:#2F5BC2; --m2:#B4442E; --on:#FFFFFF;
+  --m1:#2F5BC2; --m2:#B4442E; --m3:#0F7A6C; --on:#FFFFFF;
   --font:"Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --bar:56px; color-scheme:light;
 }
 @media (prefers-color-scheme: dark){
   :root{ --paper:#0F141D; --grid:#172030; --surface:#161D29; --ink:#E4E9F2; --muted:#98A4BA; --line:#2B3647;
     --pen:#5CCDB9; --pen-ink:#08221E; --pen-soft:#16302C; --red:#FF8078;
-    --m1:#8FB0FF; --m2:#F08A6F; --on:#0B1220; color-scheme:dark; }
+    --m1:#8FB0FF; --m2:#F08A6F; --m3:#5CCDB9; --on:#0B1220; color-scheme:dark; }
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
@@ -76,10 +76,10 @@ body.exam #frames{top:0}
 <body>
 <main id="login" class="login" hidden>
   <div class="subs">
-    <span class="sub" style="--c:var(--m1)">Thi Toán</span><span class="sub" style="--c:var(--m2)">Đề 9-10 điểm</span>
+    <span class="sub" style="--c:var(--m1)">Thi Toán</span><span class="sub" style="--c:var(--m2)">Đề 9-10 điểm</span><span class="sub" style="--c:var(--m3)">Học</span>
   </div>
   <h1>Thi Toán Online</h1>
-  <p class="lede">Đăng nhập một lần, dùng được cả 2 mục: Thi Toán và Đề 9-10 điểm.</p>
+  <p class="lede">Đăng nhập một lần, dùng được cả 3 mục: Thi Toán, Đề 9-10 điểm và Học.</p>
   <div id="pick" class="roles">
     <button class="role" data-act="hs"><span class="bubble">HS</span><span><b>Học sinh</b><br><span class="hint">Nhập mã đề, làm bài, xem điểm</span></span></button>
     <button class="role" data-act="gv"><span class="bubble">GV</span><span><b>Giáo viên</b><br><span class="hint">Tạo đề, theo dõi, xem kết quả</span></span></button>
@@ -103,6 +103,7 @@ body.exam #frames{top:0}
     <div class="tabs" role="tablist">
       <button class="tab" role="tab" data-mon="toan" style="--c:var(--m1)"><span class="dot"></span>Thi Toán</button>
       <button class="tab" role="tab" data-mon="dd" style="--c:var(--m2)"><span class="dot"></span>Đề 9-10 điểm</button>
+      <button class="tab" role="tab" data-mon="hoc" style="--c:var(--m3)"><span class="dot"></span>Học</button>
     </div>
     <span class="sp"></span>
     <span class="who" id="who"></span>
@@ -116,7 +117,8 @@ body.exam #frames{top:0}
 /* Mỗi mục: trang cũ; tên học sinh nhớ sẵn (localStorage), mã cá nhân, khoá giáo viên (sessionStorage). */
 const MON = {
   toan: { file: 'index.html',   name: 'Thi Toán',     me: 'tt_student',   pin: 'tt_pin_',   t: 'tt_teacher_ok' },
-  dd:   { file: 'du-doan.html', name: 'Đề 9-10 điểm', me: 'ttdd_student', pin: 'ttdd_pin_', t: 'ttdd_teacher_ok' }
+  dd:   { file: 'du-doan.html', name: 'Đề 9-10 điểm', me: 'ttdd_student', pin: 'ttdd_pin_', t: 'ttdd_teacher_ok' },
+  hoc:  { file: 'hoc.html',     name: 'Học',          me: 'hoc_student',  pin: 'hoc_pin_',  t: 'hoc_teacher_ok', own: true }
 };
 const ME_KEYS = Object.values(MON).map(m => m.me), T_KEYS = Object.values(MON).map(m => m.t);
 const LOGIN = 'mt_me';   // người đã đăng nhập ở trang chung
@@ -205,7 +207,7 @@ document.addEventListener('click', e => {
   if (a === 'hs') openStudent();
   else if (a === 'gv'){ $('#pick').hidden = true; $('#f-gv').hidden = false; $('#gv-err').textContent = ''; $('#gv-pass').focus(); }
   else if (a === 'back') showLogin();
-  else if (a === 'logout'){ if (confirm('Đăng xuất khỏi cả 2 mục?')) logout(); }
+  else if (a === 'logout'){ if (confirm('Đăng xuất khỏi cả 3 mục?')) logout(); }
 });
 
 /* ---------- 2 mục ---------- */
@@ -236,6 +238,7 @@ function prepare(f){
   }
   new MutationObserver(examSync).observe(doc.body, { attributes: true, attributeFilter: ['class'] });
   examSync();
+  if (f.dataset.own) return;   // trang Học tự đọc người đăng nhập, không có nút vai trò
   const want = state && (state.role === 'teacher' ? 'role-teacher' : 'role-student');
   if (!want) return;
   let n = 0;
@@ -253,6 +256,7 @@ function show(m){
     const f = document.createElement('iframe');
     f.src = MON[m].file + (LOCAL ? '?local=1' : '');
     f.title = MON[m].name;
+    if (MON[m].own) f.dataset.own = '1';
     f.setAttribute('allow', 'fullscreen; camera; clipboard-write; autoplay');
     f.setAttribute('allowfullscreen', '');
     f.addEventListener('load', () => prepare(f));

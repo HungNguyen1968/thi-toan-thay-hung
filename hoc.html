@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Học Toán - Thầy Hùng</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Trang Học: em đăng nhập bằng Gmail, thầy duyệt mới xem được.
+   Firebase riêng (HOC_CONFIG): danh sách duyệt, chuyên đề PDF (chia mảnh), link video. Quy tắc bảo mật nằm trong Firebase.
+   Đề, bài làm, lời giải: đọc từ 2 Firebase của trang thi. */
+:root{
+  --paper:#F4F7FB; --grid:#E2E9F2; --surface:#FFFFFF; --ink:#15213B; --muted:#5A6781; --line:#CAD4E2;
+  --pen:#0F7A6C; --pen-ink:#FFFFFF; --pen-soft:#E2F3EF; --red:#C23430; --red-soft:#FBE9E7;
+  --gold:#A86A00; --gold-soft:#FFF4DC; --blue:#2F5BC2; --blue-soft:#E6EDFB; --violet:#6B46C1;
+  --font:"Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --paper:#0F141D; --grid:#172030; --surface:#161D29; --ink:#E4E9F2; --muted:#98A4BA; --line:#2B3647;
+    --pen:#5CCDB9; --pen-ink:#08221E; --pen-soft:#16302C; --red:#FF8078; --red-soft:#3A1E1D;
+    --gold:#F2C463; --gold-soft:#33291A; --blue:#8FB0FF; --blue-soft:#1B2640; --violet:#B39DFF; color-scheme:dark; }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--font);color:var(--ink);background-color:var(--paper);line-height:1.55;font-size:17px;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+button,input,select,textarea{font:inherit;color:inherit}
+[hidden]{display:none!important}
+a{color:var(--blue)}
+.wrap{max-width:1040px;margin:0 auto;padding:18px 16px 70px}
+.head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.head h1{font-size:clamp(24px,4vw,34px);margin:0;font-weight:800;letter-spacing:-.02em;flex:1}
+.lede{color:var(--muted);margin:0 0 14px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 18px}
+.seg button{border:1.5px solid var(--line);background:var(--surface);font-weight:700;padding:8px 16px;border-radius:999px;cursor:pointer}
+.seg button[aria-selected="true"]{background:var(--pen);border-color:var(--pen);color:var(--pen-ink)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;margin:0 0 16px}
+.card h2{font-size:21px;margin:0 0 4px}
+.card h3{font-size:18px;margin:0 0 6px}
+.meta{color:var(--muted);font-size:14px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:2px 10px;border-radius:99px;white-space:nowrap}
+.chip.soon{background:var(--gold-soft);color:var(--gold)}
+.chip.done{background:var(--pen-soft);color:var(--pen)}
+.chip.wrong{background:var(--red-soft);color:var(--red)}
+.chip.dd{background:var(--blue-soft);color:var(--blue)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:7px 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-weight:600;font-size:15px;text-decoration:none;color:inherit}
+.btn:hover{border-color:var(--pen)}
+.btn.primary{background:var(--pen);color:var(--pen-ink);border-color:var(--pen)}
+.btn.small{min-height:34px;padding:4px 12px;font-size:14px}
+.btn[disabled]{opacity:.55;cursor:wait}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.input{min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:15px;width:100%}
+.err{color:var(--red)}
+.empty{color:var(--muted);text-align:center;padding:26px 10px}
+:focus-visible{outline:3px solid var(--pen);outline-offset:2px}
+/* câu sai */
+.q{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;border-top:1px solid var(--line);padding:14px 0 4px}
+.q:first-of-type{border-top:0}
+.q .top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.q .num{font-weight:800;font-size:18px}
+.q img{width:100%;height:auto;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:zoom-in}
+.ans{display:flex;gap:14px;flex-wrap:wrap;font-size:16px}
+.ans b{font-size:17px}
+.ans .me{color:var(--red)} .ans .ok{color:var(--pen)}
+.sol{display:grid;gap:8px}
+.cdlink{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:15px}
+.seen{opacity:.6}
+.cds{display:grid;gap:10px;margin-top:10px}
+.cd{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+.cd .t{flex:1;min-width:200px;font-weight:700;font-size:17px}
+.cd .t small{display:block;font-weight:500;color:var(--muted);font-size:14px}
+/* quản trị */
+table.ad{width:100%;border-collapse:collapse;font-size:15px}
+table.ad td,table.ad th{padding:6px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}
+.items{display:grid;gap:6px}
+.item{display:grid;grid-template-columns:1.3fr 1.6fr 1.2fr .6fr 1fr auto;gap:6px;align-items:start}
+.item .pdfcell{display:grid;gap:4px}
+.bar2{height:10px;border-radius:99px;background:var(--grid);overflow:hidden}.bar2 i{display:block;height:100%;background:var(--pen)}
+#show canvas{background:#fff;border-radius:10px;box-shadow:0 10px 40px #0008;max-width:100%;max-height:calc(100vh - 120px)}
+#show.zoom canvas{max-width:none;max-height:none}
+.gbtn{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:17px;padding:10px 20px;border-radius:12px;border:1px solid var(--line);background:var(--surface);cursor:pointer}
+.gbtn svg{width:22px;height:22px}
+@media (max-width:760px){ .item{grid-template-columns:1fr} }
+/* trình chiếu */
+#show{position:fixed;inset:0;z-index:50;background:#0B0F17;color:#E8EDF6;display:flex;flex-direction:column}
+#show .bar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#121826;border-bottom:1px solid #222C3D}
+#show .bar .ttl{flex:1;font-weight:700;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#show .bar .btn{background:#1B2333;border-color:#2C3850;color:#E8EDF6}
+#show .stage{flex:1;position:relative;overflow:auto;display:flex;align-items:center;justify-content:center;touch-action:pan-y pinch-zoom}
+#show .slide{max-width:100%;max-height:100%;display:flex;flex-direction:column;align-items:center;gap:14px;padding:18px}
+#show .slide img{max-width:min(100%,1500px);max-height:calc(100vh - 150px);background:#fff;border-radius:12px;box-shadow:0 10px 40px #0008;transition:transform .2s}
+#show .slide .cap{font-size:clamp(20px,3vw,34px);font-weight:700;text-align:center;line-height:1.35}
+#show .slide .big{font-size:clamp(26px,4.2vw,52px);font-weight:800;text-align:center;line-height:1.3}
+#show .slide .me{color:#FF8A80} #show .slide .ok{color:#7EE2CF}
+#show iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#0B0F17}
+#show .nav{position:absolute;top:0;bottom:0;width:14%;cursor:pointer;z-index:2}
+#show .nav.l{left:0} #show .nav.r{right:0}
+#show .foot{text-align:center;color:#9AA7BD;font-size:14px;padding:6px}
+#show.zoom .slide img{max-height:none;max-width:none;width:min(1800px,180vw)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="gate" hidden class="card" style="margin-top:30px">
+    <h2 id="gate-h">Trang Học của thầy Hùng</h2>
+    <p class="lede" id="gate-msg">Em đăng nhập bằng Gmail. Thầy duyệt xong là em vào được.</p>
+    <div class="row" id="gate-act"></div>
+  </div>
+
+  <div id="app" hidden>
+    <div class="head">
+      <h1 id="hello">Học Toán</h1>
+      <span id="pickwrap" hidden><select class="input" id="pick" aria-label="Xem bài của học sinh" style="width:auto"></select></span>
+      <button class="btn small" id="out">Đăng xuất Gmail</button>
+    </div>
+    <p class="lede" id="lede"></p>
+    <div class="seg" role="tablist">
+      <button role="tab" data-tab="review" aria-selected="true">Bài cần xem lại</button>
+      <button role="tab" data-tab="cd" aria-selected="false">Chuyên đề</button>
+      <button role="tab" data-tab="admin" aria-selected="false" id="tab-admin" hidden>Quản lý (thầy)</button>
+    </div>
+    <section id="v-review"></section>
+    <section id="v-cd" hidden></section>
+    <section id="v-admin" hidden></section>
+  </div>
+</div>
+
+<div id="show" hidden>
+  <div class="bar">
+    <span class="ttl" id="show-t"></span>
+    <button class="btn small" data-s="prev" aria-label="Trang trước">‹</button>
+    <span id="show-n" style="min-width:64px;text-align:center"></span>
+    <button class="btn small" data-s="next" aria-label="Trang sau">›</button>
+    <button class="btn small" data-s="zoom">Phóng to</button>
+    <a class="btn small" id="show-open" target="_blank" rel="noopener" hidden>Mở trang gốc</a>
+    <button class="btn small" data-s="full">Toàn màn hình</button>
+    <button class="btn small" data-s="close">Đóng</button>
+  </div>
+  <div class="stage" id="stage"></div>
+  <div class="foot" id="show-foot">Phím ← → hoặc vuốt để lật trang · Esc để đóng</div>
+</div>
+
+<script>
+'use strict';
+/* ====== Firebase riêng của trang Học: dán firebaseConfig của thầy vào đây ====== */
+const HOC_CONFIG = {
+  apiKey: "AIzaSyCgbSSEjqJrSjvuGA5C57FVIfxFCVffjD4",
+  authDomain: "hoc-toan-thay-hung-8b057.firebaseapp.com",
+  projectId: "hoc-toan-thay-hung-8b057",
+  storageBucket: "hoc-toan-thay-hung-8b057.firebasestorage.app",
+  messagingSenderId: "521239107582",
+  appId: "1:521239107582:web:e75724a341215e6e6912af"
+};
+
+/* ====== 2 Firebase của trang thi (chỉ đọc) ====== */
+const PROJ = {
+  toan: { id: 'thi-online-toan-thayhung', key: 'AIzaSyBlSLK8KP6TpgMp72FyOSWuE262dfn9vgk', name: 'Thi Toán' },
+  dd:   { id: 'de-du-doan-toan',          key: 'AIzaSyCqIfXkIdx9bQnAgtpKBi3-LbJUS0QJe-U', name: 'Đề 9-10 điểm' }
+};
+const DEFAULT_START = '2026-12-22';   // chỉ gom câu sai của các đề mở từ ngày này (thầy đổi ở mục Quản lý)
+const QUOTA_MB = 1024;                 // Firestore miễn phí 1 GB
+const CHUNK = 700000;                  // mỗi mảnh PDF ~700 nghìn ký tự (dưới giới hạn 1 MB/tài liệu)
+
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls = { get: k => { try { return localStorage.getItem(k); } catch(e){ return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch(e){} } };
+const fmtDay = t => t ? new Date(t).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
+const fmtTime = t => t ? new Date(t).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '';
+const fmtMB = b => (b / 1048576).toFixed(b < 10485760 ? 2 : 1) + ' MB';
+const loadScript = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Không tải được ' + src)); document.head.appendChild(s); });
+
+/* ====== đọc 2 Firebase trang thi qua REST ====== */
+const base = p => `https://firestore.googleapis.com/v1/projects/${PROJ[p].id}/databases/(default)/documents`;
+function dec(v){
+  if (!v) return null;
+  if ('stringValue' in v) return v.stringValue;
+  if ('integerValue' in v) return +v.integerValue;
+  if ('doubleValue' in v) return v.doubleValue;
+  if ('booleanValue' in v) return v.booleanValue;
+  if ('nullValue' in v) return null;
+  if ('timestampValue' in v) return v.timestampValue;
+  if ('arrayValue' in v) return (v.arrayValue.values || []).map(dec);
+  if ('mapValue' in v) return decF(v.mapValue.fields || {});
+  return null;
+}
+function decF(f){ const o = {}; for (const k in f) o[k] = dec(f[k]); return o; }
+async function fget(p, col, id){
+  const r = await fetch(`${base(p)}/${col}/${encodeURIComponent(id)}?key=${PROJ[p].key}`);
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error('Lỗi đọc dữ liệu ' + r.status);
+  const d = await r.json(); return { ...decF(d.fields || {}), _id: id };
+}
+async function flist(p, col){
+  const out = []; let tok = '';
+  for (let i = 0; i < 20; i++){
+    const r = await fetch(`${base(p)}/${col}?pageSize=300&key=${PROJ[p].key}` + (tok ? '&pageToken=' + encodeURIComponent(tok) : ''));
+    if (!r.ok) throw new Error('Lỗi đọc dữ liệu ' + r.status);
+    const d = await r.json();
+    (d.documents || []).forEach(doc => out.push({ ...decF(doc.fields || {}), _id: doc.name.split('/').pop() }));
+    tok = d.nextPageToken; if (!tok) break;
+  }
+  return out;
+}
+async function fquery(p, col, field, value){
+  const body = { structuredQuery: { from: [{ collectionId: col }], where: { fieldFilter: { field: { fieldPath: field }, op: 'EQUAL', value: { stringValue: String(value) } } } } };
+  const r = await fetch(`${base(p)}:runQuery?key=${PROJ[p].key}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error('Lỗi đọc dữ liệu ' + r.status);
+  return (await r.json()).filter(x => x.document).map(x => ({ ...decF(x.document.fields || {}), _id: x.document.name.split('/').pop() }));
+}
+const imgCache = new Map();
+function imgUrl(p, ref){
+  const k = p + '/' + ref;
+  if (!imgCache.has(k)) imgCache.set(k, fget(p, 'images', ref).then(d => (d && d.data) || '').catch(() => ''));
+  return imgCache.get(k);
+}
+
+/* ====== link Drive / YouTube ====== */
+function parseLink(u){
+  u = String(u || '').trim(); if (!u) return null;
+  let m = u.match(/drive\.google\.com\/file\/d\/([\w-]{10,})/) || u.match(/drive\.google\.com\/(?:open|uc)\?(?:.*&)?id=([\w-]{10,})/) || u.match(/docs\.google\.com\/\w+\/d\/([\w-]{10,})/);
+  if (m) return { kind: 'drive', embed: `https://drive.google.com/file/d/${m[1]}/preview`, open: `https://drive.google.com/file/d/${m[1]}/view` };
+  m = u.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/);
+  if (m) return { kind: 'yt', embed: `https://www.youtube-nocookie.com/embed/${m[1]}?rel=0`, open: `https://www.youtube.com/watch?v=${m[1]}` };
+  if (/^https:\/\//.test(u)) return { kind: 'web', embed: u, open: u };
+  return null;
+}
+
+/* ====== Firebase trang Học ====== */
+let auth = null, db = null, USER = null;
+let ME = null, ROSTER = [], CFG = { start: DEFAULT_START }, EXAMS = [], CD = {}, FILES = [], viewKey = null;
+const isT = () => ME && ME.role === 'teacher';
+const GICON = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+
+function gate(h, msg, act){
+  $('#app').hidden = true; $('#gate').hidden = false;
+  $('#gate-h').textContent = h; $('#gate-msg').textContent = msg; $('#gate-act').innerHTML = act || '';
+}
+async function boot(){
+  if (!HOC_CONFIG) return gate('Trang Học chưa nối Firebase', 'Thầy gửi đoạn firebaseConfig của Firebase trang Học để nối trang.');
+  try {
+    const V = '10.12.2';
+    await loadScript(`https://www.gstatic.com/firebasejs/${V}/firebase-app-compat.js`);
+    await loadScript(`https://www.gstatic.com/firebasejs/${V}/firebase-auth-compat.js`);
+    await loadScript(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore-compat.js`);
+    const app = firebase.initializeApp(HOC_CONFIG, 'hoc');
+    auth = app.auth(); db = app.firestore();
+  } catch(e){ return gate('Không kết nối được', 'Kiểm tra mạng rồi tải lại trang.'); }
+  const rs = await fget('toan', 'roster', 'main').catch(() => null);
+  ROSTER = ((rs && rs.students) || []).map(s => ({ key: s.key, name: s.name, cls: s.cls || '' }));
+  auth.getRedirectResult().catch(() => {});
+  auth.onAuthStateChanged(u => { USER = u; whoAmI(); });
+}
+function signIn(){
+  const pv = new firebase.auth.GoogleAuthProvider(); pv.setCustomParameters({ prompt: 'select_account' });
+  auth.signInWithPopup(pv).catch(e => {
+    if (e && /popup/.test(e.code || '')) auth.signInWithRedirect(pv);
+    else $('#gate-msg').textContent = 'Chưa đăng nhập được: ' + (e && e.message || '');
+  });
+}
+document.addEventListener('click', e => { if (e.target.closest('#gsign')) signIn(); });
+$('#out').onclick = () => auth.signOut();
+let unwatch = null;
+async function whoAmI(){
+  if (unwatch){ unwatch(); unwatch = null; }
+  ME = null;
+  if (!USER) return gate('Trang Học của thầy Hùng', 'Em đăng nhập bằng Gmail. Thầy duyệt xong là em vào được.', `<button class="gbtn" id="gsign">${GICON}Đăng nhập bằng Google</button>`);
+  const email = (USER.email || '').toLowerCase();
+  gate('Đang kiểm tra…', email, '');
+  try { await db.collection('members').limit(1).get(); ME = { role: 'teacher', email }; }
+  catch(e){
+    try {
+      const d = await db.collection('members').doc(email).get();
+      if (d.exists){ const m = d.data(); ME = { role: 'student', email, key: m.key, name: m.name || '' }; }
+    } catch(e2){}
+  }
+  if (ME) return enter();
+  try { await db.collection('requests').doc(email).set({ email, name: USER.displayName || '', at: Date.now() }); } catch(e){}
+  gate('Em đã xin vào trang Học', `Tài khoản ${email}. Thầy duyệt xong, trang tự mở cho em.`, '<button class="btn" id="out2">Đổi tài khoản Gmail</button>');
+  $('#out2').onclick = () => auth.signOut();
+  unwatch = db.collection('members').doc(email).onSnapshot(d => { if (d.exists) whoAmI(); }, () => {});
+}
+async function enter(){
+  $('#gate').hidden = true; $('#app').hidden = false;
+  try {
+    const [c, ex1, ex2, cds, fs] = await Promise.all([
+      db.collection('hoc_cfg').doc('main').get(), flist('toan', 'exams'), flist('dd', 'exams').catch(() => []),
+      db.collection('hoc_cd').get(), isT() ? db.collection('files').get() : Promise.resolve(null)
+    ]);
+    if (c.exists && c.data().start) CFG.start = c.data().start;
+    EXAMS = [...ex1.map(e => ({ ...e, p: 'toan' })), ...ex2.map(e => ({ ...e, p: 'dd' }))].sort((a, b) => (b.openAt || b.createdAt || 0) - (a.openAt || a.createdAt || 0));
+    CD = {}; cds.forEach(d => { CD[d.id] = d.data(); });
+    FILES = fs ? fs.docs.map(d => ({ id: d.id, ...d.data() })) : [];
+  } catch(e){ $('#v-review').innerHTML = `<div class="card err">Không tải được dữ liệu. Tải lại trang thử nhé.</div>`; return; }
+  if (isT()){
+    $('#hello').textContent = 'Trang Học · Thầy Hùng';
+    $('#tab-admin').hidden = false; $('#pickwrap').hidden = false;
+    $('#pick').innerHTML = ROSTER.map(s => `<option value="${esc(s.key)}">${esc(s.name)}${s.cls ? ' (' + esc(s.cls) + ')' : ''}</option>`).join('');
+    $('#pick').onchange = () => { viewKey = $('#pick').value; render(); };
+    viewKey = viewKey || (ROSTER[0] && ROSTER[0].key);
+  } else {
+    $('#hello').textContent = 'Chào ' + niceName(ME.name || (ROSTER.find(s => s.key === ME.key) || {}).name || '');
+    viewKey = ME.key;
+  }
+  render();
+}
+function niceName(n){ const w = String(n || '').trim().split(/\s+/); const x = w[w.length - 1] || 'em'; return x.charAt(0) + x.slice(1).toLowerCase(); }
+
+/* ====== bài làm của một học sinh ====== */
+const startMs = () => new Date(CFG.start + 'T00:00:00+07:00').getTime();
+const recentExams = () => EXAMS.filter(e => (e.openAt || e.createdAt || 0) >= startMs());
+const subsCache = {};
+const subsOf = key => subsCache[key] || (subsCache[key] = Promise.all(['toan', 'dd'].map(p => fquery(p, 'subs', 'nameKey', key).then(a => a.map(s => ({ ...s, p }))).catch(() => []))).then(a => a.flat()));
+const keysCache = {};
+const keysOf = e => keysCache[e.p + e._id] || (keysCache[e.p + e._id] = fget(e.p, 'keys', e._id).catch(() => null));
+const hasDoc = x => x && (x.file || x.link || x.video);
+const cdOf = (e, done = true) => ((CD[e.p + '_' + e._id] || {}).items || []).filter(x => hasDoc(x) && (done || isT() || x.khi === 'truoc'));
+const cdFor = (e, n) => cdOf(e).filter(x => !String(x.cau || '').trim() || String(x.cau).split(/[^0-9]+/).includes(String(n)));
+function fmtAns(a, type){
+  if (a === undefined || a === null || a === '') return '(bỏ trống)';
+  if (Array.isArray(a)) return a.map((x, i) => 'abcd'[i] + ' ' + (x || '–')).join(' · ');
+  if (type === 'tf' && typeof a === 'string' && a.length === 4) return [...a].map((x, i) => 'abcd'[i] + ' ' + x).join(' · ');
+  return String(a);
+}
+function tfWrong(me, ok){ const a = Array.isArray(me) ? me : [...String(me || '')]; return [...String(ok || '')].map((x, i) => a[i] !== x ? 'abcd'[i] : '').filter(Boolean); }
+const seenKey = (e, n) => `hoc_seen_${viewKey}_${e.p}_${e._id}_${n}`;
+const isDoneSub = s => s.status === 'done' || s.submittedAt;
+async function wrongList(){
+  const subs = await subsOf(viewKey), out = [];
+  for (const e of recentExams()){
+    const s = subs.filter(x => x.p === e.p && x.code === e._id && isDoneSub(x)).sort((a, b) => (b.submittedAt || 0) - (a.submittedAt || 0))[0];
+    if (!s) continue;
+    const k = await keysOf(e); const qs = e.questions || [], per = s.perQ || [], items = [];
+    qs.forEach((q, i) => {
+      if (q.type === 'es' || per[i] === undefined || per[i] >= 1) return;
+      const n = q.n || i + 1;
+      items.push({ n, q, me: (s.answers || {})[n], ok: k && k.answers ? k.answers[n] : undefined, sol: (k && k.sol && k.sol[n]) || [] });
+    });
+    out.push({ e, s, items });
+  }
+  return out;
+}
+
+/* ====== vẽ ====== */
+let TAB = 'review';
+document.querySelector('.seg').addEventListener('click', ev => { const b = ev.target.closest('[data-tab]'); if (!b) return; TAB = b.dataset.tab; render(); });
+function render(){
+  document.querySelectorAll('.seg [data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === TAB));
+  ['review', 'cd', 'admin'].forEach(t => $('#v-' + t).hidden = t !== TAB);
+  const who = isT() ? (ROSTER.find(s => s.key === viewKey) || {}).name : null;
+  $('#lede').textContent = TAB === 'admin' ? 'Thầy duyệt học sinh và đưa chuyên đề lên ở đây. Câu sai và lời giải tự hiện.'
+    : isT() ? `Đang xem như học sinh: ${who || ''}.` : 'Câu nào em làm sai sẽ tự hiện ở đây sau khi em nộp bài, kèm lời giải và chuyên đề để học thêm.';
+  if (TAB === 'review') renderReview(); else if (TAB === 'cd') renderCd(); else renderAdmin();
+}
+function cdRow(e, c, ci){
+  const V = parseLink(c.video), L = c.file ? { kind: 'fb' } : parseLink(c.link);
+  return `<div class="cd" data-cdp="${e.p}" data-cde="${esc(e._id)}" data-ci="${ci}">
+    <span class="t">${esc(c.ten || 'Chuyên đề')}<small>${c.cau ? 'Dùng cho câu ' + esc(c.cau) : 'Chuyên đề cho đề này'}${isT() ? (c.khi === 'truoc' ? ' · hiện trước khi thi' : ' · mở sau khi nộp bài') : ''}</small></span>
+    ${L ? `<button class="btn small primary" data-act="cdopen">Trình chiếu</button>` : ''}
+    ${V ? `<button class="btn small" data-act="cdvideo">Xem video</button>` : ''}
+  </div>`;
+}
+async function renderReview(){
+  const v = $('#v-review'); v.innerHTML = '<div class="empty">Đang tải…</div>';
+  let list; try { list = await wrongList(); } catch(e){ v.innerHTML = '<div class="card err">Không tải được bài làm.</div>'; return; }
+  if (TAB !== 'review') return;
+  if (!list.length){ v.innerHTML = `<div class="card empty">Chưa có đề nào em đã làm từ ngày ${fmtDay(startMs())}. Làm xong đề, câu sai sẽ tự hiện ở đây.</div>`; return; }
+  v.innerHTML = list.map((g, gi) => {
+    const { e, s, items } = g, cds = cdOf(e);
+    const head = `<div class="row"><h2 style="flex:1">${esc(e.title || 'Đề ' + e._id)}</h2>${e.p === 'dd' ? '<span class="chip dd">Đề 9-10 điểm</span>' : ''}
+      <span class="chip ${items.length ? 'wrong' : 'done'}">${items.length ? items.length + ' câu cần xem lại' : 'Đúng hết'}</span></div>
+      <div class="meta">Nộp bài ${fmtTime(s.submittedAt)} · Điểm ${s.score ?? '?'}/${s.max ?? 10}</div>`;
+    const cdHtml = cds.length ? `<div class="cds">${cds.map((c, ci) => cdRow(e, c, ci)).join('')}</div>` : '';
+    const qs = items.map((it, ii) => {
+      const seen = ls.get(seenKey(e, it.n)) === '1', tf = it.q.type === 'tf' ? tfWrong(it.me, it.ok) : [], rel = cdFor(e, it.n);
+      return `<div class="q ${seen ? 'seen' : ''}" data-g="${gi}" data-i="${ii}">
+        <div class="top"><span class="num">Câu ${it.n}</span>${tf.length ? `<span class="chip wrong">Sai ý ${tf.join(', ')}</span>` : ''}
+          <span style="flex:1"></span>
+          <button class="btn small primary" data-act="show">Trình chiếu</button>
+          <button class="btn small" data-act="sol">Xem lời giải</button>
+          <label class="btn small"><input type="checkbox" data-act="seen" ${seen ? 'checked' : ''}> Em đã hiểu</label></div>
+        <div class="qimg" data-p="${e.p}" data-refs="${esc((it.q.q || []).join(','))}"></div>
+        <div class="ans"><span>Em chọn: <b class="me">${esc(fmtAns(it.me, it.q.type))}</b></span><span>Đáp án: <b class="ok">${esc(fmtAns(it.ok, it.q.type))}</b></span></div>
+        <div class="sol" hidden data-p="${e.p}" data-refs="${esc(it.sol.join(','))}"></div>
+        ${rel.length ? `<div class="cdlink"><span class="meta">Học thêm:</span>${rel.map(c => `<button class="btn small" data-act="cd" data-ci="${cds.indexOf(c)}">${esc(c.ten || 'Chuyên đề')}</button>`).join('')}</div>` : ''}
+      </div>`;
+    }).join('');
+    return `<div class="card">${head}${cdHtml}${qs}</div>`;
+  }).join('');
+  v._list = list;
+  v.querySelectorAll('.qimg').forEach(fillImgs);
+}
+async function fillImgs(box){
+  const refs = (box.dataset.refs || '').split(',').filter(Boolean);
+  if (!refs.length){ box.innerHTML = '<span class="meta">(Không có ảnh)</span>'; return; }
+  const urls = await Promise.all(refs.map(r => imgUrl(box.dataset.p, r)));
+  box.innerHTML = urls.map(u => u ? `<img src="${u}" alt="" loading="lazy">` : '').join('');
+}
+$('#v-review').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-act]'), v = $('#v-review');
+  if (b && b.dataset.act === 'seen'){ const q = b.closest('.q'), g = v._list[q.dataset.g]; ls.set(seenKey(g.e, g.items[q.dataset.i].n), b.checked ? '1' : '0'); q.classList.toggle('seen', b.checked); return; }
+  const img = ev.target.closest('.q img'); if (img && !b){ const q = img.closest('.q'); return showQuestion(v._list[q.dataset.g], +q.dataset.i); }
+  if (!b) return;
+  if (b.dataset.act === 'cdopen' || b.dataset.act === 'cdvideo') return openCdFromRow(b);
+  const q = b.closest('.q'); if (!q) return;
+  const g = v._list[q.dataset.g];
+  if (b.dataset.act === 'sol'){ const s = q.querySelector('.sol'); s.hidden = !s.hidden; b.textContent = s.hidden ? 'Xem lời giải' : 'Ẩn lời giải'; if (!s.hidden && !s.dataset.done){ s.dataset.done = 1; fillImgs(s); } }
+  else if (b.dataset.act === 'show') showQuestion(g, +q.dataset.i);
+  else if (b.dataset.act === 'cd'){ const c = cdOf(g.e)[+b.dataset.ci]; if (c) openCd(c, 'doc'); }
+});
+function openCdFromRow(b){
+  const r = b.closest('.cd'), e = EXAMS.find(x => x.p === r.dataset.cdp && x._id === r.dataset.cde); if (!e) return;
+  const c = cdOf(e)[+r.dataset.ci]; if (c) openCd(c, b.dataset.act === 'cdvideo' ? 'video' : 'doc');
+}
+async function renderCd(){
+  const v = $('#v-cd'); v.innerHTML = '<div class="empty">Đang tải…</div>';
+  const subs = await subsOf(viewKey).catch(() => []);
+  if (TAB !== 'cd') return;
+  const now = Date.now(), isDone = e => subs.some(s => s.p === e.p && s.code === e._id && isDoneSub(s));
+  const ex = EXAMS.filter(e => cdOf(e, isDone(e)).length);
+  if (!ex.length){ v.innerHTML = '<div class="card empty">Thầy chưa đưa chuyên đề nào lên.</div>'; return; }
+  v.innerHTML = ex.map(e => {
+    const done = isDone(e), soon = !done && (!e.closeAt || e.closeAt > now);
+    const chip = done ? '<span class="chip done">Đã thi · lời giải ở mục Bài cần xem lại</span>' : soon ? `<span class="chip soon">Sắp thi${e.openAt ? ' ' + fmtTime(e.openAt) : ''} · xem trước</span>` : '<span class="chip">Đã đóng</span>';
+    return `<div class="card"><div class="row"><h2 style="flex:1">${esc(e.title || 'Đề ' + e._id)}</h2>${e.p === 'dd' ? '<span class="chip dd">Đề 9-10 điểm</span>' : ''}${chip}</div>
+      <div class="cds">${cdOf(e, done).map(c => cdRow(e, c, cdOf(e).indexOf(c))).join('')}</div></div>`;
+  }).join('');
+}
+$('#v-cd').addEventListener('click', ev => { const b = ev.target.closest('[data-act]'); if (b) openCdFromRow(b); });
+
+/* ====== quản lý (thầy) ====== */
+async function renderAdmin(){
+  const v = $('#v-admin'); if (!isT()){ v.innerHTML = ''; return; }
+  v.innerHTML = '<div class="empty">Đang tải…</div>';
+  let reqs = [], mems = [];
+  try { [reqs, mems] = await Promise.all([db.collection('requests').get(), db.collection('members').get()]); reqs = reqs.docs.map(d => d.data()); mems = mems.docs.map(d => ({ email: d.id, ...d.data() })); } catch(e){}
+  if (TAB !== 'admin') return;
+  const used = FILES.reduce((a, f) => a + (f.size || 0), 0) * 1.37, pct = Math.min(100, used / (QUOTA_MB * 1048576) * 100);
+  const opts = sel => ROSTER.map(s => `<option value="${esc(s.key)}"${s.key === sel ? ' selected' : ''}>${esc(s.name)}${s.cls ? ' (' + esc(s.cls) + ')' : ''}</option>`).join('');
+  v.innerHTML = `
+  <div class="card"><h2>Học sinh xin vào</h2>
+    ${reqs.length ? `<table class="ad">${reqs.map(r => `<tr data-req="${esc(r.email)}"><td><b>${esc(r.name || '')}</b><br><span class="meta">${esc(r.email)}</span></td>
+      <td>Là em: <select class="input" style="width:auto">${opts('')}</select></td>
+      <td><button class="btn small primary" data-ad="ok">Duyệt</button> <button class="btn small" data-ad="no">Bỏ</button></td></tr>`).join('')}</table>` : '<p class="meta">Chưa có em nào đang chờ.</p>'}
+    <h3 style="margin-top:14px">Đã duyệt</h3>
+    ${mems.length ? `<table class="ad">${mems.map(m => `<tr data-mem="${esc(m.email)}"><td><b>${esc(m.name || '')}</b><br><span class="meta">${esc(m.email)}</span></td><td><button class="btn small" data-ad="lock">Khoá</button></td></tr>`).join('')}</table>` : '<p class="meta">Chưa duyệt em nào.</p>'}
+    <p class="meta">Tên học sinh lấy theo danh sách ở trang Thi Toán.</p></div>
+  <div class="card"><h2>Bộ nhớ Firebase trang Học</h2>
+    <div class="bar2"><i style="width:${pct.toFixed(1)}%"></i></div>
+    <p class="meta">Đã dùng khoảng ${fmtMB(used)} / ${QUOTA_MB} MB (${FILES.length} file PDF). Khi gần đầy, thầy dán link Drive thay cho tải PDF lên.</p></div>
+  <div class="card"><h2>Lấy câu sai từ ngày</h2>
+    <div class="row"><input class="input" type="date" id="ad-start" value="${esc(CFG.start)}" style="width:auto"><button class="btn primary small" id="ad-start-save">Lưu</button><span id="ad-start-msg" class="meta"></span></div></div>
+  <div class="card"><h2>Chuyên đề cho từng đề</h2>
+    <p class="meta">Bấm "Chọn PDF" để tải chuyên đề lên (hoặc dán link Drive). Ô "Câu" để trống thì chuyên đề gắn với mọi câu của đề. Chuyên đề có câu gốc của đề thì để "Mở sau khi nộp bài".</p>
+    ${EXAMS.slice(0, 30).map(adminExam).join('')}</div>`;
+}
+function adminExam(e){
+  const id = e.p + '_' + e._id, items = ((CD[id] || {}).items || []).slice();
+  if (!items.length) items.push({});
+  return `<div class="card" style="background:var(--paper)" data-ex="${esc(id)}">
+    <div class="row"><h3 style="flex:1">${esc(e.title || 'Đề ' + e._id)} <span class="meta">· mã ${esc(e._id)} · ${fmtTime(e.openAt)}</span></h3>${e.p === 'dd' ? '<span class="chip dd">Đề 9-10 điểm</span>' : '<span class="chip">Thi Toán</span>'}</div>
+    <div class="items">${items.map(adminItem).join('')}</div>
+    <div class="row" style="margin-top:8px"><button class="btn small" data-ad="add">+ Thêm chuyên đề</button><button class="btn small primary" data-ad="save">Lưu</button><span class="meta" data-ad="msg"></span></div></div>`;
+}
+const adminItem = c => `<div class="item" data-file='${esc(c.file ? JSON.stringify(c.file) : '')}'>
+  <input class="input" data-f="ten" placeholder="Tên chuyên đề" value="${esc(c.ten || '')}">
+  <div class="pdfcell"><label class="btn small"><input type="file" accept="application/pdf" hidden data-ad="pick">Chọn PDF</label>
+    <span class="meta" data-k="fname">${c.file ? esc(c.file.name) + ' · ' + fmtMB(c.file.size || 0) : ''}</span>
+    <input class="input" data-f="link" placeholder="hoặc link Drive" value="${esc(c.link || '')}"></div>
+  <input class="input" data-f="video" placeholder="Link video (nếu có)" value="${esc(c.video || '')}">
+  <input class="input" data-f="cau" placeholder="Câu (vd 19)" value="${esc(c.cau || '')}">
+  <select class="input" data-f="khi"><option value="sau"${c.khi === 'truoc' ? '' : ' selected'}>Mở sau khi nộp bài</option><option value="truoc"${c.khi === 'truoc' ? ' selected' : ''}>Hiện trước khi thi</option></select>
+  <button class="btn small" data-ad="del" title="Bỏ dòng này">✕</button></div>`;
+function b64(buf){ let s = ''; const a = new Uint8Array(buf); for (let i = 0; i < a.length; i += 32768) s += String.fromCharCode.apply(null, a.subarray(i, i + 32768)); return btoa(s); }
+async function uploadPdf(file, onp){
+  const data = b64(await file.arrayBuffer()), n = Math.ceil(data.length / CHUNK);
+  const fid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  for (let i = 0; i < n; i++){ await db.collection('parts').doc(fid + '_' + i).set({ f: fid, i, d: data.slice(i * CHUNK, (i + 1) * CHUNK) }); onp && onp((i + 1) / n); }
+  const meta = { name: file.name, size: file.size, parts: n, at: Date.now() };
+  await db.collection('files').doc(fid).set(meta);
+  FILES.push({ id: fid, ...meta });
+  return { id: fid, name: file.name, size: file.size, parts: n };
+}
+$('#v-admin').addEventListener('change', async ev => {
+  const inp = ev.target.closest('[data-ad="pick"]'); if (!inp || !inp.files[0]) return;
+  const f = inp.files[0], row = inp.closest('.item'), lab = row.querySelector('[data-k="fname"]');
+  if (f.type !== 'application/pdf' && !/\.pdf$/i.test(f.name)){ lab.textContent = 'Chỉ nhận file PDF.'; return; }
+  if (f.size > 20 * 1048576){ lab.textContent = 'File quá 20 MB, thầy dán link Drive giúp.'; return; }
+  try { const meta = await uploadPdf(f, p => lab.textContent = 'Đang tải lên ' + Math.round(p * 100) + '%…'); row.dataset.file = JSON.stringify(meta); lab.textContent = meta.name + ' · ' + fmtMB(meta.size) + ' · đã tải lên, bấm Lưu'; if (!row.querySelector('[data-f="ten"]').value) row.querySelector('[data-f="ten"]').value = f.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' '); }
+  catch(e){ lab.textContent = 'Chưa tải lên được, thử lại.'; }
+});
+$('#v-admin').addEventListener('click', async ev => {
+  const b = ev.target.closest('[data-ad],#ad-start-save'); if (!b || b.dataset.ad === 'pick') return;
+  if (b.id === 'ad-start-save'){
+    const d = $('#ad-start').value; if (!d) return;
+    try { await db.collection('hoc_cfg').doc('main').set({ start: d }); CFG.start = d; $('#ad-start-msg').textContent = 'Đã lưu.'; } catch(e){ $('#ad-start-msg').textContent = 'Chưa lưu được, thử lại.'; }
+    return;
+  }
+  const a = b.dataset.ad;
+  if (a === 'ok' || a === 'no'){
+    const tr = b.closest('[data-req]'), email = tr.dataset.req;
+    try {
+      if (a === 'ok'){ const key = tr.querySelector('select').value, s = ROSTER.find(x => x.key === key) || {}; await db.collection('members').doc(email).set({ key, name: s.name || '', at: Date.now() }); }
+      await db.collection('requests').doc(email).delete();
+    } catch(e){ alert('Chưa lưu được, thử lại.'); }
+    return renderAdmin();
+  }
+  if (a === 'lock'){ const email = b.closest('[data-mem]').dataset.mem; if (!confirm('Khoá ' + email + '? Em này sẽ không vào được trang Học nữa.')) return; try { await db.collection('members').doc(email).delete(); } catch(e){} return renderAdmin(); }
+  const box = b.closest('[data-ex]');
+  if (a === 'add') box.querySelector('.items').insertAdjacentHTML('beforeend', adminItem({}));
+  else if (a === 'del') b.closest('.item').remove();
+  else if (a === 'save'){
+    const msg = box.querySelector('[data-ad="msg"]');
+    const items = [...box.querySelectorAll('.item')].map(r => {
+      const o = {}; r.querySelectorAll('[data-f]').forEach(i => o[i.dataset.f] = i.value.trim());
+      if (r.dataset.file) try { o.file = JSON.parse(r.dataset.file); } catch(e){}
+      return o;
+    }).filter(hasDoc);
+    if (items.find(o => (o.link && !parseLink(o.link)) || (o.video && !parseLink(o.video)))){ msg.textContent = 'Link chưa đúng, thầy dán lại link bắt đầu bằng https://'; return; }
+    items.forEach(o => { if (!o.ten) o.ten = 'Chuyên đề'; if (!o.file) delete o.file; });
+    msg.textContent = 'Đang lưu…';
+    try { await db.collection('hoc_cd').doc(box.dataset.ex).set({ items, updatedAt: Date.now() }); CD[box.dataset.ex] = { items }; msg.textContent = 'Đã lưu. Các em thấy ngay.'; }
+    catch(e){ msg.textContent = 'Chưa lưu được, thử lại.'; }
+  }
+});
+
+/* ====== trình chiếu ====== */
+let SL = [], SI = 0, PDF = null;
+function showQuestion(g, start){
+  const e = g.e; SL = []; PDF = null;
+  g.items.forEach(it => {
+    SL.push({ cap: `Câu ${it.n}`, p: e.p, refs: it.q.q || [] });
+    SL.push({ html: `<div class="big">Câu ${it.n}</div><div class="cap">Em chọn: <span class="me">${esc(fmtAns(it.me, it.q.type))}</span></div><div class="cap">Đáp án: <span class="ok">${esc(fmtAns(it.ok, it.q.type))}</span></div>` });
+    if (it.sol.length) SL.push({ cap: `Lời giải câu ${it.n}`, p: e.p, refs: it.sol });
+  });
+  openShow(e.title || 'Đề ' + e._id, Math.max(0, SL.findIndex(s => s.cap === `Câu ${g.items[start].n}`)), true);
+}
+function openShow(title, i, nav){
+  $('#show-t').textContent = title; $('#show-open').hidden = true; $('#show-foot').hidden = !nav;
+  document.querySelectorAll('#show [data-s="prev"],#show [data-s="next"],#show [data-s="zoom"],#show-n').forEach(x => x.hidden = !nav);
+  $('#show').hidden = false; $('#show').classList.remove('zoom'); $('#show [data-s="zoom"]').textContent = 'Phóng to'; document.body.style.overflow = 'hidden';
+  SI = i; if (nav) drawSlide();
+}
+async function drawSlide(){
+  const s = SL[SI], st = $('#stage'); if (!s) return;
+  $('#show-n').textContent = (SI + 1) + ' / ' + SL.length;
+  const my = SI;
+  st.innerHTML = `<div class="nav l" data-s="prev"></div><div class="nav r" data-s="next"></div><div class="slide">${s.html || (s.page ? '<canvas></canvas>' : `<div class="cap">${esc(s.cap)}</div><div class="imgs"></div>`)}</div>`;
+  if (s.page && PDF){
+    const pg = await PDF.getPage(s.page); if (my !== SI) return;
+    const zoom = $('#show').classList.contains('zoom'), vp0 = pg.getViewport({ scale: 1 });
+    const W = st.clientWidth - 24, H = st.clientHeight - 24, k = zoom ? (W * 1.8) / vp0.width : Math.min(W / vp0.width, H / vp0.height);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5), vp = pg.getViewport({ scale: k * dpr });
+    const cv = st.querySelector('canvas'); cv.width = vp.width; cv.height = vp.height; cv.style.width = (vp.width / dpr) + 'px'; cv.style.height = (vp.height / dpr) + 'px';
+    await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+  } else if (s.refs){
+    const urls = await Promise.all(s.refs.map(r => imgUrl(s.p, r))); if (my !== SI) return;
+    st.querySelector('.imgs').outerHTML = urls.map(u => u ? `<img src="${u}" alt="">` : '').join('');
+    if (SL[SI + 1] && SL[SI + 1].refs) SL[SI + 1].refs.forEach(r => imgUrl(SL[SI + 1].p, r));
+  }
+  st.scrollTop = 0;
+}
+const pdfCache = {};
+async function loadPdfData(fid){
+  if (!pdfCache[fid]) pdfCache[fid] = (async () => {
+    const q = await db.collection('parts').where('f', '==', fid).get();
+    const parts = q.docs.map(d => d.data()).sort((a, b) => a.i - b.i), s = atob(parts.map(p => p.d).join(''));
+    const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u;
+  })().catch(e => { delete pdfCache[fid]; throw e; });
+  return pdfCache[fid];
+}
+async function openCd(c, which){
+  const title = (c.ten || 'Chuyên đề') + (which === 'video' ? ' · video' : '');
+  if (which !== 'video' && c.file){
+    openShow(title, 0, true); SL = []; $('#stage').innerHTML = '<div class="slide"><div class="cap">Đang mở chuyên đề…</div></div>'; $('#show-n').textContent = '';
+    try {
+      if (!window.pdfjsLib){ await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'); pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; }
+      const data = await loadPdfData(c.file.id);
+      PDF = await pdfjsLib.getDocument({ data: data.slice() }).promise;
+      SL = Array.from({ length: PDF.numPages }, (_, i) => ({ page: i + 1 })); SI = 0; drawSlide();
+    } catch(e){ $('#stage').innerHTML = '<div class="slide"><div class="cap">Chưa mở được chuyên đề. Kiểm tra mạng rồi thử lại.</div></div>'; }
+    return;
+  }
+  const L = parseLink(which === 'video' ? c.video : c.link); if (!L) return;
+  openShow(title, 0, false); SL = []; PDF = null;
+  const o = $('#show-open'); o.hidden = false; o.href = L.open; o.textContent = L.kind === 'yt' ? 'Mở YouTube' : L.kind === 'drive' ? 'Mở trong Drive' : 'Mở trang gốc';
+  $('#stage').innerHTML = `<iframe src="${esc(L.embed)}" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
+}
+function closeShow(){ $('#show').hidden = true; $('#stage').innerHTML = ''; document.body.style.overflow = ''; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
+function go(d){ if (!SL.length) return; const n = SI + d; if (n < 0 || n >= SL.length) return; SI = n; drawSlide(); }
+$('#show').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-s]'); if (!b) return;
+  const a = b.dataset.s;
+  if (a === 'prev') go(-1); else if (a === 'next') go(1); else if (a === 'close') closeShow();
+  else if (a === 'zoom'){ $('#show').classList.toggle('zoom'); b.textContent = $('#show').classList.contains('zoom') ? 'Thu nhỏ' : 'Phóng to'; if (SL[SI] && SL[SI].page) drawSlide(); }
+  else if (a === 'full'){ const el = $('#show'); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else if (el.requestFullscreen) el.requestFullscreen().catch(() => {}); }
+});
+document.addEventListener('fullscreenchange', () => { if (!$('#show').hidden && SL[SI] && SL[SI].page) setTimeout(drawSlide, 150); });
+window.addEventListener('resize', () => { if (!$('#show').hidden && SL[SI] && SL[SI].page){ clearTimeout(window._rz); window._rz = setTimeout(drawSlide, 200); } });
+document.addEventListener('keydown', ev => {
+  if ($('#show').hidden) return;
+  if (ev.key === 'ArrowRight' || ev.key === 'ArrowDown' || ev.key === 'PageDown' || ev.key === ' '){ ev.preventDefault(); go(1); }
+  else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp' || ev.key === 'PageUp'){ ev.preventDefault(); go(-1); }
+  else if (ev.key === 'Escape' && !document.fullscreenElement) closeShow();
+});
+let tx = null, ty = null;
+$('#stage').addEventListener('touchstart', ev => { if (ev.touches.length === 1){ tx = ev.touches[0].clientX; ty = ev.touches[0].clientY; } else tx = null; }, { passive: true });
+$('#stage').addEventListener('touchend', ev => {
+  if (tx === null || $('#show').classList.contains('zoom')) return;
+  const dx = ev.changedTouches[0].clientX - tx, dy = ev.changedTouches[0].clientY - ty; tx = null;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1);
+}, { passive: true });
+
+boot();
+</script>
+</body>
+</html>
