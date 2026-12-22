@@ -425,11 +425,51 @@ async function enter(){
   } else {
     ['#tab-admin', '#pickwrap', '#sim-on'].forEach(x => $(x).hidden = true); if (TAB === 'admin') TAB = 'review';
     $('#hello').textContent = 'Chào ' + niceName(ME.name || (ROSTER.find(s => s.key === ME.key) || {}).name || '');
-    viewKey = ME.key;
+    viewKey = ME.key; luotAct = Date.now(); luotTick();
   }
   render();
 }
 function niceName(n){ const w = String(n || '').trim().split(/\s+/); const x = w[w.length - 1] || 'em'; return x.charAt(0) + x.slice(1).toLowerCase(); }
+
+/* ====== đo lượt vào và thời gian học (lưu ở Firebase Đề 9-10 điểm, mục hoc_luot, mỗi lượt vào một dòng) ======
+   Chỉ tính khi trang Học đang hiện trên màn hình. Rời trang quá 30 phút rồi quay lại mới là một lượt mới.
+   Để yên không đụng máy quá 20 phút (đang mở chuyên đề hoặc video thì 60 phút) thì ngừng tính. */
+const LUOT = 'hoc_luot', LUOT_NGHI = 30 * 60000;
+let luotMem = null, luotSent = 0, luotAct = Date.now();
+const luotKey = () => 'hoc_luot_' + ME.key;
+function luotGet(){ try { const v = JSON.parse(ls.get(luotKey()) || 'null'); if (v && v.id) return v; } catch(e){} return luotMem && luotMem.key === ME.key ? luotMem : null; }
+function luotShown(){ try { return document.visibilityState === 'visible' && !(window.frameElement && !window.frameElement.getClientRects().length); } catch(e){ return document.visibilityState === 'visible'; } }
+function luotSave(v){
+  luotSent = Date.now();
+  fetch(`${base('dd')}/${LUOT}/${encodeURIComponent(v.id)}?key=${PROJ.dd.key}`, { method: 'PATCH', keepalive: true, headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ fields: { key: { stringValue: v.key }, start: { integerValue: String(v.start) }, last: { integerValue: String(v.last) }, sec: { integerValue: String(Math.round(v.sec)) } } }) }).catch(() => {});
+}
+function luotTick(){
+  if (!ME || ME.role !== 'student' || !ME.key || !luotShown()) return;
+  const now = Date.now(), idle = !$('#show').hidden && $('#stage iframe') ? 60 : 20;
+  if (now - luotAct > idle * 60000) return;
+  let v = luotGet(), moi = false;
+  if (!v || now - v.last > LUOT_NGHI || now < v.last - 60000){ v = { id: ME.key + '_' + now, key: ME.key, start: now, last: now, sec: 0 }; moi = true; }
+  else { const d = now - v.last; if (d > 0 && d <= 15000) v.sec += d / 1000; v.last = now; }   // cách quá 15 giây là vừa rời trang, không cộng
+  luotMem = v; ls.set(luotKey(), JSON.stringify(v));
+  if (moi || now - luotSent > 30000) luotSave(v);
+}
+const luotEnd = () => { if (ME && ME.role === 'student' && luotMem && luotMem.key === ME.key) luotSave(luotMem); };
+const luotTouch = () => { const nghi = Date.now() - luotAct > 60000; luotAct = Date.now(); if (nghi) luotTick(); };
+['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'scroll', 'message'].forEach(t => window.addEventListener(t, luotTouch, { passive: true, capture: true }));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') luotEnd(); else { luotAct = Date.now(); luotTick(); } });
+window.addEventListener('pagehide', luotEnd);
+setInterval(luotTick, 5000);
+const fmtDur = x => { const m = Math.round((x || 0) / 60); return x > 0 && m < 1 ? 'dưới 1 phút' : m < 60 ? m + ' phút' : Math.floor(m / 60) + ' giờ' + (m % 60 ? ' ' + m % 60 + ' phút' : ''); };
+async function drawLuot(){
+  const box = $('#ad-luot'); if (!box) return;
+  let a; try { a = await flist('dd', LUOT); } catch(e){ box.innerHTML = '<p class="err">Chưa tải được thống kê. Bấm Cập nhật để thử lại.</p>'; return; }
+  box.innerHTML = `<table class="ad"><tr><th>Học sinh</th><th>Số lần vào</th><th>Tổng thời gian</th><th>Vào gần nhất</th></tr>${ROSTER.map(x => {
+    const l = a.filter(v => v.key === x.key).sort((p, q) => q.start - p.start);
+    return `<tr><td><b>${esc(x.name)}</b></td><td><b>${l.length}</b></td><td><b>${fmtDur(l.reduce((t, v) => t + (v.sec || 0), 0))}</b></td><td>${l.length ? fmtTime(l[0].start) : 'Chưa vào'}</td></tr>
+      ${l.length ? `<tr><td colspan="4"><details><summary>Xem từng lần vào${l.length > 30 ? ' (30 lần gần nhất)' : ''}</summary>${l.slice(0, 30).map(v => `<div class="meta">${fmtTime(v.start)} · ${fmtDur(v.sec)}</div>`).join('')}</details></td></tr>` : ''}`; }).join('')}</table>`;
+}
+document.addEventListener('click', e => { if (e.target.closest('#ad-luot-new')){ $('#ad-luot').innerHTML = '<p class="meta">Đang tải…</p>'; drawLuot(); } });
 
 /* ====== bài làm của một học sinh ====== */
 const startMs = () => new Date(CFG.start + 'T00:00:00+07:00').getTime();
@@ -612,6 +652,9 @@ async function renderAdmin(){
       <td>${off ? '<span class="chip wrong">Đang khoá</span>' : hasPin(x) ? `Mã: <b>${esc(x.pin)}</b>` : '<span class="err">Chưa có mã, thầy cấp ở trang Thi Toán</span>'}</td>
       <td><button class="btn small" data-ad="hslock">${off ? 'Mở khoá' : 'Khoá'}</button></td></tr>`; }).join('')}</table>` : '<p class="err">Chưa tải được danh sách học sinh từ trang Thi Toán.</p>'}
     ${gm.length ? `<h3 style="margin-top:14px">Gmail đã duyệt trước đây</h3><table class="ad">${gm.map(m => `<tr data-mem="${esc(m.email)}"><td><b>${esc(m.name || '')}</b><br><span class="meta">${esc(m.email)}</span></td><td><button class="btn small" data-ad="lock">Khoá</button></td></tr>`).join('')}</table>` : ''}</div>
+  <div class="card"><div class="row"><h2 style="flex:1">Các em vào trang Học</h2><button class="btn small" id="ad-luot-new">Cập nhật</button></div>
+    <div id="ad-luot"><p class="meta">Đang tải…</p></div>
+    <p class="meta">Chỉ tính lúc trang Học đang hiện trên màn hình. Rời trang quá 30 phút rồi quay lại thì tính là một lần mới.</p></div>
   <div class="card"><h2>Bộ nhớ Firebase trang Học</h2>
     <div class="bar2"><i style="width:${pct.toFixed(1)}%"></i></div>
     <p class="meta">Đã dùng khoảng ${fmtMB(used)} / ${QUOTA_MB} MB (${FILES.length} file PDF).</p></div>
@@ -621,6 +664,7 @@ async function renderAdmin(){
   <div class="card"><h2>Chuyên đề cho từng Đề 9-10 điểm</h2>
     <p class="meta">Bấm "Chọn file" để tải chuyên đề lên. Ô "Câu" để trống thì chuyên đề gắn với mọi câu của đề. Chuyên đề có câu gốc của đề thì để "Mở sau khi nộp bài". Đề của lớp 10 thì chọn "Đề lớp 10" rồi bấm Lưu.</p>
     ${EXAMS.slice(0, 30).map(adminExam).join('') || '<p class="meta">Chưa có đề nào ở trang Đề 9-10 điểm.</p>'}${oldCd()}</div>`;
+  drawLuot();
 }
 /* Chuyên đề trước đây gắn với đề Thi Toán: vẫn lưu, các em không thấy nữa. Chỉ báo cho thầy biết. */
 function oldCd(){
