@@ -10,7 +10,7 @@
 <style>
 /* Trang Học: em đăng nhập bằng tên + mã cá nhân của trang Thi Toán, thầy đăng nhập bằng Gmail.
    Firebase riêng (HOC_CONFIG): danh sách được vào, chuyên đề PDF (chia mảnh), link video. Quy tắc bảo mật nằm trong Firebase.
-   Đề, bài làm, lời giải: đọc từ 2 Firebase của trang thi. */
+   Đề, bài làm, lời giải: chỉ đọc từ trang Đề 9-10 điểm. Trang Thi Toán chỉ dùng để lấy danh sách tên + mã đăng nhập. */
 :root{
   --paper:#F4F7FB; --grid:#E2E9F2; --surface:#FFFFFF; --ink:#15213B; --muted:#5A6781; --line:#CAD4E2;
   --pen:#0F7A6C; --pen-ink:#FFFFFF; --pen-soft:#E2F3EF; --red:#C23430; --red-soft:#FBE9E7;
@@ -198,7 +198,7 @@ const HOC_CONFIG = {
   appId: "1:521239107582:web:e75724a341215e6e6912af"
 };
 
-/* ====== 2 Firebase của trang thi (chỉ đọc) ====== */
+/* ====== Firebase của trang thi (chỉ đọc): toan chỉ để lấy tên + mã, dd để lấy đề và bài làm ====== */
 const PROJ = {
   toan: { id: 'thi-online-toan-thayhung', key: 'AIzaSyBlSLK8KP6TpgMp72FyOSWuE262dfn9vgk', name: 'Thi Toán' },
   dd:   { id: 'de-du-doan-toan',          key: 'AIzaSyCqIfXkIdx9bQnAgtpKBi3-LbJUS0QJe-U', name: 'Đề 9-10 điểm' }
@@ -215,7 +215,7 @@ const fmtTime = t => t ? new Date(t).toLocaleString('vi-VN', { hour: '2-digit', 
 const fmtMB = b => (b / 1048576).toFixed(b < 10485760 ? 2 : 1) + ' MB';
 const loadScript = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Không tải được ' + src)); document.head.appendChild(s); });
 
-/* ====== đọc 2 Firebase trang thi qua REST ====== */
+/* ====== đọc Firebase trang thi qua REST ====== */
 const base = p => `https://firestore.googleapis.com/v1/projects/${PROJ[p].id}/databases/(default)/documents`;
 function dec(v){
   if (!v) return null;
@@ -406,12 +406,12 @@ async function whoAmI(){
 async function enter(){
   $('#gate').hidden = true; $('#app').hidden = false; REFLOP = '12';
   try {
-    const [c, ex1, ex2, cds, fs] = await Promise.all([
-      db.collection('hoc_cfg').doc('main').get(), flist('toan', 'exams'), flist('dd', 'exams').catch(() => []),
+    const [c, ex, cds, fs] = await Promise.all([
+      db.collection('hoc_cfg').doc('main').get(), flist('dd', 'exams'),
       db.collection('hoc_cd').get(), isT() ? db.collection('files').get() : Promise.resolve(null)
     ]);
     if (c.exists && c.data().start) CFG.start = c.data().start;
-    EXAMS = [...ex1.map(e => ({ ...e, p: 'toan' })), ...ex2.map(e => ({ ...e, p: 'dd' }))].sort((a, b) => (b.openAt || b.createdAt || 0) - (a.openAt || a.createdAt || 0));
+    EXAMS = ex.map(e => ({ ...e, p: 'dd' })).sort((a, b) => (b.openAt || b.createdAt || 0) - (a.openAt || a.createdAt || 0));
     CD = {}; cds.forEach(d => { CD[d.id] = d.data(); });
     FILES = fs ? fs.docs.map(d => ({ id: d.id, ...d.data() })) : [];
   } catch(e){ $('#v-review').innerHTML = `<div class="card err">Không tải được dữ liệu. Tải lại trang thử nhé.</div>`; return; }
@@ -435,7 +435,7 @@ function niceName(n){ const w = String(n || '').trim().split(/\s+/); const x = w
 const startMs = () => new Date(CFG.start + 'T00:00:00+07:00').getTime();
 const recentExams = () => EXAMS.filter(e => (e.openAt || e.createdAt || 0) >= startMs());
 const subsCache = {};
-const subsOf = key => subsCache[key] || (subsCache[key] = Promise.all(['toan', 'dd'].map(p => fquery(p, 'subs', 'nameKey', key).then(a => a.map(s => ({ ...s, p }))).catch(() => []))).then(a => a.flat()));
+const subsOf = key => subsCache[key] || (subsCache[key] = fquery('dd', 'subs', 'nameKey', key).then(a => a.map(s => ({ ...s, p: 'dd' }))).catch(() => []));
 const keysCache = {};
 const keysOf = e => keysCache[e.p + e._id] || (keysCache[e.p + e._id] = fget(e.p, 'keys', e._id).catch(() => null));
 const hasDoc = x => x && (x.file || x.link || x.video);
@@ -479,7 +479,7 @@ function render(){
   const who = asT() ? (ROSTER.find(s => s.key === viewKey) || {}).name : null;
   $('#lede').textContent = TAB === 'admin' ? 'Thầy quản lý học sinh và đưa chuyên đề lên ở đây. Câu sai và lời giải tự hiện.'
     : TAB === 'ref' ? `Chuyên đề ${asT() || !myLop() ? '' : 'lớp ' + myLop() + ' '}lấy từ các đề không thi trên trang, em xem lúc nào cũng được.`
-    : asT() ? `Đang xem bài của: ${who || ''}.` : 'Câu nào em làm sai sẽ tự hiện ở đây sau khi em nộp bài, kèm lời giải và chuyên đề để học thêm.';
+    : asT() ? `Đang xem bài của: ${who || ''}.` : 'Câu nào em làm sai ở trang Đề 9-10 điểm sẽ tự hiện ở đây sau khi em nộp bài, kèm lời giải và chuyên đề để học thêm.';
   if (TAB === 'review') renderReview(); else if (TAB === 'cd') renderCd(); else if (TAB === 'ref') renderRef(); else ADMIN = renderAdmin();
 }
 function cdRow(e, c, ci){
@@ -494,7 +494,7 @@ async function renderReview(){
   const v = $('#v-review'); v.innerHTML = '<div class="empty">Đang tải…</div>';
   const my = ++RT; let list; try { list = await wrongList(); } catch(e){ v.innerHTML = '<div class="card err">Không tải được bài làm.</div>'; return; }
   if (TAB !== 'review' || my !== RT) return;
-  if (!list.length){ v.innerHTML = `<div class="card empty">Chưa có đề nào em đã làm từ ngày ${fmtDay(startMs())}. Làm xong đề, câu sai sẽ tự hiện ở đây.</div>`; return; }
+  if (!list.length){ v.innerHTML = `<div class="card empty">Chưa có Đề 9-10 điểm nào em đã làm từ ngày ${fmtDay(startMs())}. Làm xong đề, câu sai sẽ tự hiện ở đây.</div>`; return; }
   v.innerHTML = list.map((g, gi) => {
     const { e, s, items } = g, cds = cdOf(e);
     const head = `<div class="row"><h2 style="flex:1">${esc(e.title || 'Đề ' + e._id)}</h2>${e.p === 'dd' ? '<span class="chip dd">Đề 9-10 điểm</span>' : ''}
@@ -618,15 +618,20 @@ async function renderAdmin(){
   <div class="card"><h2>Lấy câu sai từ ngày</h2>
     <div class="row"><input class="input" type="date" id="ad-start" value="${esc(CFG.start)}" style="width:auto"><button class="btn primary small" id="ad-start-save">Lưu</button><span id="ad-start-msg" class="meta"></span></div></div>
   ${adminRef()}
-  <div class="card"><h2>Chuyên đề cho từng đề</h2>
+  <div class="card"><h2>Chuyên đề cho từng Đề 9-10 điểm</h2>
     <p class="meta">Bấm "Chọn file" để tải chuyên đề lên (hoặc dán link Drive). Ô "Câu" để trống thì chuyên đề gắn với mọi câu của đề. Chuyên đề có câu gốc của đề thì để "Mở sau khi nộp bài". Đề của lớp 10 thì chọn "Đề lớp 10" rồi bấm Lưu.</p>
-    ${EXAMS.slice(0, 30).map(adminExam).join('')}</div>`;
+    ${EXAMS.slice(0, 30).map(adminExam).join('') || '<p class="meta">Chưa có đề nào ở trang Đề 9-10 điểm.</p>'}${oldCd()}</div>`;
+}
+/* Chuyên đề trước đây gắn với đề Thi Toán: vẫn lưu, các em không thấy nữa. Chỉ báo cho thầy biết. */
+function oldCd(){
+  const a = Object.keys(CD).filter(k => k.startsWith('toan_')).flatMap(k => (CD[k].items || []).filter(hasDoc).map(c => `${c.ten || 'Chuyên đề'} (đề ${k.slice(5)})`));
+  return a.length ? `<p class="meta" id="old-cd">Đang ẩn với các em vì gắn với đề Thi Toán: ${a.map(esc).join('; ')}. Muốn các em xem lại thì thầy thêm vào phần Chuyên đề tham khảo.</p>` : '';
 }
 function adminExam(e){
   const id = e.p + '_' + e._id, items = ((CD[id] || {}).items || []).slice();
   if (!items.length) items.push({});
   return `<div class="card" style="background:var(--paper)" data-ex="${esc(id)}">
-    <div class="row"><h3 style="flex:1">${esc(e.title || 'Đề ' + e._id)} <span class="meta">· mã ${esc(e._id)} · ${fmtTime(e.openAt)}</span></h3>${e.p === 'dd' ? '<span class="chip dd">Đề 9-10 điểm</span>' : '<span class="chip">Thi Toán</span>'}<select class="input" data-exlop aria-label="Đề cho lớp" style="width:auto">${LOPS.map(l => `<option value="${l}"${exLop(e) === l ? ' selected' : ''}>Đề lớp ${l}</option>`).join('')}</select></div>
+    <div class="row"><h3 style="flex:1">${esc(e.title || 'Đề ' + e._id)} <span class="meta">· mã ${esc(e._id)} · ${fmtTime(e.openAt)}</span></h3><span class="chip dd">Đề 9-10 điểm</span><select class="input" data-exlop aria-label="Đề cho lớp" style="width:auto">${LOPS.map(l => `<option value="${l}"${exLop(e) === l ? ' selected' : ''}>Đề lớp ${l}</option>`).join('')}</select></div>
     <div class="items">${items.map(adminItem).join('')}</div>
     <div class="row" style="margin-top:8px"><button class="btn small" data-ad="add">+ Thêm chuyên đề</button><button class="btn small primary" data-ad="save">Lưu</button><span class="meta" data-ad="msg"></span></div>${wsBar(e)}</div>`;
 }
