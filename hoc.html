@@ -587,13 +587,14 @@ $('#v-ref').addEventListener('click', async ev => {
   if (b.dataset.act === 'refadd'){ const l = refLop(); TAB = 'admin'; render(); await ADMIN; const x = $(`#ad-ref .refg[data-lop="${l}"]`); if (x) x.scrollIntoView({ block: 'start' }); return; }
   const c = refList()[+b.closest('.cd').dataset.ri]; if (c) openCd(c, b.dataset.act === 'refvideo' ? 'video' : 'doc');
 });
+let RC = [];   // chuyên đề đã lưu ứng với từng dòng trên màn hình (data-rc)
 function adminRef(){
-  const all = refList();
+  const all = refList(); RC = [];
   return `<div class="card" id="ad-ref" data-ex="${REF}"><h2>Chuyên đề tham khảo (đề không thi)</h2>
     <p class="meta">Dành cho chuyên đề lấy từ đề các em không thi trên trang. Lưu xong là các em đúng lớp xem được, không cần làm bài; em lớp khác không thấy. Chuyên đề mới thêm nằm trên cùng.</p>
     ${LOPS.map(l => { const items = all.filter(c => lopOf(c) === l); return `<div class="refg" data-lop="${l}"><div class="row" style="margin-bottom:8px"><h3 style="flex:1;margin:0">Lớp ${l}</h3><button class="btn small" data-ad="add">+ Thêm chuyên đề lớp ${l}</button></div>
-    <div class="items">${(items.length ? items : [{ lop: l }]).map(refItem).join('')}</div></div>`; }).join('')}
-    <div class="row" style="margin-top:12px"><button class="btn small primary" data-ad="save">Lưu</button><span class="meta" data-ad="msg"></span></div></div>`;
+    <div class="items">${(items.length ? items : [{ lop: l }]).map(refItem).join('')}</div>
+    <div class="row" style="margin-top:12px"><button class="btn small primary" data-ad="save">Lưu lớp ${l}</button><span class="meta" data-ad="msg"></span></div></div>`; }).join('')}</div>`;
 }
 
 /* ====== quản lý (thầy) ====== */
@@ -618,7 +619,7 @@ async function renderAdmin(){
     <div class="row"><input class="input" type="date" id="ad-start" value="${esc(CFG.start)}" style="width:auto"><button class="btn primary small" id="ad-start-save">Lưu</button><span id="ad-start-msg" class="meta"></span></div></div>
   ${adminRef()}
   <div class="card"><h2>Chuyên đề cho từng đề</h2>
-    <p class="meta">Bấm "Chọn PDF" để tải chuyên đề lên (hoặc dán link Drive). Ô "Câu" để trống thì chuyên đề gắn với mọi câu của đề. Chuyên đề có câu gốc của đề thì để "Mở sau khi nộp bài". Đề của lớp 10 thì chọn "Đề lớp 10" rồi bấm Lưu.</p>
+    <p class="meta">Bấm "Chọn file" để tải chuyên đề lên (hoặc dán link Drive). Ô "Câu" để trống thì chuyên đề gắn với mọi câu của đề. Chuyên đề có câu gốc của đề thì để "Mở sau khi nộp bài". Đề của lớp 10 thì chọn "Đề lớp 10" rồi bấm Lưu.</p>
     ${EXAMS.slice(0, 30).map(adminExam).join('')}</div>`;
 }
 function adminExam(e){
@@ -629,10 +630,10 @@ function adminExam(e){
     <div class="items">${items.map(adminItem).join('')}</div>
     <div class="row" style="margin-top:8px"><button class="btn small" data-ad="add">+ Thêm chuyên đề</button><button class="btn small primary" data-ad="save">Lưu</button><span class="meta" data-ad="msg"></span></div>${wsBar(e)}</div>`;
 }
-const pdfCell = c => `<div class="pdfcell"><label class="btn small"><input type="file" accept="application/pdf" hidden data-ad="pick">Chọn PDF</label>
+const pdfCell = c => `<div class="pdfcell"><label class="btn small"><input type="file" accept="application/pdf,.pdf,.html,text/html" hidden data-ad="pick">Chọn file</label>
     <span class="meta" data-k="fname">${c.file ? esc(c.file.name) + ' · ' + fmtMB(c.file.size || 0) : ''}</span>
     <input class="input" data-f="link" placeholder="hoặc link Drive" value="${esc(c.link || '')}"></div>`;
-const refItem = c => `<div class="item ref" data-file='${esc(c.file ? JSON.stringify(c.file) : '')}'>
+const refItem = c => `<div class="item ref" data-rc="${hasDoc(c) ? RC.push(c) - 1 : ''}" data-file='${esc(c.file ? JSON.stringify(c.file) : '')}'>
   <input class="input" data-f="ten" placeholder="Tên chuyên đề" value="${esc(c.ten || '')}">
   ${pdfCell(c)}
   <input class="input" data-f="video" placeholder="Link video (nếu có)" value="${esc(c.video || '')}">
@@ -661,9 +662,9 @@ const onAdChange = async ev => {
   if (sl){ $(`#ad-ref .refg[data-lop="${sl.value}"] .items`).prepend(sl.closest('.item')); return; }
   const inp = ev.target.closest('[data-ad="pick"]'); if (!inp || !inp.files[0]) return;
   const f = inp.files[0], row = inp.closest('.item'), lab = row.querySelector('[data-k="fname"]');
-  if (f.type !== 'application/pdf' && !/\.pdf$/i.test(f.name)){ lab.textContent = 'Chỉ nhận file PDF.'; return; }
+  if (f.type !== 'application/pdf' && !/\.(pdf|html?)$/i.test(f.name)){ lab.textContent = 'Chỉ nhận file PDF hoặc .html.'; return; }
   if (f.size > 20 * 1048576){ lab.textContent = 'File quá 20 MB, thầy dán link Drive giúp.'; return; }
-  try { const meta = await uploadPdf(f, p => lab.textContent = 'Đang tải lên ' + Math.round(p * 100) + '%…'); row.dataset.file = JSON.stringify(meta); lab.textContent = meta.name + ' · ' + fmtMB(meta.size) + ' · đã tải lên, bấm Lưu'; if (!row.querySelector('[data-f="ten"]').value) row.querySelector('[data-f="ten"]').value = f.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' '); }
+  try { const meta = await uploadPdf(f, p => lab.textContent = 'Đang tải lên ' + Math.round(p * 100) + '%…'); row.dataset.file = JSON.stringify(meta); lab.textContent = meta.name + ' · ' + fmtMB(meta.size) + ' · đã tải lên, bấm Lưu'; if (!row.querySelector('[data-f="ten"]').value) row.querySelector('[data-f="ten"]').value = f.name.replace(/\.(pdf|html?)$/i, '').replace(/[_-]+/g, ' '); }
   catch(e){ lab.textContent = 'Chưa tải lên được, thử lại.'; }
 };
 const onAdClick = async ev => {
@@ -688,18 +689,30 @@ const onAdClick = async ev => {
   }
   else if (a === 'del') b.closest('.item').remove();
   else if (a === 'save'){
-    const msg = box.querySelector('[data-ad="msg"]');
-    const items = [...box.querySelectorAll('.item')].map(r => {
+    const g = b.closest('.refg'), msg = (g || box).querySelector('[data-ad="msg"]');
+    let rows = [...(g || box).querySelectorAll('.item')], keep = [];
+    if (g){   // lưu riêng một lớp: lớp kia giữ đúng bản đã lưu, trừ những dòng vừa chuyển qua lại giữa hai lớp
+      const L = g.dataset.lop, src = x => RC[x.dataset.rc], inn = rows.map(src);
+      keep = refList().filter(c => lopOf(c) !== L && !inn.includes(c));
+      rows = rows.concat([...box.querySelectorAll('.item')].filter(x => !rows.includes(x) && src(x) && refList().includes(src(x)) && lopOf(src(x)) === L));
+    }
+    const read = r => {
       const o = {}; r.querySelectorAll('[data-f]').forEach(i => o[i.dataset.f] = i.value.trim());
       if (r.dataset.file) try { o.file = JSON.parse(r.dataset.file); } catch(e){}
       return o;
-    }).filter(hasDoc);
+    };
+    rows = rows.map(el => ({ el, o: read(el) })).filter(x => hasDoc(x.o));
+    const items = rows.map(x => x.o);
     if (items.find(o => (o.link && !parseLink(o.link)) || (o.video && !parseLink(o.video)))){ msg.textContent = 'Link chưa đúng, thầy dán lại link bắt đầu bằng https://'; return; }
     items.forEach(o => { if (!o.ten) o.ten = 'Chuyên đề'; if (!o.file) delete o.file; });
     msg.textContent = 'Đang lưu…';
-    const xl = box.querySelector('[data-exlop]'), d = xl ? { items, lop: xl.value } : { items };
-    try { await db.collection('hoc_cd').doc(box.dataset.ex).set({ ...d, updatedAt: Date.now() }); CD[box.dataset.ex] = d; msg.textContent = 'Đã lưu. Các em thấy ngay.'; if (SIM) render(); }
+    const xl = box.querySelector('[data-exlop]'), d = xl ? { items, lop: xl.value } : { items: items.concat(keep) }, btns = box.querySelectorAll('[data-ad="save"]');
+    btns.forEach(x => x.disabled = true);
+    try { await db.collection('hoc_cd').doc(box.dataset.ex).set({ ...d, updatedAt: Date.now() }); CD[box.dataset.ex] = d;
+      rows.forEach(({ el, o }) => { if (g) el.dataset.rc = RC.push(o) - 1; const k = el.querySelector('[data-k="fname"]'); if (o.file && el.dataset.file === JSON.stringify(o.file)) k.textContent = o.file.name + ' · ' + fmtMB(o.file.size || 0); });
+      msg.textContent = g ? `Đã lưu lớp ${g.dataset.lop}. Các em lớp ${g.dataset.lop} thấy ngay.` : 'Đã lưu. Các em thấy ngay.'; if (SIM) render(); }
     catch(e){ msg.textContent = 'Chưa lưu được, thử lại.'; }
+    btns.forEach(x => x.disabled = false);
   }
 };
 
@@ -916,9 +929,31 @@ async function loadPdfData(fid){
   })().catch(e => { delete pdfCache[fid]; throw e; });
   return pdfCache[fid];
 }
+/* chuyên đề dạng web (.html): chạy trong khung cách ly, bài làm của em nhớ trên máy của em */
+async function openWeb(title, fid){
+  openShow(title, 0, false); SL = []; PDF = null;
+  $('#stage').innerHTML = '<div class="slide"><div class="cap">Đang mở chuyên đề…</div></div>';
+  const wait = $('#stage').firstElementChild;
+  try {
+    const t = new TextDecoder().decode(await loadPdfData(fid));
+    if ($('#show').hidden || $('#stage').firstElementChild !== wait) return;
+    const w = document.createElement('iframe'); w.id = 'webcd'; w.title = title; w.allow = 'fullscreen; camera';
+    w.setAttribute('sandbox', 'allow-scripts allow-modals'); w.srcdoc = t; w.onload = () => w.focus();
+    $('#stage').replaceChildren(w);
+  } catch(e){ if (!$('#show').hidden && $('#stage').firstElementChild === wait) wait.innerHTML = '<div class="cap">Chưa mở được chuyên đề. Kiểm tra mạng rồi thử lại.</div>'; }
+}
+window.addEventListener('message', ev => {
+  const w = $('#webcd'), d = ev.data; if (!w || ev.source !== w.contentWindow || !d || !d.hocCD) return;
+  if (d.hocCD === 'dong') return closeShow();
+  if (!/^hocCD_\w{1,20}$/.test(d.khoa || '')) return;
+  const k = (SIM ? 'thu_' : '') + d.khoa + '_' + (viewKey || '');
+  if (d.hocCD === 'xin') w.contentWindow.postMessage({ hocCD: 'nap', v: ls.get(k) || '' }, '*');
+  else if (d.hocCD === 'luu') try { ls.set(k, String(d.v).slice(0, 1500000)); } catch(e){}
+});
 async function openCd(c, which){
   const title = (c.ten || 'Chuyên đề') + (which === 'video' ? ' · video' : '');
   if (which !== 'video' && c.file){
+    if (/\.html?$/i.test(c.file.name || '')) return openWeb(title, c.file.id);
     openShow(title, 0, true); SL = []; $('#stage').innerHTML = '<div class="slide"><div class="cap">Đang mở chuyên đề…</div></div>'; $('#show-n').textContent = '';
     try {
       if (!window.pdfjsLib){ await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'); pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; }
