@@ -196,6 +196,12 @@ tr:last-child td{border-bottom:0}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px 18px;margin:0 0 14px}
 .facts dt{font-size:13px;color:var(--muted)}
 .facts dd{margin:0;font-weight:600}
+.mem{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:18px}
+.mem h3{margin:0}
+.mem-bar{height:12px;border-radius:6px;background:var(--grid);border:1px solid var(--line);overflow:hidden;margin:10px 0}
+.mem-bar i{display:block;height:100%;min-width:3px;background:var(--green)}
+.mem-bar i.mid{background:#d99a1c}.mem-bar i.high{background:var(--red)}
+.mem p{margin:0 0 6px}.mem p:last-child{margin:0}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:22px}
 
 /* exam */
@@ -538,6 +544,7 @@ async function makeFirebaseBackend(cfg){
   await loadScript(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore-compat.js`);
   firebase.initializeApp(cfg);
   const fs = firebase.firestore();
+  const REST = `https://firestore.googleapis.com/v1/projects/${cfg.projectId}/databases/(default)/documents`;
   const q = (col, field, value) => { let r = fs.collection(col); if (field !== undefined) r = r.where(field, '==', value); return r; };
   return {
     kind: 'firebase', canUpload: true, imgLimit: 700000,
@@ -549,6 +556,22 @@ async function makeFirebaseBackend(cfg){
     async putImage(blob){ const data = await blobToDataURL(blob); const id = rid(16); await fs.collection('images').doc(id).set({ data }); return id; },
     async imageUrl(ref){ const s = await fs.collection('images').doc(ref).get(); return s.exists ? s.data().data : ''; },
     async delImage(ref){ try { await fs.collection('images').doc(ref).delete(); } catch(e){} },
+    async imageSize(ref){   // số byte một ảnh chiếm; 0 nếu ảnh không còn
+      const res = await fetch(`${REST}/images/${encodeURIComponent(ref)}?key=${cfg.apiKey}`);
+      if (res.status === 404) return 0;
+      if (!res.ok) throw new Error('Firebase báo lỗi ' + res.status);
+      const f = (await res.json()).fields;
+      return (f && f.data && f.data.stringValue ? f.data.stringValue.length : 0) + 3500;   // cộng phần chỉ mục
+    },
+    async imageIds(){   // chỉ lấy tên ảnh, không tải nội dung
+      const ids = []; let tok = '';
+      do {
+        const res = await fetch(`${REST}/images?pageSize=300&mask.fieldPaths=__name__&key=${cfg.apiKey}${tok ? '&pageToken=' + encodeURIComponent(tok) : ''}`);
+        if (!res.ok) throw new Error('Firebase báo lỗi ' + res.status);
+        const j = await res.json(); (j.documents || []).forEach(d => ids.push(d.name.split('/').pop())); tok = j.nextPageToken || '';
+      } while (tok);
+      return ids;
+    },
     save: saveViaAnchor
   };
 }
@@ -816,14 +839,109 @@ function teacherView(){
   return `<div class="wrap">${modeNotice()}<nav class="subtabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" class="subtab" aria-selected="${S.ttab === k}" data-act="ttab" data-k="${k}">${l}</button>`).join('')}</nav><div id="tpanel">${tpanelHTML()}</div></div>`;
 }
 const tpanelHTML = () => S.ttab === 'create' ? createTab() : S.ttab === 'live' ? liveTab() : S.ttab === 'preview' ? previewTab() : S.ttab === 'manage' ? manageTab() : S.ttab === 'psets' ? psetTab() : S.ttab === 'bank' ? bankTab() : S.ttab === 'roster' ? rosterTab() : resultsTab();
+/* bộ nhớ Firebase: cỡ từng ảnh chỉ đo một lần rồi ghi ở config/storage, lần sau chỉ đo ảnh mới */
+const QUOTA = 1024 * 1048576;            // Firestore miễn phí 1 GB
+const MEM = { busy: false, again: false, step: '', err: '', data: null, cache: null };
+const fmtMB = b => { const m = b / 1048576; return (m >= 100 ? Math.round(m) : m >= 10 ? Math.round(m * 10) / 10 : Math.round(m * 100) / 100).toLocaleString('vi-VN') + ' MB'; };
+function docBytes(d){   // nội dung + chỉ mục tự động của Firestore (ước lượng)
+  let n = 0; const walk = v => { if (v && typeof v === 'object') Object.values(v).forEach(walk); else n++; }; walk(d);
+  return new Blob([JSON.stringify(d)]).size + n * 300;
+}
+function memCard(){
+  if (!S.be || S.be.kind !== 'firebase') return '';
+  return `<div class="mem" id="mem">${memHTML()}</div>`;
+}
+function memHTML(){
+  const d = MEM.data, head = `<div class="row between"><h3>Bộ nhớ Firebase trang này</h3><button class="btn small" data-act="mem-scan" ${MEM.busy ? 'disabled' : ''}>Đo lại</button></div>`;
+  const note = MEM.busy ? `<p class="hint" role="status">${esc(MEM.step || 'Đang đo…')}</p>` : MEM.err ? `<p class="error" role="status">${esc(MEM.err)}</p>` : '';
+  if (!d) return head + (note || '<p class="hint">Đang chờ đo…</p>');
+  const pct = d.used / QUOTA * 100, lvl = pct >= 80 ? 'high' : pct >= 60 ? 'mid' : '';
+  const left = d.avg ? Math.max(0, Math.floor((QUOTA * 0.95 - d.used) / d.avg)) : 0;
+  return `${head}<div class="mem-bar" role="img" aria-label="Đã dùng ${Math.round(pct)}%"><i class="${lvl}" style="width:${Math.min(100, pct).toFixed(1)}%"></i></div>
+    <p>Đã dùng khoảng <strong>${fmtMB(d.used)} / 1024 MB</strong> (${pct.toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%), gồm ${d.exams} đề và ${d.images} ảnh.${d.avg ? ` Mỗi đề trung bình ${fmtMB(d.avg)}, còn chỗ cho khoảng <strong>${left} đề</strong> nữa.` : ''}</p>
+    ${pct >= 80 ? memAdvice(d) : '<p class="hint">Chưa cần xoá đề nào. Khi dùng quá 80%, chỗ này sẽ ghi rõ nên xoá những đề nào.</p>'}
+    ${d.orph > 1048576 ? `<p class="hint">Trong đó có ${fmtMB(d.orph)} là ${d.orphN} ảnh không còn thuộc đề nào.</p>` : ''}${note}`;
+}
+function memAdvice(d){   // xoá từ đề cũ nhất cho tới khi còn 70%
+  const pick = []; let need = d.used - QUOTA * 0.7;
+  for (const E of [...S.exams].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))){
+    if (need <= 0) break;
+    const own = d.own[E.code] || 0; if (own < 102400) continue;
+    pick.push(E); need -= own;
+  }
+  if (!pick.length) return '<p class="error">Bộ nhớ sắp đầy.</p>';
+  return `<p class="error"><strong>Sắp đầy. Nên xoá ${pick.length} đề cũ nhất</strong> (STT ${pick.map(E => examNo(E.code)).join(', ')}) để ${need <= 0 ? 'về còn khoảng 70%' : 'lấy lại chỗ'}. Bấm “Sao lưu tất cả kết quả” ở mục Kết quả trước khi xoá.</p>`;
+}
+function memCell(code){
+  const d = MEM.data; if (!d || d.own[code] === undefined) return '…';
+  return `<strong>${fmtMB(d.own[code])}</strong>${d.shared[code] > 102400 ? `<span class="hint">+ ${fmtMB(d.shared[code])} dùng chung</span>` : ''}`;
+}
+function paintMem(){
+  const el = $('#mem'); if (!el) return;
+  el.innerHTML = memHTML();
+  $$('[data-mem]').forEach(c => { c.innerHTML = memCell(c.dataset.mem); });
+}
+async function memScan(full){
+  const be = S.be; if (!be || be.kind !== 'firebase') return;
+  if (MEM.busy){ MEM.again = true; return; }
+  MEM.busy = true; MEM.err = ''; MEM.step = 'Đang đo bộ nhớ…'; paintMem();
+  try {
+    if (!MEM.cache){
+      const c = await be.get('config', 'storage'); let sizes = {};
+      try { sizes = JSON.parse((c && c.sizes) || '{}'); } catch(e){}
+      MEM.cache = { sizes, listedAt: (c && c.listedAt) || 0, orph: (c && c.orph) || 0, orphN: (c && c.orphN) || 0 };
+    }
+    const C = MEM.cache;
+    const save = () => be.set('config', 'storage', { sizes: JSON.stringify(C.sizes), listedAt: C.listedAt, orph: C.orph, orphN: C.orphN });
+    const [exams, keys, subs] = await Promise.all([be.list('exams'), be.list('keys'), be.list('subs')]);
+    // ảnh nào thuộc đề nào
+    const byExam = {}, owners = new Map(), docs = {};
+    const add = (code, r) => { if (!byExam[code] || typeof r !== 'string') return; byExam[code].add(r); if (!owners.has(r)) owners.set(r, new Set()); owners.get(r).add(code); };
+    exams.forEach(E => { byExam[E.code] = new Set(); docs[E.code] = docBytes(E); });
+    exams.forEach(E => (E.questions || []).forEach(q => (q.q || []).forEach(r => add(E.code, r))));
+    keys.forEach(K => { const c = K.code || K.id; if (docs[c]) docs[c] += docBytes(K); Object.values(K.sol || {}).forEach(l => (l || []).forEach(r => add(c, r))); });
+    const essay = {}; exams.forEach(E => { essay[E.code] = (E.questions || []).filter(q => q.type === 'es').map(q => q.n); });
+    subs.forEach(x => { if (docs[x.code]) docs[x.code] += docBytes(x); (essay[x.code] || []).forEach(n => { const a = x.answers && x.answers[n]; if (Array.isArray(a)) a.forEach(r => add(x.code, r)); }); });
+    // mỗi ngày soát lại danh sách ảnh một lần, hoặc khi bấm Đo lại
+    let ids = null;
+    if (full || Date.now() - C.listedAt > 86400000) ids = await be.imageIds();
+    const todo = [...new Set([...owners.keys(), ...(ids || [])])].filter(r => C.sizes[r] === undefined);
+    let i = 0, done = 0, bad = 0, lastSave = Date.now();
+    const work = async () => {
+      while (i < todo.length && bad < 8){
+        const r = todo[i++];
+        try { C.sizes[r] = await be.imageSize(r); } catch(e){ bad++; }
+        done++;
+        if (done % 10 === 0){ MEM.step = `Đang đo ảnh ${done}/${todo.length}. Chỉ lần đầu mới lâu, lần sau chỉ đo ảnh mới.`; paintMem(); }
+        if (Date.now() - lastSave > 20000){ lastSave = Date.now(); save().catch(() => {}); }
+      }
+    };
+    await Promise.all(Array.from({ length: 8 }, work));
+    if (ids){
+      const have = new Set(ids);
+      Object.keys(C.sizes).forEach(r => { if (!have.has(r) && !owners.has(r)) delete C.sizes[r]; });
+      const lost = ids.filter(r => !owners.has(r));
+      C.orphN = lost.length; C.orph = lost.reduce((a, r) => a + (C.sizes[r] || 0), 0);
+      if (!bad) C.listedAt = Date.now();
+    }
+    if (todo.length || ids) await save().catch(() => {});
+    const own = {}, shared = {}; let used = C.orph, images = C.orphN;
+    exams.forEach(E => { own[E.code] = docs[E.code]; shared[E.code] = 0; used += docs[E.code]; });
+    owners.forEach((set, r) => { const b = C.sizes[r] || 0; if (!b) return; used += b; images++; if (set.size === 1) own[[...set][0]] += b; else set.forEach(c => { shared[c] += b; }); });
+    if (bad) MEM.err = `Còn ${todo.filter(r => C.sizes[r] === undefined).length} ảnh chưa đo được nên số trên thấp hơn thực tế. Bấm “Đo lại” để đo tiếp.`;
+    MEM.data = { used, images, exams: exams.length, own, shared, orph: C.orph, orphN: C.orphN, avg: exams.length ? (used - C.orph) / exams.length : 0 };
+  } catch(e){ MEM.err = 'Chưa đo được bộ nhớ: ' + (e.message || e) + '. Bấm “Đo lại”.'; }
+  MEM.busy = false; paintMem();
+  if (MEM.again){ MEM.again = false; memScan(false); }
+}
 function manageTab(){
   if (!S.exams.length) return `<section class="block"><h2>Quản lý đề</h2><div class="empty">Chưa có đề nào. Tạo đề ở mục “Tạo đề”.</div></section>`;
   const now = Date.now();
   const st = E => E.openAt && now < E.openAt ? '<span class="status-wait">Chưa mở</span>' : E.closeAt && now > E.closeAt ? '<span class="status-closed">Đã đóng</span>' : '<span class="status-open">Đang mở</span>';
-  return `<section class="block"><h2>Quản lý đề</h2>
+  return `<section class="block"><h2>Quản lý đề</h2>${memCard()}
     <p class="hint" style="margin-bottom:14px">Bấm Cài đặt để đổi tên đề, thời gian làm bài, số lượt vào thi, giờ mở/đóng đề hoặc cấp lại lượt cho tất cả. Muốn cộng giờ hay cấp lại lượt cho riêng một em, dùng mục Theo dõi trực tiếp. Bấm “Cập nhật từ file” để sửa đáp án hoặc ảnh của đề đã tạo bằng file Excel và ảnh mới, “Tải đáp án” để lấy file Excel đúng với đề đang chạy.</p>
-    <div class="table-wrap"><table><thead><tr><th class="num">STT</th><th>Tên đề</th><th></th><th>Mã</th><th>Trạng thái</th><th class="num">Số câu</th><th class="num">Thời gian</th><th class="num">Lượt mỗi thiết bị</th><th>Mở đề</th><th>Đóng đề</th><th>Tạo lúc</th></tr></thead><tbody>
-    ${[...S.exams].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).map(E => `<tr><td class="num"><strong>${examNo(E.code)}</strong></td><td><strong>${esc(E.title)}</strong></td><td><div class="row nowrap"><button class="btn small" data-act="exam-edit" data-code="${esc(E.code)}">Cài đặt</button><button class="btn small" data-act="exam-sync" data-code="${esc(E.code)}">Cập nhật từ file</button><button class="btn small" data-act="exam-key" data-code="${esc(E.code)}">Tải đáp án</button>${hasEs(E) ? `<button class="btn small" data-act="es-sheet" data-code="${esc(E.code)}">In giấy làm tự luận</button>` : ''}<button class="btn small danger" data-act="del-exam" data-code="${esc(E.code)}">Xoá đề</button></div></td><td class="code-inline">${esc(E.code)}</td><td>${st(E)}</td><td class="num">${E.questions.length}</td><td class="num">${E.duration} phút</td><td class="num">${E.maxLogins || 'Không giới hạn'}</td><td>${E.openAt ? fmtDate(E.openAt) : '–'}</td><td>${E.closeAt ? fmtDate(E.closeAt) : '–'}</td><td>${fmtDate(E.createdAt)}</td></tr>`).join('')}
+    <div class="table-wrap"><table><thead><tr><th class="num">STT</th><th>Tên đề</th>${S.be.kind === 'firebase' ? '<th class="num">Dung lượng</th>' : ''}<th></th><th>Mã</th><th>Trạng thái</th><th class="num">Số câu</th><th class="num">Thời gian</th><th class="num">Lượt mỗi thiết bị</th><th>Mở đề</th><th>Đóng đề</th><th>Tạo lúc</th></tr></thead><tbody>
+    ${[...S.exams].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).map(E => `<tr><td class="num"><strong>${examNo(E.code)}</strong></td><td><strong>${esc(E.title)}</strong></td>${S.be.kind === 'firebase' ? `<td class="num" data-mem="${esc(E.code)}" style="white-space:nowrap">${memCell(E.code)}</td>` : ''}<td><div class="row nowrap"><button class="btn small" data-act="exam-edit" data-code="${esc(E.code)}">Cài đặt</button><button class="btn small" data-act="exam-sync" data-code="${esc(E.code)}">Cập nhật từ file</button><button class="btn small" data-act="exam-key" data-code="${esc(E.code)}">Tải đáp án</button>${hasEs(E) ? `<button class="btn small" data-act="es-sheet" data-code="${esc(E.code)}">In giấy làm tự luận</button>` : ''}<button class="btn small danger" data-act="del-exam" data-code="${esc(E.code)}">Xoá đề</button></div></td><td class="code-inline">${esc(E.code)}</td><td>${st(E)}</td><td class="num">${E.questions.length}</td><td class="num">${E.duration} phút</td><td class="num">${E.maxLogins || 'Không giới hạn'}</td><td>${E.openAt ? fmtDate(E.openAt) : '–'}</td><td>${E.closeAt ? fmtDate(E.closeAt) : '–'}</td><td>${fmtDate(E.createdAt)}</td></tr>`).join('')}
     </tbody></table></div></section>`;
 }
 async function editExam(code){
@@ -1042,7 +1160,7 @@ async function rosterDel(key){
 async function loadExams(){
   try { S.exams = (await S.be.list('exams')).sort((a, b) => b.createdAt - a.createdAt); }
   catch(e){ S.exams = []; toast('Không tải được danh sách đề.', 'err'); }
-  if (S.view === 'teacher' && S.ttab !== 'create'){ $('#tpanel').innerHTML = tpanelHTML(); if (S.ttab === 'live' && S.live.watching) paintLive(); if (S.ttab === 'bank') hydrate($('#tpanel')); }
+  if (S.view === 'teacher' && S.ttab !== 'create'){ $('#tpanel').innerHTML = tpanelHTML(); if (S.ttab === 'live' && S.live.watching) paintLive(); if (S.ttab === 'bank') hydrate($('#tpanel')); if (S.ttab === 'manage') memScan(false); }
 }
 function examNo(code){ const asc = [...S.exams].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)); return asc.findIndex(e => e.code === code) + 1; }
 function examSelect(id, cur){
@@ -3149,6 +3267,7 @@ document.addEventListener('click', async e => {
     case 'zoom': { const z = +el.dataset.z; S.live.zoom = z === 0 ? 1 : Math.min(1.6, Math.max(0.6, Math.round((S.live.zoom + z * 0.1) * 10) / 10)); const zv = $('#zv'); if (zv) zv.textContent = Math.round(S.live.zoom * 100) + '%'; paintLive(); break; }
     case 'res-load': loadResults(el.dataset.code); break;
     case 'export': exportExcel(); break;
+    case 'mem-scan': memScan(true); break;
     case 'del-exam': deleteExam(el.dataset.code); break;
     case 'rate': { const i = +el.dataset.i; S.res.sel = S.res.sel === i ? null : i; $$('.qcol').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.i === S.res.sel))); $('#rate-detail').innerHTML = rateDetail(S.res.sel == null ? i : S.res.sel); break; }
     case 'check-code': checkCode(); break;
