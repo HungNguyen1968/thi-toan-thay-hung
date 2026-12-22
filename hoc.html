@@ -99,9 +99,32 @@ table.ad td,table.ad th{padding:6px;border-bottom:1px solid var(--line);vertical
 #show .nav.l{left:0} #show .nav.r{right:0}
 #show .foot{text-align:center;color:#9AA7BD;font-size:14px;padding:6px}
 #show.zoom .slide img{max-height:none;max-width:none;width:min(1800px,180vw)}
+/* giả lập học sinh (chỉ thầy thấy) */
+#sim{position:sticky;top:0;z-index:20;background:var(--gold-soft);border-bottom:2px solid var(--gold);padding:10px 16px;font-size:15px}
+#sim .in{max-width:1040px;margin:0 auto;display:grid;gap:8px}
+#sim .ttl{font-weight:800;color:var(--gold);flex:1}
+#sim select.input{width:auto;max-width:100%}
+#sim .lb{font-weight:700}
+#sim .opt{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 13px;font-weight:600;cursor:pointer}
+#sim .opt[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:var(--gold-soft)}
+#sim .qs{display:flex;gap:5px;flex-wrap:wrap}
+#sim .qs button{min-width:36px;min-height:34px;border:1.5px solid var(--line);border-radius:8px;background:var(--surface);font-weight:700;cursor:pointer}
+#sim .qs button[aria-pressed="true"]{background:var(--red-soft);border-color:var(--red);color:var(--red)}
+#sim-edit{max-height:50vh;overflow:auto}
+#sim-edit .card{margin:0}
+.simedit{border-style:dashed;border-color:var(--gold);color:var(--gold)}
+body.phone .wrap{max-width:390px;border-left:2px solid var(--line);border-right:2px solid var(--line);min-height:100vh}
+body.phone .head h1{font-size:24px}
+body.phone #show{left:50%;right:auto;width:390px;max-width:100%;transform:translateX(-50%)}
+body.phone #show .bar{flex-wrap:wrap}
+body.phone #show .bar .ttl{flex-basis:100%}
+body.phone #show .slide .cap{font-size:20px}
+body.phone #show .slide .big{font-size:26px}
+@media (max-width:760px){ #sim{position:static} }
 </style>
 </head>
 <body>
+<div id="sim" hidden></div>
 <div class="wrap">
   <div id="gate" hidden class="card" style="margin-top:30px">
     <h2 id="gate-h">Trang Học của thầy Hùng</h2>
@@ -113,6 +136,7 @@ table.ad td,table.ad th{padding:6px;border-bottom:1px solid var(--line);vertical
     <div class="head">
       <h1 id="hello">Học Toán</h1>
       <span id="pickwrap" hidden><select class="input" id="pick" aria-label="Xem bài của học sinh" style="width:auto"></select></span>
+      <button class="btn small" id="sim-on" hidden>Xem như học sinh</button>
       <button class="btn small" id="out">Đăng xuất Gmail</button>
     </div>
     <p class="lede" id="lede"></p>
@@ -231,8 +255,11 @@ function parseLink(u){
 let auth = null, db = null, USER = null;
 let ME = null, ROSTER = [], CFG = { start: DEFAULT_START }, EXAMS = [], CD = {}, FILES = [], viewKey = null;
 const isT = () => ME && ME.role === 'teacher';
+let SIM = null;                         // giả lập học sinh: chỉ nằm trên màn hình thầy, không ghi gì vào bài làm
+const asT = () => isT() && !SIM;        // đang nhìn bằng mắt thầy
 const GICON = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
 
+const waitMsg = email => ['Em đã xin vào trang Học', `Tài khoản ${email}. Thầy duyệt xong, trang tự mở cho em.`];
 function gate(h, msg, act){
   $('#app').hidden = true; $('#gate').hidden = false;
   $('#gate-h').textContent = h; $('#gate-msg').textContent = msg; $('#gate-act').innerHTML = act || '';
@@ -260,11 +287,11 @@ function signIn(){
   });
 }
 document.addEventListener('click', e => { if (e.target.closest('#gsign')) signIn(); });
-$('#out').onclick = () => auth.signOut();
+$('#out').onclick = () => { if (SIM) return alert('Đang giả lập nên nút này không đăng xuất. Bấm "Thoát giả lập" ở thanh vàng để trở về.'); auth.signOut(); };
 let unwatch = null;
 async function whoAmI(){
   if (unwatch){ unwatch(); unwatch = null; }
-  ME = null;
+  ME = null; simClose();
   if (!USER) return gate('Trang Học của thầy Hùng', 'Em đăng nhập bằng Gmail. Thầy duyệt xong là em vào được.', `<button class="gbtn" id="gsign">${GICON}Đăng nhập bằng Google</button>`);
   const email = (USER.email || '').toLowerCase();
   gate('Đang kiểm tra…', email, '');
@@ -277,7 +304,7 @@ async function whoAmI(){
   }
   if (ME) return enter();
   try { await db.collection('requests').doc(email).set({ email, name: USER.displayName || '', at: Date.now() }); } catch(e){}
-  gate('Em đã xin vào trang Học', `Tài khoản ${email}. Thầy duyệt xong, trang tự mở cho em.`, '<button class="btn" id="out2">Đổi tài khoản Gmail</button>');
+  gate(...waitMsg(email), '<button class="btn" id="out2">Đổi tài khoản Gmail</button>');
   $('#out2').onclick = () => auth.signOut();
   unwatch = db.collection('members').doc(email).onSnapshot(d => { if (d.exists) whoAmI(); }, () => {});
 }
@@ -295,7 +322,7 @@ async function enter(){
   } catch(e){ $('#v-review').innerHTML = `<div class="card err">Không tải được dữ liệu. Tải lại trang thử nhé.</div>`; return; }
   if (isT()){
     $('#hello').textContent = 'Trang Học · Thầy Hùng';
-    $('#tab-admin').hidden = false; $('#pickwrap').hidden = false;
+    $('#tab-admin').hidden = false; $('#pickwrap').hidden = false; $('#sim-on').hidden = false;
     $('#pick').innerHTML = ROSTER.map(s => `<option value="${esc(s.key)}">${esc(s.name)}${s.cls ? ' (' + esc(s.cls) + ')' : ''}</option>`).join('');
     $('#pick').onchange = () => { viewKey = $('#pick').value; render(); };
     viewKey = viewKey || (ROSTER[0] && ROSTER[0].key);
@@ -315,7 +342,7 @@ const subsOf = key => subsCache[key] || (subsCache[key] = Promise.all(['toan', '
 const keysCache = {};
 const keysOf = e => keysCache[e.p + e._id] || (keysCache[e.p + e._id] = fget(e.p, 'keys', e._id).catch(() => null));
 const hasDoc = x => x && (x.file || x.link || x.video);
-const cdOf = (e, done = true) => ((CD[e.p + '_' + e._id] || {}).items || []).filter(x => hasDoc(x) && (done || isT() || x.khi === 'truoc'));
+const cdOf = (e, done = true) => ((CD[e.p + '_' + e._id] || {}).items || []).filter(x => hasDoc(x) && (done || asT() || x.khi === 'truoc'));
 const cdFor = (e, n) => cdOf(e).filter(x => !String(x.cau || '').trim() || String(x.cau).split(/[^0-9]+/).includes(String(n)));
 function fmtAns(a, type){
   if (a === undefined || a === null || a === '') return '(bỏ trống)';
@@ -325,10 +352,13 @@ function fmtAns(a, type){
 }
 function tfWrong(me, ok){ const a = Array.isArray(me) ? me : [...String(me || '')]; return [...String(ok || '')].map((x, i) => a[i] !== x ? 'abcd'[i] : '').filter(Boolean); }
 const seenKey = (e, n) => `hoc_seen_${viewKey}_${e.p}_${e._id}_${n}`;
+const seenGet = k => SIM ? !!SIM.seen[k] : ls.get(k) === '1';
+const seenSet = (k, on) => { if (SIM) SIM.seen[k] = on; else ls.set(k, on ? '1' : '0'); };
 const isDoneSub = s => s.status === 'done' || s.submittedAt;
 async function wrongList(){
-  const subs = await subsOf(viewKey), out = [];
-  for (const e of recentExams()){
+  const subs = await curSubs(), out = [], ex = recentExams(), se = SIM && SIM.mode === 'after' ? simExam() : null;
+  if (se && !ex.includes(se)) ex.unshift(se);
+  for (const e of ex){
     const s = subs.filter(x => x.p === e.p && x.code === e._id && isDoneSub(x)).sort((a, b) => (b.submittedAt || 0) - (a.submittedAt || 0))[0];
     if (!s) continue;
     const k = await keysOf(e); const qs = e.questions || [], per = s.perQ || [], items = [];
@@ -343,37 +373,38 @@ async function wrongList(){
 }
 
 /* ====== vẽ ====== */
-let TAB = 'review';
+let TAB = 'review', RT = 0;
 document.querySelector('.seg').addEventListener('click', ev => { const b = ev.target.closest('[data-tab]'); if (!b) return; TAB = b.dataset.tab; render(); });
 function render(){
+  if (SIM){ if (TAB === 'admin') TAB = 'review'; simApply(); }
   document.querySelectorAll('.seg [data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === TAB));
   ['review', 'cd', 'admin'].forEach(t => $('#v-' + t).hidden = t !== TAB);
-  const who = isT() ? (ROSTER.find(s => s.key === viewKey) || {}).name : null;
+  const who = asT() ? (ROSTER.find(s => s.key === viewKey) || {}).name : null;
   $('#lede').textContent = TAB === 'admin' ? 'Thầy duyệt học sinh và đưa chuyên đề lên ở đây. Câu sai và lời giải tự hiện.'
-    : isT() ? `Đang xem như học sinh: ${who || ''}.` : 'Câu nào em làm sai sẽ tự hiện ở đây sau khi em nộp bài, kèm lời giải và chuyên đề để học thêm.';
+    : asT() ? `Đang xem bài của: ${who || ''}.` : 'Câu nào em làm sai sẽ tự hiện ở đây sau khi em nộp bài, kèm lời giải và chuyên đề để học thêm.';
   if (TAB === 'review') renderReview(); else if (TAB === 'cd') renderCd(); else renderAdmin();
 }
 function cdRow(e, c, ci){
   const V = parseLink(c.video), L = c.file ? { kind: 'fb' } : parseLink(c.link);
   return `<div class="cd" data-cdp="${e.p}" data-cde="${esc(e._id)}" data-ci="${ci}">
-    <span class="t">${esc(c.ten || 'Chuyên đề')}<small>${c.cau ? 'Dùng cho câu ' + esc(c.cau) : 'Chuyên đề cho đề này'}${isT() ? (c.khi === 'truoc' ? ' · hiện trước khi thi' : ' · mở sau khi nộp bài') : ''}</small></span>
+    <span class="t">${esc(c.ten || 'Chuyên đề')}<small>${c.cau ? 'Dùng cho câu ' + esc(c.cau) : 'Chuyên đề cho đề này'}${asT() ? (c.khi === 'truoc' ? ' · hiện trước khi thi' : ' · mở sau khi nộp bài') : ''}</small></span>
     ${L ? `<button class="btn small primary" data-act="cdopen">Trình chiếu</button>` : ''}
     ${V ? `<button class="btn small" data-act="cdvideo">Xem video</button>` : ''}
   </div>`;
 }
 async function renderReview(){
   const v = $('#v-review'); v.innerHTML = '<div class="empty">Đang tải…</div>';
-  let list; try { list = await wrongList(); } catch(e){ v.innerHTML = '<div class="card err">Không tải được bài làm.</div>'; return; }
-  if (TAB !== 'review') return;
+  const my = ++RT; let list; try { list = await wrongList(); } catch(e){ v.innerHTML = '<div class="card err">Không tải được bài làm.</div>'; return; }
+  if (TAB !== 'review' || my !== RT) return;
   if (!list.length){ v.innerHTML = `<div class="card empty">Chưa có đề nào em đã làm từ ngày ${fmtDay(startMs())}. Làm xong đề, câu sai sẽ tự hiện ở đây.</div>`; return; }
   v.innerHTML = list.map((g, gi) => {
     const { e, s, items } = g, cds = cdOf(e);
     const head = `<div class="row"><h2 style="flex:1">${esc(e.title || 'Đề ' + e._id)}</h2>${e.p === 'dd' ? '<span class="chip dd">Đề 9-10 điểm</span>' : ''}
-      <span class="chip ${items.length ? 'wrong' : 'done'}">${items.length ? items.length + ' câu cần xem lại' : 'Đúng hết'}</span></div>
+      <span class="chip ${items.length ? 'wrong' : 'done'}">${items.length ? items.length + ' câu cần xem lại' : 'Đúng hết'}</span>${simBtn(e)}</div>
       <div class="meta">Nộp bài ${fmtTime(s.submittedAt)} · Điểm ${s.score ?? '?'}/${s.max ?? 10}</div>`;
     const cdHtml = cds.length ? `<div class="cds">${cds.map((c, ci) => cdRow(e, c, ci)).join('')}</div>` : '';
     const qs = items.map((it, ii) => {
-      const seen = ls.get(seenKey(e, it.n)) === '1', tf = it.q.type === 'tf' ? tfWrong(it.me, it.ok) : [], rel = cdFor(e, it.n);
+      const seen = seenGet(seenKey(e, it.n)), tf = it.q.type === 'tf' ? tfWrong(it.me, it.ok) : [], rel = cdFor(e, it.n);
       return `<div class="q ${seen ? 'seen' : ''}" data-g="${gi}" data-i="${ii}">
         <div class="top"><span class="num">Câu ${it.n}</span>${tf.length ? `<span class="chip wrong">Sai ý ${tf.join(', ')}</span>` : ''}
           <span style="flex:1"></span>
@@ -399,7 +430,7 @@ async function fillImgs(box){
 }
 $('#v-review').addEventListener('click', ev => {
   const b = ev.target.closest('[data-act]'), v = $('#v-review');
-  if (b && b.dataset.act === 'seen'){ const q = b.closest('.q'), g = v._list[q.dataset.g]; ls.set(seenKey(g.e, g.items[q.dataset.i].n), b.checked ? '1' : '0'); q.classList.toggle('seen', b.checked); return; }
+  if (b && b.dataset.act === 'seen'){ const q = b.closest('.q'), g = v._list[q.dataset.g]; seenSet(seenKey(g.e, g.items[q.dataset.i].n), b.checked); q.classList.toggle('seen', b.checked); return; }
   const img = ev.target.closest('.q img'); if (img && !b){ const q = img.closest('.q'); return showQuestion(v._list[q.dataset.g], +q.dataset.i); }
   if (!b) return;
   if (b.dataset.act === 'cdopen' || b.dataset.act === 'cdvideo') return openCdFromRow(b);
@@ -415,15 +446,15 @@ function openCdFromRow(b){
 }
 async function renderCd(){
   const v = $('#v-cd'); v.innerHTML = '<div class="empty">Đang tải…</div>';
-  const subs = await subsOf(viewKey).catch(() => []);
-  if (TAB !== 'cd') return;
+  const my = ++RT, subs = await curSubs().catch(() => []);
+  if (TAB !== 'cd' || my !== RT) return;
   const now = Date.now(), isDone = e => subs.some(s => s.p === e.p && s.code === e._id && isDoneSub(s));
   const ex = EXAMS.filter(e => cdOf(e, isDone(e)).length);
   if (!ex.length){ v.innerHTML = '<div class="card empty">Thầy chưa đưa chuyên đề nào lên.</div>'; return; }
   v.innerHTML = ex.map(e => {
-    const done = isDone(e), soon = !done && (!e.closeAt || e.closeAt > now);
+    const done = isDone(e), soon = !done && (!e.closeAt || e.closeAt > now || (SIM && SIM.mode === 'before' && simExam() === e));
     const chip = done ? '<span class="chip done">Đã thi · lời giải ở mục Bài cần xem lại</span>' : soon ? `<span class="chip soon">Sắp thi${e.openAt ? ' ' + fmtTime(e.openAt) : ''} · xem trước</span>` : '<span class="chip">Đã đóng</span>';
-    return `<div class="card"><div class="row"><h2 style="flex:1">${esc(e.title || 'Đề ' + e._id)}</h2>${e.p === 'dd' ? '<span class="chip dd">Đề 9-10 điểm</span>' : ''}${chip}</div>
+    return `<div class="card"><div class="row"><h2 style="flex:1">${esc(e.title || 'Đề ' + e._id)}</h2>${e.p === 'dd' ? '<span class="chip dd">Đề 9-10 điểm</span>' : ''}${chip}${simBtn(e)}</div>
       <div class="cds">${cdOf(e, done).map(c => cdRow(e, c, cdOf(e).indexOf(c))).join('')}</div></div>`;
   }).join('');
 }
@@ -482,15 +513,15 @@ async function uploadPdf(file, onp){
   FILES.push({ id: fid, ...meta });
   return { id: fid, name: file.name, size: file.size, parts: n };
 }
-$('#v-admin').addEventListener('change', async ev => {
+const onAdChange = async ev => {
   const inp = ev.target.closest('[data-ad="pick"]'); if (!inp || !inp.files[0]) return;
   const f = inp.files[0], row = inp.closest('.item'), lab = row.querySelector('[data-k="fname"]');
   if (f.type !== 'application/pdf' && !/\.pdf$/i.test(f.name)){ lab.textContent = 'Chỉ nhận file PDF.'; return; }
   if (f.size > 20 * 1048576){ lab.textContent = 'File quá 20 MB, thầy dán link Drive giúp.'; return; }
   try { const meta = await uploadPdf(f, p => lab.textContent = 'Đang tải lên ' + Math.round(p * 100) + '%…'); row.dataset.file = JSON.stringify(meta); lab.textContent = meta.name + ' · ' + fmtMB(meta.size) + ' · đã tải lên, bấm Lưu'; if (!row.querySelector('[data-f="ten"]').value) row.querySelector('[data-f="ten"]').value = f.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' '); }
   catch(e){ lab.textContent = 'Chưa tải lên được, thử lại.'; }
-});
-$('#v-admin').addEventListener('click', async ev => {
+};
+const onAdClick = async ev => {
   const b = ev.target.closest('[data-ad],#ad-start-save'); if (!b || b.dataset.ad === 'pick') return;
   if (b.id === 'ad-start-save'){
     const d = $('#ad-start').value; if (!d) return;
@@ -520,9 +551,106 @@ $('#v-admin').addEventListener('click', async ev => {
     if (items.find(o => (o.link && !parseLink(o.link)) || (o.video && !parseLink(o.video)))){ msg.textContent = 'Link chưa đúng, thầy dán lại link bắt đầu bằng https://'; return; }
     items.forEach(o => { if (!o.ten) o.ten = 'Chuyên đề'; if (!o.file) delete o.file; });
     msg.textContent = 'Đang lưu…';
-    try { await db.collection('hoc_cd').doc(box.dataset.ex).set({ items, updatedAt: Date.now() }); CD[box.dataset.ex] = { items }; msg.textContent = 'Đã lưu. Các em thấy ngay.'; }
+    try { await db.collection('hoc_cd').doc(box.dataset.ex).set({ items, updatedAt: Date.now() }); CD[box.dataset.ex] = { items }; msg.textContent = 'Đã lưu. Các em thấy ngay.'; if (SIM) render(); }
     catch(e){ msg.textContent = 'Chưa lưu được, thử lại.'; }
   }
+};
+
+['#v-admin', '#sim'].forEach(x => { $(x).addEventListener('change', onAdChange); $(x).addEventListener('click', onAdClick); });
+
+/* ====== giả lập học sinh (thầy xem đúng như em thấy) ====== */
+const TRY = '__thu__';
+const simExam = () => EXAMS.find(e => e.p + '_' + e._id === SIM.ex);
+const simQs = e => ((e && e.questions) || []).map((q, i) => ({ q, n: q.n || i + 1 })).filter(x => x.q.type !== 'es');
+const simBtn = e => SIM ? `<button class="btn small simedit" data-sim="edit" data-sx="${esc(e.p + '_' + e._id)}">Sửa chuyên đề (thầy)</button>` : '';
+function simWrongDefault(e){
+  const ns = simQs(e).map(x => String(x.n)), c = ((CD[e.p + '_' + e._id] || {}).items || []).flatMap(x => String(x.cau || '').split(/[^0-9]+/)).filter(n => ns.includes(n));
+  return new Set(c.length ? c : ns.slice(-3));
+}
+function simOpen(){
+  Object.keys(subsCache).forEach(k => delete subsCache[k]);   // lấy bài làm mới nhất
+  const e = EXAMS.find(x => ((CD[x.p + '_' + x._id] || {}).items || []).length) || EXAMS[0];
+  SIM = { mode: 'real', ex: e ? e.p + '_' + e._id : '', wrong: e ? simWrongDefault(e) : new Set(), seen: {}, phone: false, back: viewKey };
+  if (!viewKey) viewKey = TRY;
+  TAB = 'review'; simDraw(); render();
+}
+function simClose(){
+  if (!SIM) return;
+  if (viewKey === TRY) viewKey = SIM.back;
+  SIM = null; $('#sim').hidden = true; $('#sim').innerHTML = ''; document.body.classList.remove('phone');
+}
+function simExit(){
+  simClose(); $('#gate').hidden = true; $('#app').hidden = false; $('#hello').textContent = 'Trang Học · Thầy Hùng';
+  ['#tab-admin', '#pickwrap', '#sim-on'].forEach(x => $(x).hidden = false);
+  if (viewKey) $('#pick').value = viewKey;
+  render();
+}
+/* Bài làm dùng để hiện: bài thật, hoặc bài thật có thay đề đang thử */
+async function curSubs(){
+  const real = viewKey === TRY ? [] : await subsOf(viewKey);
+  if (!SIM || SIM.mode === 'real') return real;
+  const e = simExam(); if (!e) return real;
+  const rest = real.filter(s => !(s.p === e.p && s.code === e._id));
+  if (SIM.mode !== 'after') return rest;
+  const wrong = new Set(SIM.wrong), k = await keysOf(e), key = (k && k.answers) || {}, sc = e.scoring || {}, answers = {}, perQ = [];
+  let pts = 0, max = 0;
+  (e.questions || []).forEach((q, i) => {
+    const n = q.n || i + 1, bad = q.type !== 'es' && wrong.has(String(n)), ok = key[n];
+    const full = q.type === 'mc' ? sc.mc : q.type === 'tf' ? (sc.tf || [])[4] : q.type === 'es' ? (parseFloat(String(ok ?? '').replace(',', '.')) || sc.es || 1) : sc.sa;
+    max += +full || 0; pts += bad ? (q.type === 'tf' ? +(sc.tf || [])[3] || 0 : 0) : +full || 0; perQ.push(bad ? 0 : 1);
+    if (q.type === 'tf'){ const a = [...String(ok || '')]; if (bad) a[0] = a[0] === 'S' ? 'Đ' : 'S'; answers[n] = a; }
+    else if (q.type === 'mc') answers[n] = bad ? (ok === 'A' ? 'B' : 'A') : ok;
+    else if (q.type !== 'es') answers[n] = bad ? '' : ok;
+  });
+  const r2 = x => Math.round(x * 100) / 100;
+  return [...rest, { p: e.p, code: e._id, status: 'done', submittedAt: Date.now(), score: r2(pts), max: r2(max) || 10, perQ, answers }];
+}
+function simDraw(){
+  const e = simExam(), m = SIM.mode, opt = (k, v, t, on) => `<button class="opt" data-sim="${k}" data-v="${v}" aria-pressed="${on}">${t}</button>`;
+  const old = e && (e.openAt || e.createdAt || 0) < startMs();
+  $('#sim').hidden = false;
+  $('#sim').innerHTML = `<div class="in">
+    <div class="row"><span class="ttl">Đang giả lập học sinh</span>
+      <select class="input" data-sim="who" aria-label="Học sinh">${ROSTER.map(s => `<option value="${esc(s.key)}"${s.key === viewKey ? ' selected' : ''}>${esc(s.name)}${s.cls ? ' (' + esc(s.cls) + ')' : ''}</option>`).join('')}<option value="${TRY}"${viewKey === TRY ? ' selected' : ''}>Học sinh thử (chưa làm bài nào)</option></select>
+      ${opt('view', 'pc', 'Máy tính', !SIM.phone)}${opt('view', 'phone', 'Điện thoại', SIM.phone)}
+      <button class="btn small primary" data-sim="exit">Thoát giả lập</button></div>
+    <div class="row"><span class="lb">Tình huống:</span>${opt('mode', 'real', 'Bài làm thật', m === 'real')}${opt('mode', 'before', 'Chưa thi', m === 'before')}${opt('mode', 'after', 'Vừa nộp bài', m === 'after')}${opt('mode', 'wait', 'Chờ thầy duyệt', m === 'wait')}</div>
+    ${m === 'before' || m === 'after' ? (e ? `<div class="row"><span class="lb">Đề:</span><select class="input" data-sim="ex" aria-label="Đề để thử">${EXAMS.map(x => { const id = x.p + '_' + x._id; return `<option value="${esc(id)}"${id === SIM.ex ? ' selected' : ''}>${esc(x.title || 'Đề ' + x._id)}</option>`; }).join('')}</select>
+      <button class="btn small simedit" data-sim="edit" data-sx="${esc(SIM.ex)}">Sửa chuyên đề (thầy)</button></div>` : '<div>Chưa có đề nào để thử.</div>') : ''}
+    ${m === 'after' && e ? `<div class="row"><span class="lb">Bấm câu em làm sai:</span><button class="btn small" data-sim="all">Tất cả</button><button class="btn small" data-sim="none">Đúng hết</button></div>
+      <div class="qs">${simQs(e).map(x => `<button data-sim="q" data-v="${x.n}" aria-label="Câu ${x.n}" aria-pressed="${SIM.wrong.has(String(x.n))}">${x.n}</button>`).join('')}</div>
+      ${old ? `<div class="meta">Đề này mở trước ngày lấy câu sai (${fmtDay(startMs())}), nên ngoài giả lập các em không thấy ở mục Bài cần xem lại.</div>` : ''}` : ''}
+    <div id="sim-edit" hidden></div></div>`;
+}
+function simApply(){   // phần khung: lời chào, nút, màn chờ duyệt
+  document.body.classList.toggle('phone', SIM.phone);
+  ['#tab-admin', '#pickwrap', '#sim-on'].forEach(x => $(x).hidden = true);
+  $('#hello').textContent = 'Chào ' + niceName((ROSTER.find(s => s.key === viewKey) || {}).name || 'Em');
+  if (SIM.mode === 'wait') gate(...waitMsg('email-cua-em@gmail.com'), '<button class="btn" disabled style="cursor:default">Đổi tài khoản Gmail</button>');
+  else { $('#gate').hidden = true; $('#app').hidden = false; }
+}
+$('#sim-on').onclick = simOpen;
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('button[data-sim]'); if (!b || !SIM) return;
+  const a = b.dataset.sim, v = b.dataset.v;
+  if (a === 'exit') return simExit();
+  if (a === 'edit'){
+    const box = $('#sim-edit'), e = EXAMS.find(x => x.p + '_' + x._id === b.dataset.sx); if (!e) return;
+    if (!box.hidden && box.dataset.ex0 === b.dataset.sx){ box.hidden = true; box.innerHTML = ''; return; }
+    box.dataset.ex0 = b.dataset.sx; box.innerHTML = adminExam(e); box.hidden = false; $('#sim').scrollIntoView({ block: 'start' }); return;
+  }
+  if (a === 'q'){   // đổi câu sai, giữ nguyên ô đang sửa
+    SIM.wrong.has(v) ? SIM.wrong.delete(v) : SIM.wrong.add(v); b.setAttribute('aria-pressed', SIM.wrong.has(v)); return render();
+  }
+  if (a === 'view'){ SIM.phone = v === 'phone'; document.querySelectorAll('#sim [data-sim="view"]').forEach(x => x.setAttribute('aria-pressed', x === b)); return simApply(); }
+  if (a === 'all' || a === 'none'){ SIM.wrong = new Set(a === 'all' ? simQs(simExam()).map(x => String(x.n)) : []); document.querySelectorAll('#sim [data-sim="q"]').forEach(x => x.setAttribute('aria-pressed', a === 'all')); return render(); }
+  if (a === 'mode'){ SIM.mode = v; if (v === 'before') TAB = 'cd'; else if (v !== 'wait') TAB = 'review'; }
+  simDraw(); render();
+});
+document.addEventListener('change', ev => {
+  const x = ev.target.closest('select[data-sim]'); if (!x || !SIM) return;
+  if (x.dataset.sim === 'who'){ viewKey = x.value; SIM.seen = {}; return render(); }
+  SIM.ex = x.value; SIM.wrong = simWrongDefault(simExam()); simDraw(); render();
 });
 
 /* ====== trình chiếu ====== */
