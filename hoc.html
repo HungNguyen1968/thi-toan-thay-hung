@@ -404,7 +404,7 @@ async function whoAmI(){
   unwatch = db.collection('members').doc(email).onSnapshot(d => { if (d.exists) whoAmI(); }, () => {});
 }
 async function enter(){
-  $('#gate').hidden = true; $('#app').hidden = false; REFLOP = null;
+  $('#gate').hidden = true; $('#app').hidden = false; REFLOP = '12';
   try {
     const [c, ex1, ex2, cds, fs] = await Promise.all([
       db.collection('hoc_cfg').doc('main').get(), flist('toan', 'exams'), flist('dd', 'exams').catch(() => []),
@@ -478,7 +478,7 @@ function render(){
   ['review', 'cd', 'ref', 'admin'].forEach(t => $('#v-' + t).hidden = t !== TAB);
   const who = asT() ? (ROSTER.find(s => s.key === viewKey) || {}).name : null;
   $('#lede').textContent = TAB === 'admin' ? 'Thầy quản lý học sinh và đưa chuyên đề lên ở đây. Câu sai và lời giải tự hiện.'
-    : TAB === 'ref' ? 'Chuyên đề lấy từ các đề không thi trên trang, em xem lúc nào cũng được.'
+    : TAB === 'ref' ? `Chuyên đề ${asT() || !myLop() ? '' : 'lớp ' + myLop() + ' '}lấy từ các đề không thi trên trang, em xem lúc nào cũng được.`
     : asT() ? `Đang xem bài của: ${who || ''}.` : 'Câu nào em làm sai sẽ tự hiện ở đây sau khi em nộp bài, kèm lời giải và chuyên đề để học thêm.';
   if (TAB === 'review') renderReview(); else if (TAB === 'cd') renderCd(); else if (TAB === 'ref') renderRef(); else ADMIN = renderAdmin();
 }
@@ -547,7 +547,7 @@ async function renderCd(){
   const my = ++RT, subs = await curSubs().catch(() => []);
   if (TAB !== 'cd' || my !== RT) return;
   const now = Date.now(), isDone = e => subs.some(s => s.p === e.p && s.code === e._id && isDoneSub(s));
-  const ex = EXAMS.filter(e => cdOf(e, isDone(e)).length);
+  const ex = EXAMS.filter(e => cdOf(e, isDone(e)).length && (asT() || isDone(e) || exLop(e) === myLop()));   // đề khác lớp thì em không thấy
   if (!ex.length){ v.innerHTML = '<div class="card empty">Thầy chưa đưa chuyên đề nào lên.</div>'; return; }
   v.innerHTML = ex.map(e => {
     const done = isDone(e), soon = !done && (!e.closeAt || e.closeAt > now || (SIM && SIM.mode === 'before' && simExam() === e));
@@ -563,28 +563,34 @@ const REF = 'tham_khao';
 const refList = () => ((CD[REF] || {}).items || []).filter(hasDoc);
 const LOPS = ['12', '10'];
 const lopOf = c => c.lop === '10' ? '10' : '12';   // chuyên đề đưa lên trước khi chia lớp: tính là lớp 12
-let REFLOP = null;   // lớp đang chọn; chưa chọn thì theo lớp của em
-const refLop = () => REFLOP || (/^\D*10/.test((ROSTER.find(x => x.key === viewKey) || {}).cls || '') ? '10' : '12');
+let REFLOP = '12';   // lớp thầy đang chọn xem
+/* Lớp của em lấy theo danh sách ở trang Thi Toán (10C12 là lớp 10). Em chỉ thấy chuyên đề đúng lớp mình. */
+function myLop(){
+  if (viewKey === TRY) return '12';
+  const m = String((ROSTER.find(x => x.key === viewKey) || {}).cls || '').match(/\d{2}/); return m ? m[0] : '';
+}
+const exLop = e => lopOf(CD[e.p + '_' + e._id] || {});   // đề chưa chọn lớp: tính là lớp 12
+const refLop = () => asT() ? REFLOP : myLop();
 function renderRef(){
   RT++; const all = refList(), lop = refLop(), list = all.map((c, i) => ({ c, i })).filter(x => lopOf(x.c) === lop);
-  const pick = `<div class="lops">${LOPS.map(l => `<button data-act="reflop" data-lop="${l}" aria-pressed="${l === lop}">LỚP ${l}<small>${all.filter(c => lopOf(c) === l).length} chuyên đề</small></button>`).join('')}</div>`;
+  const pick = !asT() ? '' : `<div class="lops">${LOPS.map(l => `<button data-act="reflop" data-lop="${l}" aria-pressed="${l === lop}">LỚP ${l}<small>${all.filter(c => lopOf(c) === l).length} chuyên đề</small></button>`).join('')}</div>`;
   const add = asT() ? `<div class="row" style="margin-bottom:12px"><button class="btn small primary" data-act="refadd">${list.length ? 'Thêm hoặc sửa' : '+ Thêm chuyên đề'} lớp ${lop}</button></div>` : '';
   $('#v-ref').innerHTML = pick + add + (list.length ? `<div class="card"><div class="cds" style="margin-top:0">${list.map(({ c, i }) => `<div class="cd" data-ri="${i}">
     <span class="t">${esc(c.ten || 'Chuyên đề')}${c.de ? `<small>Lấy từ: ${esc(c.de)}</small>` : ''}</span>
     ${c.file || parseLink(c.link) ? '<button class="btn small primary" data-act="refopen">Trình chiếu</button>' : ''}
     ${parseLink(c.video) ? '<button class="btn small" data-act="refvideo">Xem video</button>' : ''}</div>`).join('')}</div></div>`
-    : `<div class="card empty">Thầy chưa đưa chuyên đề tham khảo lớp ${lop} nào lên.</div>`);
+    : `<div class="card empty">${lop ? `Thầy chưa đưa chuyên đề tham khảo lớp ${lop} nào lên.` : 'Trang chưa biết em học lớp nào. Em báo thầy ghi lớp giúp.'}</div>`);
 }
 $('#v-ref').addEventListener('click', async ev => {
   const b = ev.target.closest('[data-act]'); if (!b) return;
-  if (b.dataset.act === 'reflop'){ REFLOP = b.dataset.lop; renderRef(); $(`#v-ref [data-lop="${REFLOP}"]`).focus(); return; }
+  if (b.dataset.act === 'reflop' && asT()){ REFLOP = b.dataset.lop; renderRef(); $(`#v-ref [data-lop="${REFLOP}"]`).focus(); return; }
   if (b.dataset.act === 'refadd'){ const l = refLop(); TAB = 'admin'; render(); await ADMIN; const x = $(`#ad-ref .refg[data-lop="${l}"]`); if (x) x.scrollIntoView({ block: 'start' }); return; }
   const c = refList()[+b.closest('.cd').dataset.ri]; if (c) openCd(c, b.dataset.act === 'refvideo' ? 'video' : 'doc');
 });
 function adminRef(){
   const all = refList();
   return `<div class="card" id="ad-ref" data-ex="${REF}"><h2>Chuyên đề tham khảo (đề không thi)</h2>
-    <p class="meta">Dành cho chuyên đề lấy từ đề các em không thi trên trang. Lưu xong là em nào cũng xem được, không cần làm bài. Chuyên đề mới thêm nằm trên cùng.</p>
+    <p class="meta">Dành cho chuyên đề lấy từ đề các em không thi trên trang. Lưu xong là các em đúng lớp xem được, không cần làm bài; em lớp khác không thấy. Chuyên đề mới thêm nằm trên cùng.</p>
     ${LOPS.map(l => { const items = all.filter(c => lopOf(c) === l); return `<div class="refg" data-lop="${l}"><div class="row" style="margin-bottom:8px"><h3 style="flex:1;margin:0">Lớp ${l}</h3><button class="btn small" data-ad="add">+ Thêm chuyên đề lớp ${l}</button></div>
     <div class="items">${(items.length ? items : [{ lop: l }]).map(refItem).join('')}</div></div>`; }).join('')}
     <div class="row" style="margin-top:12px"><button class="btn small primary" data-ad="save">Lưu</button><span class="meta" data-ad="msg"></span></div></div>`;
@@ -612,14 +618,14 @@ async function renderAdmin(){
     <div class="row"><input class="input" type="date" id="ad-start" value="${esc(CFG.start)}" style="width:auto"><button class="btn primary small" id="ad-start-save">Lưu</button><span id="ad-start-msg" class="meta"></span></div></div>
   ${adminRef()}
   <div class="card"><h2>Chuyên đề cho từng đề</h2>
-    <p class="meta">Bấm "Chọn PDF" để tải chuyên đề lên (hoặc dán link Drive). Ô "Câu" để trống thì chuyên đề gắn với mọi câu của đề. Chuyên đề có câu gốc của đề thì để "Mở sau khi nộp bài".</p>
+    <p class="meta">Bấm "Chọn PDF" để tải chuyên đề lên (hoặc dán link Drive). Ô "Câu" để trống thì chuyên đề gắn với mọi câu của đề. Chuyên đề có câu gốc của đề thì để "Mở sau khi nộp bài". Đề của lớp 10 thì chọn "Đề lớp 10" rồi bấm Lưu.</p>
     ${EXAMS.slice(0, 30).map(adminExam).join('')}</div>`;
 }
 function adminExam(e){
   const id = e.p + '_' + e._id, items = ((CD[id] || {}).items || []).slice();
   if (!items.length) items.push({});
   return `<div class="card" style="background:var(--paper)" data-ex="${esc(id)}">
-    <div class="row"><h3 style="flex:1">${esc(e.title || 'Đề ' + e._id)} <span class="meta">· mã ${esc(e._id)} · ${fmtTime(e.openAt)}</span></h3>${e.p === 'dd' ? '<span class="chip dd">Đề 9-10 điểm</span>' : '<span class="chip">Thi Toán</span>'}</div>
+    <div class="row"><h3 style="flex:1">${esc(e.title || 'Đề ' + e._id)} <span class="meta">· mã ${esc(e._id)} · ${fmtTime(e.openAt)}</span></h3>${e.p === 'dd' ? '<span class="chip dd">Đề 9-10 điểm</span>' : '<span class="chip">Thi Toán</span>'}<select class="input" data-exlop aria-label="Đề cho lớp" style="width:auto">${LOPS.map(l => `<option value="${l}"${exLop(e) === l ? ' selected' : ''}>Đề lớp ${l}</option>`).join('')}</select></div>
     <div class="items">${items.map(adminItem).join('')}</div>
     <div class="row" style="margin-top:8px"><button class="btn small" data-ad="add">+ Thêm chuyên đề</button><button class="btn small primary" data-ad="save">Lưu</button><span class="meta" data-ad="msg"></span></div>${wsBar(e)}</div>`;
 }
@@ -691,7 +697,8 @@ const onAdClick = async ev => {
     if (items.find(o => (o.link && !parseLink(o.link)) || (o.video && !parseLink(o.video)))){ msg.textContent = 'Link chưa đúng, thầy dán lại link bắt đầu bằng https://'; return; }
     items.forEach(o => { if (!o.ten) o.ten = 'Chuyên đề'; if (!o.file) delete o.file; });
     msg.textContent = 'Đang lưu…';
-    try { await db.collection('hoc_cd').doc(box.dataset.ex).set({ items, updatedAt: Date.now() }); CD[box.dataset.ex] = { items }; msg.textContent = 'Đã lưu. Các em thấy ngay.'; if (SIM) render(); }
+    const xl = box.querySelector('[data-exlop]'), d = xl ? { items, lop: xl.value } : { items };
+    try { await db.collection('hoc_cd').doc(box.dataset.ex).set({ ...d, updatedAt: Date.now() }); CD[box.dataset.ex] = d; msg.textContent = 'Đã lưu. Các em thấy ngay.'; if (SIM) render(); }
     catch(e){ msg.textContent = 'Chưa lưu được, thử lại.'; }
   }
 };
