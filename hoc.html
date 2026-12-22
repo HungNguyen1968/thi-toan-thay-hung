@@ -8,8 +8,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-/* Trang Học: em đăng nhập bằng Gmail, thầy duyệt mới xem được.
-   Firebase riêng (HOC_CONFIG): danh sách duyệt, chuyên đề PDF (chia mảnh), link video. Quy tắc bảo mật nằm trong Firebase.
+/* Trang Học: em đăng nhập bằng tên + mã cá nhân của trang Thi Toán, thầy đăng nhập bằng Gmail.
+   Firebase riêng (HOC_CONFIG): danh sách được vào, chuyên đề PDF (chia mảnh), link video. Quy tắc bảo mật nằm trong Firebase.
    Đề, bài làm, lời giải: đọc từ 2 Firebase của trang thi. */
 :root{
   --paper:#F4F7FB; --grid:#E2E9F2; --surface:#FFFFFF; --ink:#15213B; --muted:#5A6781; --line:#CAD4E2;
@@ -55,6 +55,12 @@ a{color:var(--blue)}
 .err{color:var(--red)}
 .empty{color:var(--muted);text-align:center;padding:26px 10px}
 :focus-visible{outline:3px solid var(--pen);outline-offset:2px}
+/* đăng nhập */
+.login{display:grid;gap:14px;max-width:420px;margin-top:6px}
+.login label{display:grid;gap:5px;font-weight:700}
+.login .input{font-size:18px;min-height:48px}
+.login .btn{min-height:48px;font-size:17px}
+.tlink{background:none;border:0;padding:6px 0;color:var(--muted);text-decoration:underline;cursor:pointer;font-size:14px;justify-self:start}
 /* câu sai */
 .q{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;border-top:1px solid var(--line);padding:14px 0 4px}
 .q:first-of-type{border-top:0}
@@ -76,13 +82,14 @@ table.ad{width:100%;border-collapse:collapse;font-size:15px}
 table.ad td,table.ad th{padding:6px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}
 .items{display:grid;gap:6px}
 .item{display:grid;grid-template-columns:1.3fr 1.6fr 1.2fr .6fr 1fr auto;gap:6px;align-items:start}
+.item.ref{grid-template-columns:1.4fr 1.6fr 1.2fr 1.4fr auto}
 .item .pdfcell{display:grid;gap:4px}
 .bar2{height:10px;border-radius:99px;background:var(--grid);overflow:hidden}.bar2 i{display:block;height:100%;background:var(--pen)}
 #show canvas{background:#fff;border-radius:10px;box-shadow:0 10px 40px #0008;max-width:100%;max-height:calc(100vh - 120px)}
 #show.zoom canvas{max-width:none;max-height:none}
 .gbtn{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:17px;padding:10px 20px;border-radius:12px;border:1px solid var(--line);background:var(--surface);cursor:pointer}
 .gbtn svg{width:22px;height:22px}
-@media (max-width:760px){ .item{grid-template-columns:1fr} }
+@media (max-width:760px){ .item,.item.ref{grid-template-columns:1fr} }
 /* trình chiếu */
 #show{position:fixed;inset:0;z-index:50;background:#0B0F17;color:#E8EDF6;display:flex;flex-direction:column}
 #show .bar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#121826;border-bottom:1px solid #222C3D}
@@ -133,8 +140,8 @@ body.phone #show .slide .big{font-size:26px}
 <div class="wrap">
   <div id="gate" hidden class="card" style="margin-top:30px">
     <h2 id="gate-h">Trang Học của thầy Hùng</h2>
-    <p class="lede" id="gate-msg">Em đăng nhập bằng Gmail. Thầy duyệt xong là em vào được.</p>
-    <div class="row" id="gate-act"></div>
+    <p class="lede" id="gate-msg">Đang mở trang…</p>
+    <div id="gate-act"></div>
   </div>
 
   <div id="app" hidden>
@@ -142,16 +149,18 @@ body.phone #show .slide .big{font-size:26px}
       <h1 id="hello">Học Toán</h1>
       <span id="pickwrap" hidden><select class="input" id="pick" aria-label="Xem bài của học sinh" style="width:auto"></select></span>
       <button class="btn small" id="sim-on" hidden>Xem như học sinh</button>
-      <button class="btn small" id="out">Đăng xuất Gmail</button>
+      <button class="btn small" id="out">Đăng xuất</button>
     </div>
     <p class="lede" id="lede"></p>
     <div class="seg" role="tablist">
       <button role="tab" data-tab="review" aria-selected="true">Bài cần xem lại</button>
       <button role="tab" data-tab="cd" aria-selected="false">Chuyên đề</button>
+      <button role="tab" data-tab="ref" aria-selected="false">Chuyên đề tham khảo</button>
       <button role="tab" data-tab="admin" aria-selected="false" id="tab-admin" hidden>Quản lý (thầy)</button>
     </div>
     <section id="v-review"></section>
     <section id="v-cd" hidden></section>
+    <section id="v-ref" hidden></section>
     <section id="v-admin" hidden></section>
   </div>
 </div>
@@ -262,9 +271,73 @@ let ME = null, ROSTER = [], CFG = { start: DEFAULT_START }, EXAMS = [], CD = {},
 const isT = () => ME && ME.role === 'teacher';
 let SIM = null;                         // giả lập học sinh: chỉ nằm trên màn hình thầy, không ghi gì vào bài làm
 const asT = () => isT() && !SIM;        // đang nhìn bằng mắt thầy
-const GICON = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
 
-const waitMsg = email => ['Em đã xin vào trang Học', `Tài khoản ${email}. Thầy duyệt xong, trang tự mở cho em.`];
+const waitMsg = () => ['Em chờ thầy một chút', 'Tên và mã của em đúng rồi. Thầy mở trang Học một lần là trang tự vào cho em.'];
+/* Học sinh: tên + mã cá nhân 4 số (danh sách ở trang Thi Toán). Mỗi cặp tên + mã ứng với một tài khoản Firebase tự tạo,
+   nên đổi mã ở trang Thi Toán thì mã cũ hết dùng được. */
+const HS_DOMAIN = '@' + (HOC_CONFIG || {}).authDomain;
+const hsMail = st => `hs-${String(st.key).toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 50)}-${st.pin}${HS_DOMAIN}`;
+const hsPass = st => `Hoc#${st.key}#${st.pin}`;
+const isHs = email => /^hs-/.test(email) && email.endsWith(HS_DOMAIN);
+const hasPin = st => /^\d{4}$/.test(st.pin || '');
+function loginForm(err){
+  let last = ''; try { last = SIM ? '' : (JSON.parse(ls.get('tt_student') || '{}') || {}).name || ''; } catch(e){}
+  const cur = ROSTER.find(x => x.name === last);
+  gate('Trang Học của thầy Hùng', 'Em chọn tên và nhập mã cá nhân 4 số, giống như khi vào thi.', `<form class="login" id="hs-form" novalidate>
+    <label>Họ và tên<select class="input" id="hs-name"><option value="">Chọn tên em</option>${ROSTER.map(x => `<option value="${esc(x.key)}"${x === cur ? ' selected' : ''}>${esc(x.name)}${x.cls ? ' (' + esc(x.cls) + ')' : ''}</option>`).join('')}</select></label>
+    <label>Mã cá nhân<input class="input" id="hs-pin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="4 số" value="${esc(cur ? ls.get('tt_pin_' + cur.key) || '' : '')}"></label>
+    <div class="err" id="hs-err" role="alert">${esc(err || (ROSTER.length ? '' : 'Chưa tải được danh sách tên. Kiểm tra mạng rồi tải lại trang.'))}</div>
+    <button class="btn primary" id="hs-go">Vào học</button>
+    <button type="button" class="tlink" id="gsign">Thầy đăng nhập</button></form>`);
+}
+document.addEventListener('change', ev => { if (ev.target.id === 'hs-name' && !SIM) $('#hs-pin').value = ls.get('tt_pin_' + ev.target.value) || ''; });
+document.addEventListener('submit', async ev => {
+  if (ev.target.id !== 'hs-form') return;
+  ev.preventDefault();
+  const say = t => { const x = $('#hs-err'); if (x) x.textContent = t; };
+  if (SIM) return say('Đang giả lập nên không đăng nhập thật.');
+  const st = ROSTER.find(x => x.key === $('#hs-name').value), pin = $('#hs-pin').value.trim(), b = $('#hs-go');
+  if (!st) return say('Em chọn tên mình trong danh sách.');
+  if (!/^\d{4}$/.test(pin)) return say('Em nhập mã cá nhân 4 số thầy đã cấp.');
+  if (pin !== st.pin) return say('Mã cá nhân không đúng. Em quên mã thì hỏi lại thầy.');
+  b.disabled = true; say('');
+  const er = await hsSignIn(st);
+  if (er){ b.disabled = false; say(er); } else ls.set('tt_pin_' + st.key, pin);
+});
+async function hsSignIn(st){   // trả về câu báo lỗi, rỗng là vào được
+  try {
+    try { await auth.signInWithEmailAndPassword(hsMail(st), hsPass(st)); }
+    catch(e){
+      if (!/user-not-found|invalid-credential|invalid-login-credentials/.test(e.code || '')) throw e;
+      await auth.createUserWithEmailAndPassword(hsMail(st), hsPass(st));   // lần đầu em vào
+    }
+    return '';
+  } catch(e){
+    const c = (e && e.code) || '';
+    return (/operation-not-allowed/.test(c) ? 'Trang chưa bật đăng nhập bằng mã số. Em báo thầy.' : /too-many/.test(c) ? 'Em thử quá nhiều lần. Chờ vài phút rồi vào lại.' : /network/.test(c) ? 'Mạng đang lỗi. Em kiểm tra mạng rồi bấm lại.' : 'Chưa vào được, em bấm lại lần nữa.');
+  }
+}
+/* Em đã đăng nhập ở trang chung (thi-toan.html) thì vào thẳng, không nhập lại */
+const shellTeacher = () => { try { return !!sessionStorage.getItem('hoc_teacher_ok'); } catch(e){ return false; } };
+function shellStudent(){
+  if (shellTeacher()) return null;
+  try { const me = JSON.parse(ls.get('mt_me') || 'null'); return (me && ROSTER.find(x => x.key === me.key && hasPin(x) && ls.get('hoc_pin_' + x.key) === x.pin)) || null; } catch(e){ return null; }
+}
+let FIRST = true;
+/* Thầy mở trang là danh sách được vào tự khớp với danh sách ở trang Thi Toán */
+let LOCKED = [], MEMS = [];
+async function syncMembers(){
+  const [m, k] = await Promise.all([db.collection('members').get(), db.collection('hoc_cfg').doc('khoa').get()]);
+  LOCKED = (k.exists && k.data().keys) || []; MEMS = m.docs.map(d => ({ email: d.id, ...d.data() }));
+  if (!ROSTER.length) return;   // chưa đọc được danh sách thì không đổi gì
+  const want = new Map(ROSTER.filter(x => hasPin(x) && !LOCKED.includes(x.key)).map(x => [hsMail(x), x]));
+  for (const [email, x] of want){
+    const old = MEMS.find(y => y.email === email);
+    if (!old || old.key !== x.key || old.name !== x.name) await db.collection('members').doc(email).set({ key: x.key, name: x.name, at: Date.now() });
+  }
+  for (const y of MEMS) if (isHs(y.email) && !want.has(y.email)) await db.collection('members').doc(y.email).delete();
+  MEMS = [...MEMS.filter(y => !isHs(y.email)), ...[...want].map(([email, x]) => ({ email, key: x.key, name: x.name }))];
+}
 function gate(h, msg, act){
   $('#app').hidden = true; $('#gate').hidden = false;
   $('#gate-h').textContent = h; $('#gate-msg').textContent = msg; $('#gate-act').innerHTML = act || '';
@@ -280,24 +353,31 @@ async function boot(){
     auth = app.auth(); db = app.firestore();
   } catch(e){ return gate('Không kết nối được', 'Kiểm tra mạng rồi tải lại trang.'); }
   const rs = await fget('toan', 'roster', 'main').catch(() => null);
-  ROSTER = ((rs && rs.students) || []).map(s => ({ key: s.key, name: s.name, cls: s.cls || '' }));
+  ROSTER = ((rs && rs.students) || []).map(s => ({ key: s.key, name: s.name, cls: s.cls || '', pin: String(s.pin || '') }));
   auth.getRedirectResult().catch(() => {});
   auth.onAuthStateChanged(u => { USER = u; whoAmI(); });
 }
 function signIn(){
+  if (SIM) return;
   const pv = new firebase.auth.GoogleAuthProvider(); pv.setCustomParameters({ prompt: 'select_account' });
   auth.signInWithPopup(pv).catch(e => {
     if (e && /popup/.test(e.code || '')) auth.signInWithRedirect(pv);
-    else $('#gate-msg').textContent = 'Chưa đăng nhập được: ' + (e && e.message || '');
+    else $('#hs-err').textContent = 'Chưa đăng nhập được: ' + (e && e.message || '');
   });
 }
 document.addEventListener('click', e => { if (e.target.closest('#gsign')) signIn(); });
 $('#out').onclick = () => { if (SIM) return alert('Đang giả lập nên nút này không đăng xuất. Bấm "Thoát giả lập" ở thanh vàng để trở về.'); auth.signOut(); };
-let unwatch = null;
+let unwatch = null, OUTMSG = '';
 async function whoAmI(){
   if (unwatch){ unwatch(); unwatch = null; }
   ME = null; simClose();
-  if (!USER) return gate('Trang Học của thầy Hùng', 'Em đăng nhập bằng Gmail. Thầy duyệt xong là em vào được.', `<button class="gbtn" id="gsign">${GICON}Đăng nhập bằng Google</button>`);
+  if (FIRST){
+    const st = shellStudent(), hs = USER && isHs((USER.email || '').toLowerCase());
+    if (hs && (shellTeacher() || (st && hsMail(st) !== USER.email.toLowerCase()))) return auth.signOut();   // máy dùng chung: phiên của người khác
+    FIRST = false;
+    if (!USER && st){ gate('Đang vào trang Học…', st.name); const er = await hsSignIn(st); if (er) loginForm(er); return; }
+  }
+  if (!USER){ loginForm(OUTMSG); OUTMSG = ''; return; }
   const email = (USER.email || '').toLowerCase();
   gate('Đang kiểm tra…', email, '');
   try { await db.collection('members').limit(1).get(); ME = { role: 'teacher', email }; }
@@ -308,8 +388,12 @@ async function whoAmI(){
     } catch(e2){}
   }
   if (ME) return enter();
-  try { await db.collection('requests').doc(email).set({ email, name: USER.displayName || '', at: Date.now() }); } catch(e){}
-  gate(...waitMsg(email), '<button class="btn" id="out2">Đổi tài khoản Gmail</button>');
+  const st = isHs(email) ? ROSTER.find(x => hasPin(x) && hsMail(x) === email) : null;
+  if (!st && (ROSTER.length || !isHs(email))){   // mã đã đổi, hoặc Gmail không phải của thầy
+    OUTMSG = isHs(email) ? 'Mã của em đã đổi. Em nhập mã mới thầy cấp.' : 'Gmail này không phải của thầy. Học sinh vào bằng tên và mã số.';
+    return auth.signOut();
+  }
+  gate(...waitMsg(), '<button class="btn" id="out2">Đăng xuất</button>');
   $('#out2').onclick = () => auth.signOut();
   unwatch = db.collection('members').doc(email).onSnapshot(d => { if (d.exists) whoAmI(); }, () => {});
 }
@@ -326,12 +410,14 @@ async function enter(){
     FILES = fs ? fs.docs.map(d => ({ id: d.id, ...d.data() })) : [];
   } catch(e){ $('#v-review').innerHTML = `<div class="card err">Không tải được dữ liệu. Tải lại trang thử nhé.</div>`; return; }
   if (isT()){
+    await syncMembers().catch(() => {});
     $('#hello').textContent = 'Trang Học · Thầy Hùng';
     $('#tab-admin').hidden = false; $('#pickwrap').hidden = false; $('#sim-on').hidden = false;
     $('#pick').innerHTML = ROSTER.map(s => `<option value="${esc(s.key)}">${esc(s.name)}${s.cls ? ' (' + esc(s.cls) + ')' : ''}</option>`).join('');
     $('#pick').onchange = () => { viewKey = $('#pick').value; render(); };
     viewKey = viewKey || (ROSTER[0] && ROSTER[0].key);
   } else {
+    ['#tab-admin', '#pickwrap', '#sim-on'].forEach(x => $(x).hidden = true); if (TAB === 'admin') TAB = 'review';
     $('#hello').textContent = 'Chào ' + niceName(ME.name || (ROSTER.find(s => s.key === ME.key) || {}).name || '');
     viewKey = ME.key;
   }
@@ -378,16 +464,17 @@ async function wrongList(){
 }
 
 /* ====== vẽ ====== */
-let TAB = 'review', RT = 0;
+let TAB = 'review', RT = 0, ADMIN = null;
 document.querySelector('.seg').addEventListener('click', ev => { const b = ev.target.closest('[data-tab]'); if (!b) return; TAB = b.dataset.tab; render(); });
 function render(){
   if (SIM){ if (TAB === 'admin') TAB = 'review'; simApply(); }
   document.querySelectorAll('.seg [data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === TAB));
-  ['review', 'cd', 'admin'].forEach(t => $('#v-' + t).hidden = t !== TAB);
+  ['review', 'cd', 'ref', 'admin'].forEach(t => $('#v-' + t).hidden = t !== TAB);
   const who = asT() ? (ROSTER.find(s => s.key === viewKey) || {}).name : null;
-  $('#lede').textContent = TAB === 'admin' ? 'Thầy duyệt học sinh và đưa chuyên đề lên ở đây. Câu sai và lời giải tự hiện.'
+  $('#lede').textContent = TAB === 'admin' ? 'Thầy quản lý học sinh và đưa chuyên đề lên ở đây. Câu sai và lời giải tự hiện.'
+    : TAB === 'ref' ? 'Chuyên đề lấy từ các đề không thi trên trang, em xem lúc nào cũng được.'
     : asT() ? `Đang xem bài của: ${who || ''}.` : 'Câu nào em làm sai sẽ tự hiện ở đây sau khi em nộp bài, kèm lời giải và chuyên đề để học thêm.';
-  if (TAB === 'review') renderReview(); else if (TAB === 'cd') renderCd(); else renderAdmin();
+  if (TAB === 'review') renderReview(); else if (TAB === 'cd') renderCd(); else if (TAB === 'ref') renderRef(); else ADMIN = renderAdmin();
 }
 function cdRow(e, c, ci){
   const V = parseLink(c.video), L = c.file ? { kind: 'fb' } : parseLink(c.link);
@@ -465,28 +552,52 @@ async function renderCd(){
 }
 $('#v-cd').addEventListener('click', ev => { const b = ev.target.closest('[data-act]'); if (b) openCdFromRow(b); });
 
+/* ====== chuyên đề tham khảo: lấy từ đề không thi, không gắn với đề nào trên trang (lưu ở hoc_cd/tham_khao) ====== */
+const REF = 'tham_khao';
+const refList = () => ((CD[REF] || {}).items || []).filter(hasDoc);
+function renderRef(){
+  RT++; const list = refList();
+  const add = asT() ? `<div class="row" style="margin-bottom:12px"><button class="btn small primary" data-act="refadd">${list.length ? 'Thêm hoặc sửa' : '+ Thêm chuyên đề tham khảo'}</button></div>` : '';
+  $('#v-ref').innerHTML = add + (list.length ? `<div class="card"><div class="cds" style="margin-top:0">${list.map((c, i) => `<div class="cd" data-ri="${i}">
+    <span class="t">${esc(c.ten || 'Chuyên đề')}${c.de ? `<small>Lấy từ: ${esc(c.de)}</small>` : ''}</span>
+    ${c.file || parseLink(c.link) ? '<button class="btn small primary" data-act="refopen">Trình chiếu</button>' : ''}
+    ${parseLink(c.video) ? '<button class="btn small" data-act="refvideo">Xem video</button>' : ''}</div>`).join('')}</div></div>`
+    : '<div class="card empty">Thầy chưa đưa chuyên đề tham khảo nào lên.</div>');
+}
+$('#v-ref').addEventListener('click', async ev => {
+  const b = ev.target.closest('[data-act]'); if (!b) return;
+  if (b.dataset.act === 'refadd'){ TAB = 'admin'; render(); await ADMIN; const x = $('#ad-ref'); if (x) x.scrollIntoView({ block: 'start' }); return; }
+  const c = refList()[+b.closest('.cd').dataset.ri]; if (c) openCd(c, b.dataset.act === 'refvideo' ? 'video' : 'doc');
+});
+function adminRef(){
+  const items = refList();
+  return `<div class="card" id="ad-ref" data-ex="${REF}"><h2>Chuyên đề tham khảo (đề không thi)</h2>
+    <p class="meta">Dành cho chuyên đề lấy từ đề các em không thi trên trang. Lưu xong là em nào cũng xem được, không cần làm bài. Chuyên đề mới thêm nằm trên cùng.</p>
+    <div class="items">${(items.length ? items : [{}]).map(refItem).join('')}</div>
+    <div class="row" style="margin-top:8px"><button class="btn small" data-ad="add">+ Thêm chuyên đề tham khảo</button><button class="btn small primary" data-ad="save">Lưu</button><span class="meta" data-ad="msg"></span></div></div>`;
+}
+
 /* ====== quản lý (thầy) ====== */
 async function renderAdmin(){
   const v = $('#v-admin'); if (!isT()){ v.innerHTML = ''; return; }
   v.innerHTML = '<div class="empty">Đang tải…</div>';
-  let reqs = [], mems = [];
-  try { [reqs, mems] = await Promise.all([db.collection('requests').get(), db.collection('members').get()]); reqs = reqs.docs.map(d => d.data()); mems = mems.docs.map(d => ({ email: d.id, ...d.data() })); } catch(e){}
+  await syncMembers().catch(() => {});
   if (TAB !== 'admin') return;
   const used = FILES.reduce((a, f) => a + (f.size || 0), 0) * 1.37, pct = Math.min(100, used / (QUOTA_MB * 1048576) * 100);
-  const opts = sel => ROSTER.map(s => `<option value="${esc(s.key)}"${s.key === sel ? ' selected' : ''}>${esc(s.name)}${s.cls ? ' (' + esc(s.cls) + ')' : ''}</option>`).join('');
+  const gm = MEMS.filter(m => !isHs(m.email));
   v.innerHTML = `
-  <div class="card"><h2>Học sinh xin vào</h2>
-    ${reqs.length ? `<table class="ad">${reqs.map(r => `<tr data-req="${esc(r.email)}"><td><b>${esc(r.name || '')}</b><br><span class="meta">${esc(r.email)}</span></td>
-      <td>Là em: <select class="input" style="width:auto">${opts('')}</select></td>
-      <td><button class="btn small primary" data-ad="ok">Duyệt</button> <button class="btn small" data-ad="no">Bỏ</button></td></tr>`).join('')}</table>` : '<p class="meta">Chưa có em nào đang chờ.</p>'}
-    <h3 style="margin-top:14px">Đã duyệt</h3>
-    ${mems.length ? `<table class="ad">${mems.map(m => `<tr data-mem="${esc(m.email)}"><td><b>${esc(m.name || '')}</b><br><span class="meta">${esc(m.email)}</span></td><td><button class="btn small" data-ad="lock">Khoá</button></td></tr>`).join('')}</table>` : '<p class="meta">Chưa duyệt em nào.</p>'}
-    <p class="meta">Tên học sinh lấy theo danh sách ở trang Thi Toán.</p></div>
+  <div class="card"><h2>Học sinh được vào</h2>
+    <p class="meta">Các em vào bằng tên và mã cá nhân 4 số của trang Thi Toán. Thêm em hoặc đổi mã ở trang đó xong, thầy mở lại trang Học một lần là khớp.</p>
+    ${ROSTER.length ? `<table class="ad">${ROSTER.map(x => { const off = LOCKED.includes(x.key); return `<tr data-hs="${esc(x.key)}"><td><b>${esc(x.name)}</b>${x.cls ? ` <span class="meta">${esc(x.cls)}</span>` : ''}</td>
+      <td>${off ? '<span class="chip wrong">Đang khoá</span>' : hasPin(x) ? `Mã: <b>${esc(x.pin)}</b>` : '<span class="err">Chưa có mã, thầy cấp ở trang Thi Toán</span>'}</td>
+      <td><button class="btn small" data-ad="hslock">${off ? 'Mở khoá' : 'Khoá'}</button></td></tr>`; }).join('')}</table>` : '<p class="err">Chưa tải được danh sách học sinh từ trang Thi Toán.</p>'}
+    ${gm.length ? `<h3 style="margin-top:14px">Gmail đã duyệt trước đây</h3><table class="ad">${gm.map(m => `<tr data-mem="${esc(m.email)}"><td><b>${esc(m.name || '')}</b><br><span class="meta">${esc(m.email)}</span></td><td><button class="btn small" data-ad="lock">Khoá</button></td></tr>`).join('')}</table>` : ''}</div>
   <div class="card"><h2>Bộ nhớ Firebase trang Học</h2>
     <div class="bar2"><i style="width:${pct.toFixed(1)}%"></i></div>
     <p class="meta">Đã dùng khoảng ${fmtMB(used)} / ${QUOTA_MB} MB (${FILES.length} file PDF). Khi gần đầy, thầy dán link Drive thay cho tải PDF lên.</p></div>
   <div class="card"><h2>Lấy câu sai từ ngày</h2>
     <div class="row"><input class="input" type="date" id="ad-start" value="${esc(CFG.start)}" style="width:auto"><button class="btn primary small" id="ad-start-save">Lưu</button><span id="ad-start-msg" class="meta"></span></div></div>
+  ${adminRef()}
   <div class="card"><h2>Chuyên đề cho từng đề</h2>
     <p class="meta">Bấm "Chọn PDF" để tải chuyên đề lên (hoặc dán link Drive). Ô "Câu" để trống thì chuyên đề gắn với mọi câu của đề. Chuyên đề có câu gốc của đề thì để "Mở sau khi nộp bài".</p>
     ${EXAMS.slice(0, 30).map(adminExam).join('')}</div>`;
@@ -499,11 +610,18 @@ function adminExam(e){
     <div class="items">${items.map(adminItem).join('')}</div>
     <div class="row" style="margin-top:8px"><button class="btn small" data-ad="add">+ Thêm chuyên đề</button><button class="btn small primary" data-ad="save">Lưu</button><span class="meta" data-ad="msg"></span></div>${wsBar(e)}</div>`;
 }
+const pdfCell = c => `<div class="pdfcell"><label class="btn small"><input type="file" accept="application/pdf" hidden data-ad="pick">Chọn PDF</label>
+    <span class="meta" data-k="fname">${c.file ? esc(c.file.name) + ' · ' + fmtMB(c.file.size || 0) : ''}</span>
+    <input class="input" data-f="link" placeholder="hoặc link Drive" value="${esc(c.link || '')}"></div>`;
+const refItem = c => `<div class="item ref" data-file='${esc(c.file ? JSON.stringify(c.file) : '')}'>
+  <input class="input" data-f="ten" placeholder="Tên chuyên đề" value="${esc(c.ten || '')}">
+  ${pdfCell(c)}
+  <input class="input" data-f="video" placeholder="Link video (nếu có)" value="${esc(c.video || '')}">
+  <input class="input" data-f="de" placeholder="Lấy từ đề nào (nếu muốn ghi)" value="${esc(c.de || '')}">
+  <button class="btn small" data-ad="del" title="Bỏ dòng này">✕</button></div>`;
 const adminItem = c => `<div class="item" data-file='${esc(c.file ? JSON.stringify(c.file) : '')}'>
   <input class="input" data-f="ten" placeholder="Tên chuyên đề" value="${esc(c.ten || '')}">
-  <div class="pdfcell"><label class="btn small"><input type="file" accept="application/pdf" hidden data-ad="pick">Chọn PDF</label>
-    <span class="meta" data-k="fname">${c.file ? esc(c.file.name) + ' · ' + fmtMB(c.file.size || 0) : ''}</span>
-    <input class="input" data-f="link" placeholder="hoặc link Drive" value="${esc(c.link || '')}"></div>
+  ${pdfCell(c)}
   <input class="input" data-f="video" placeholder="Link video (nếu có)" value="${esc(c.video || '')}">
   <input class="input" data-f="cau" placeholder="Câu (vd 19)" value="${esc(c.cau || '')}">
   <select class="input" data-f="khi"><option value="sau"${c.khi === 'truoc' ? '' : ' selected'}>Mở sau khi nộp bài</option><option value="truoc"${c.khi === 'truoc' ? ' selected' : ''}>Hiện trước khi thi</option></select>
@@ -534,17 +652,15 @@ const onAdClick = async ev => {
     return;
   }
   const a = b.dataset.ad;
-  if (a === 'ok' || a === 'no'){
-    const tr = b.closest('[data-req]'), email = tr.dataset.req;
-    try {
-      if (a === 'ok'){ const key = tr.querySelector('select').value, s = ROSTER.find(x => x.key === key) || {}; await db.collection('members').doc(email).set({ key, name: s.name || '', at: Date.now() }); }
-      await db.collection('requests').doc(email).delete();
-    } catch(e){ alert('Chưa lưu được, thử lại.'); }
+  if (a === 'hslock'){
+    const key = b.closest('[data-hs]').dataset.hs, on = !LOCKED.includes(key), keys = on ? [...LOCKED, key] : LOCKED.filter(x => x !== key);
+    if (on && !confirm('Khoá em ' + ((ROSTER.find(x => x.key === key) || {}).name || '') + '? Em này sẽ không vào được trang Học nữa.')) return;
+    try { await db.collection('hoc_cfg').doc('khoa').set({ keys }); } catch(e){ alert('Chưa lưu được, thử lại.'); }
     return renderAdmin();
   }
   if (a === 'lock'){ const email = b.closest('[data-mem]').dataset.mem; if (!confirm('Khoá ' + email + '? Em này sẽ không vào được trang Học nữa.')) return; try { await db.collection('members').doc(email).delete(); } catch(e){} return renderAdmin(); }
   const box = b.closest('[data-ex]');
-  if (a === 'add') box.querySelector('.items').insertAdjacentHTML('beforeend', adminItem({}));
+  if (a === 'add') box.querySelector('.items').insertAdjacentHTML(...(box.dataset.ex === REF ? ['afterbegin', refItem({})] : ['beforeend', adminItem({})]));
   else if (a === 'del') b.closest('.item').remove();
   else if (a === 'save'){
     const msg = box.querySelector('[data-ad="msg"]');
@@ -690,7 +806,7 @@ function simDraw(){
       <select class="input" data-sim="who" aria-label="Học sinh">${ROSTER.map(s => `<option value="${esc(s.key)}"${s.key === viewKey ? ' selected' : ''}>${esc(s.name)}${s.cls ? ' (' + esc(s.cls) + ')' : ''}</option>`).join('')}<option value="${TRY}"${viewKey === TRY ? ' selected' : ''}>Học sinh thử (chưa làm bài nào)</option></select>
       ${opt('view', 'pc', 'Máy tính', !SIM.phone)}${opt('view', 'phone', 'Điện thoại', SIM.phone)}
       <button class="btn small primary" data-sim="exit">Thoát giả lập</button></div>
-    <div class="row"><span class="lb">Tình huống:</span>${opt('mode', 'real', 'Bài làm thật', m === 'real')}${opt('mode', 'before', 'Chưa thi', m === 'before')}${opt('mode', 'after', 'Vừa nộp bài', m === 'after')}${opt('mode', 'wait', 'Chờ thầy duyệt', m === 'wait')}</div>
+    <div class="row"><span class="lb">Tình huống:</span>${opt('mode', 'real', 'Bài làm thật', m === 'real')}${opt('mode', 'before', 'Chưa thi', m === 'before')}${opt('mode', 'after', 'Vừa nộp bài', m === 'after')}${opt('mode', 'wait', 'Màn đăng nhập', m === 'wait')}</div>
     ${m === 'before' || m === 'after' ? (e ? `<div class="row"><span class="lb">Đề:</span><select class="input" data-sim="ex" aria-label="Đề để thử">${EXAMS.map(x => { const id = x.p + '_' + x._id; return `<option value="${esc(id)}"${id === SIM.ex ? ' selected' : ''}>${esc(x.title || 'Đề ' + x._id)}</option>`; }).join('')}</select>
       <button class="btn small simedit" data-sim="edit" data-sx="${esc(SIM.ex)}">Sửa chuyên đề (thầy)</button></div>` : '<div>Chưa có đề nào để thử.</div>') : ''}
     ${m === 'after' && e ? `<div class="row"><span class="lb">Bấm câu em làm sai:</span><button class="btn small" data-sim="all">Tất cả</button><button class="btn small" data-sim="none">Đúng hết</button></div>
@@ -702,7 +818,7 @@ function simApply(){   // phần khung: lời chào, nút, màn chờ duyệt
   document.body.classList.toggle('phone', SIM.phone);
   ['#tab-admin', '#pickwrap', '#sim-on'].forEach(x => $(x).hidden = true);
   $('#hello').textContent = 'Chào ' + niceName((ROSTER.find(s => s.key === viewKey) || {}).name || 'Em');
-  if (SIM.mode === 'wait') gate(...waitMsg('email-cua-em@gmail.com'), '<button class="btn" disabled style="cursor:default">Đổi tài khoản Gmail</button>');
+  if (SIM.mode === 'wait') loginForm();
   else { $('#gate').hidden = true; $('#app').hidden = false; }
 }
 $('#sim-on').onclick = simOpen;
