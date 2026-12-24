@@ -139,6 +139,54 @@ body.phone #show .slide .big{font-size:26px}
 .ws button[aria-pressed="true"]{background:var(--red-soft);border-color:var(--red);color:var(--red)}
 .ws .wq{border-top:1px solid var(--line);padding:12px 0}
 .ws .wq img{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line);background:#fff;margin-top:8px}
+/* ====== bố cục gọn ====== */
+body{background-image:none}
+.wrap{max-width:860px;padding-top:12px}
+.head{justify-content:flex-end;margin-bottom:8px}
+body.khung.hs .head{display:none}
+body.khung .head h1{display:none}
+.seg{gap:0;margin:0 0 16px;border-bottom:2px solid var(--line);flex-wrap:nowrap;overflow-x:auto}
+.seg button{border:0;background:none;border-radius:0;padding:10px 16px;margin-bottom:-2px;border-bottom:3px solid transparent;color:var(--muted);white-space:nowrap}
+.seg button[aria-selected="true"]{background:none;color:var(--pen);border-bottom-color:var(--pen)}
+.muc{font-size:15px;color:var(--muted);margin:18px 0 8px;font-weight:700}
+#lib-q{margin-bottom:4px;min-height:46px}
+details.de{padding:0}
+details.de>summary{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 18px;cursor:pointer;list-style:none}
+details.de>summary::-webkit-details-marker{display:none}
+details.de>summary::before{content:'';width:8px;height:8px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(-45deg)}
+details.de[open]>summary::before{transform:rotate(45deg)}
+details.de>summary .ten{font-weight:800;font-size:20px}
+details.de>summary .meta{flex:1;min-width:120px}
+details.de>.than{padding:0 18px 16px}
+/* phiếu chọn câu: ô tròn như phiếu trả lời */
+.phieu{display:flex;gap:10px;flex-wrap:wrap;padding:2px 0 12px}
+.phieu .o{width:46px;height:46px;border-radius:50%;border:2.5px solid var(--red);background:var(--surface);color:var(--red);font-weight:800;font-size:17px;cursor:pointer}
+.phieu .o.hieu{border-color:var(--pen);color:var(--pen)}
+.phieu .o[aria-pressed="true"]{background:var(--red);color:var(--surface)}
+.phieu .o.hieu[aria-pressed="true"]{background:var(--pen);color:var(--pen-ink)}
+.q,.q:first-of-type{border-top:1px solid var(--line);padding-top:12px}
+.seen{opacity:1}
+.q .hoc{justify-content:flex-start;border-color:var(--blue);color:var(--blue);background:var(--blue-soft);white-space:normal;text-align:left;min-height:46px}
+#v-cd .cd,#v-ref .cd{background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 0}
+#v-cd .cds,#v-ref .cds{gap:0}
+#v-ref .card{padding-top:4px;padding-bottom:4px}
+#v-ref .cd:first-child{border-top:0}
+/* ôn câu cũ */
+#on-lai{border:2px solid var(--gold);padding-bottom:6px}
+#on-lai .nhom{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;margin-top:10px}
+#on-lai .nhom b{min-width:52px;line-height:46px}
+#on-lai .phieu{flex:1;min-width:200px;padding-bottom:6px}
+/* đăng bài */
+#v-admin[data-mode="hs"] [data-adm="admin"],#v-admin[data-mode="admin"] [data-adm="hs"]{display:none}
+#v-admin[data-kind="ex"] #ad-ref,#v-admin[data-kind="ref"] .ad-ex{display:none}
+.item,.item.ref{grid-template-columns:1fr 1fr;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+.item [data-f="ten"]{grid-column:1/-1;font-weight:700}
+.item:not(.open){grid-template-columns:1fr auto;align-items:center}
+.item:not(.open) [data-f="ten"]{grid-column:auto;border-color:transparent;background:none;padding-left:0}
+.item:not(.open)>.pdfcell,.item:not(.open)>[data-f],.item:not(.open)>[data-ad="del"]{display:none}
+.item:not(.open)>[data-f="ten"]{display:block}
+.item.open>[data-ad="open"]{justify-self:start}
+@media (max-width:560px){ .item,.item.ref{grid-template-columns:1fr} .item:not(.open){grid-template-columns:1fr auto} details.de>summary,details.de>.than{padding-left:12px;padding-right:12px} }
 </style>
 </head>
 <body>
@@ -157,13 +205,13 @@ body.phone #show .slide .big{font-size:26px}
       <button class="btn small" id="sim-on" hidden>Xem như học sinh</button>
       <button class="btn small" id="out">Đăng xuất</button>
     </div>
-    <p class="lede" id="lede"></p>
-    <div class="seg" role="tablist">
-      <button role="tab" data-tab="review" aria-selected="true">Bài cần xem lại</button>
+        <div class="seg" role="tablist">
+      <button role="tab" data-tab="review" aria-selected="true">Câu sai</button>
       <button role="tab" data-tab="cd" aria-selected="false">Chuyên đề</button>
-      <button role="tab" data-tab="ref" aria-selected="false">Chuyên đề tham khảo</button>
-      <button role="tab" data-tab="admin" aria-selected="false" id="tab-admin" hidden>Quản lý (thầy)</button>
+      <button role="tab" data-tab="admin" aria-selected="false" id="tab-admin" hidden>Đăng bài</button>
+      <button role="tab" data-tab="hs" aria-selected="false" id="tab-hs" hidden>Học sinh</button>
     </div>
+    <input class="input" type="search" id="lib-q" placeholder="Tìm chuyên đề theo tên" aria-label="Tìm chuyên đề" hidden>
     <section id="v-review"></section>
     <section id="v-cd" hidden></section>
     <section id="v-ref" hidden></section>
@@ -411,19 +459,21 @@ async function enter(){
       db.collection('hoc_cd').get(), isT() ? db.collection('files').get() : Promise.resolve(null)
     ]);
     if (c.exists && c.data().start) CFG.start = c.data().start;
-    EXAMS = ex.map(e => ({ ...e, p: 'dd' })).sort((a, b) => (b.openAt || b.createdAt || 0) - (a.openAt || a.createdAt || 0));
+    EXAMS = byNewest(ex); FRESH = Date.now();
+    Object.keys(subsCache).forEach(k => delete subsCache[k]);
     CD = {}; cds.forEach(d => { CD[d.id] = d.data(); });
     FILES = fs ? fs.docs.map(d => ({ id: d.id, ...d.data() })) : [];
   } catch(e){ $('#v-review').innerHTML = `<div class="card err">Không tải được dữ liệu. Tải lại trang thử nhé.</div>`; return; }
   if (isT()){
     await syncMembers().catch(() => {});
     $('#hello').textContent = 'Trang Học · Thầy Hùng';
-    $('#tab-admin').hidden = false; $('#pickwrap').hidden = false; $('#sim-on').hidden = false;
+    $('#tab-admin').hidden = false; $('#tab-hs').hidden = false; document.body.classList.remove('hs'); $('#pickwrap').hidden = false; $('#sim-on').hidden = false;
     $('#pick').innerHTML = ROSTER.map(s => `<option value="${esc(s.key)}">${esc(s.name)}${s.cls ? ' (' + esc(s.cls) + ')' : ''}</option>`).join('');
     $('#pick').onchange = () => { viewKey = $('#pick').value; render(); };
     viewKey = viewKey || (ROSTER[0] && ROSTER[0].key);
   } else {
-    ['#tab-admin', '#pickwrap', '#sim-on'].forEach(x => $(x).hidden = true); if (TAB === 'admin') TAB = 'review';
+    ['#tab-admin', '#tab-hs', '#pickwrap', '#sim-on'].forEach(x => $(x).hidden = true); if (TAB === 'admin' || TAB === 'hs') TAB = 'review';
+    document.body.classList.add('hs');
     $('#hello').textContent = 'Chào ' + niceName(ME.name || (ROSTER.find(s => s.key === ME.key) || {}).name || '');
     viewKey = ME.key; luotAct = Date.now(); luotTick();
   }
@@ -475,9 +525,34 @@ document.addEventListener('click', e => { if (e.target.closest('#ad-luot-new')){
 const startMs = () => new Date(CFG.start + 'T00:00:00+07:00').getTime();
 const recentExams = () => EXAMS.filter(e => (e.openAt || e.createdAt || 0) >= startMs());
 const subsCache = {};
-const subsOf = key => subsCache[key] || (subsCache[key] = fquery('dd', 'subs', 'nameKey', key).then(a => a.map(s => ({ ...s, p: 'dd' }))).catch(() => []));
+const subsOf = key => subsCache[key] || (subsCache[key] = fquery('dd', 'subs', 'nameKey', key).then(a => a.map(s => ({ ...s, p: 'dd' }))).catch(() => { delete subsCache[key]; return []; }));
 const keysCache = {};
-const keysOf = e => keysCache[e.p + e._id] || (keysCache[e.p + e._id] = fget(e.p, 'keys', e._id).catch(() => null));
+const keysOf = e => keysCache[e.p + e._id] || (keysCache[e.p + e._id] = fget(e.p, 'keys', e._id).catch(() => { delete keysCache[e.p + e._id]; return null; }));
+
+/* ====== tự lấy bài mới: trang Học có thể đã mở từ trước giờ thi, nên mỗi lần quay lại phải đọc lại bài nộp ====== */
+let FRESH = 0, BUSY = false;
+const byNewest = a => a.map(e => ({ ...e, p: 'dd' })).sort((x, y) => (y.openAt || y.createdAt || 0) - (x.openAt || x.createdAt || 0));
+const dauVet = (ex, subs, cd) => JSON.stringify([ex.map(e => [e._id, e.title, e.openAt, e.closeAt]), subs.map(s => [s._id, s.status, s.submittedAt, s.score, s.perQ]), cd]);
+async function refresh(){
+  if (BUSY || !ME || SIM || $('#app').hidden || !$('#show').hidden || !luotShown() || Date.now() - FRESH < 10000) return;
+  BUSY = true;
+  try {
+    const key = viewKey, old = subsCache[key] ? await subsCache[key] : [];
+    const [ex, a, cds] = await Promise.all([flist('dd', 'exams'), fquery('dd', 'subs', 'nameKey', key), db.collection('hoc_cd').get()]);
+    const exams = byNewest(ex), subs = a.map(s => ({ ...s, p: 'dd' })), cd = {};
+    cds.forEach(d => { cd[d.id] = d.data(); });
+    FRESH = Date.now();
+    if (key !== viewKey || !$('#show').hidden || dauVet(exams, subs, cd) === dauVet(EXAMS, old, CD)) return;   // không có gì mới thì giữ nguyên màn hình em đang xem
+    EXAMS = exams; CD = cd; subsCache[key] = Promise.resolve(subs);
+    Object.keys(keysCache).forEach(k => delete keysCache[k]);
+    if (TAB === 'review' || TAB === 'cd') render();
+  } catch(e){} finally { BUSY = false; }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
+window.addEventListener('focus', refresh);
+new IntersectionObserver(a => { if (a.some(x => x.isIntersecting)) refresh(); }).observe(document.documentElement);   // bấm lại mục Học ở thanh trên cùng
+document.querySelector('.seg').addEventListener('click', refresh);
+setInterval(refresh, 60000);
 const hasDoc = x => x && (x.file || x.link || x.video);
 const cdOf = (e, done = true) => ((CD[e.p + '_' + e._id] || {}).items || []).filter(x => hasDoc(x) && (done || asT() || x.khi === 'truoc'));
 const cdFor = (e, n) => cdOf(e).filter(x => !String(x.cau || '').trim() || String(x.cau).split(/[^0-9]+/).includes(String(n)));
@@ -513,15 +588,24 @@ async function wrongList(){
 let TAB = 'review', RT = 0, ADMIN = null;
 document.querySelector('.seg').addEventListener('click', ev => { const b = ev.target.closest('[data-tab]'); if (!b) return; TAB = b.dataset.tab; render(); });
 function render(){
-  if (SIM){ if (TAB === 'admin') TAB = 'review'; simApply(); }
+  const ql = () => TAB === 'admin' || TAB === 'hs';
+  if (SIM){ if (ql()) TAB = 'review'; simApply(); }
   document.querySelectorAll('.seg [data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === TAB));
-  ['review', 'cd', 'ref', 'admin'].forEach(t => $('#v-' + t).hidden = t !== TAB);
-  const who = asT() ? (ROSTER.find(s => s.key === viewKey) || {}).name : null;
-  $('#lede').textContent = TAB === 'admin' ? 'Thầy quản lý học sinh và đưa chuyên đề lên ở đây. Câu sai và lời giải tự hiện.'
-    : TAB === 'ref' ? `Chuyên đề ${asT() || !myLop() ? '' : 'lớp ' + myLop() + ' '}lấy từ các đề không thi trên trang, em xem lúc nào cũng được.`
-    : asT() ? `Đang xem bài của: ${who || ''}.` : 'Câu nào em làm sai ở trang Đề 9-10 điểm sẽ tự hiện ở đây sau khi em nộp bài, kèm lời giải và chuyên đề để học thêm.';
-  if (TAB === 'review') renderReview(); else if (TAB === 'cd') renderCd(); else if (TAB === 'ref') renderRef(); else ADMIN = renderAdmin();
+  $('#v-review').hidden = TAB !== 'review';
+  $('#v-cd').hidden = $('#v-ref').hidden = $('#lib-q').hidden = TAB !== 'cd';
+  $('#v-admin').hidden = !ql();
+  $('#pickwrap').hidden = !(asT() && TAB === 'review');
+  if (TAB === 'review') renderReview();
+  else if (TAB === 'cd'){ renderRef(); renderCd(); }
+  else { $('#v-admin').dataset.mode = TAB; ADMIN = renderAdmin(); }
 }
+const khongDau = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/đ/g, 'd');
+function locChuyenDe(){
+  const q = khongDau($('#lib-q').value.trim());
+  document.querySelectorAll('#v-cd .cd, #v-ref .cd').forEach(r => r.hidden = !!q && !khongDau(r.querySelector('.t').textContent).includes(q));
+  document.querySelectorAll('#v-cd .card, #v-ref .card').forEach(c => c.hidden = !!q && !c.querySelector('.cd:not([hidden])'));
+}
+$('#lib-q').addEventListener('input', locChuyenDe);
 function cdRow(e, c, ci){
   const V = parseLink(c.video), L = c.file ? { kind: 'fb' } : parseLink(c.link);
   return `<div class="cd" data-cdp="${e.p}" data-cde="${esc(e._id)}" data-ci="${ci}">
@@ -530,35 +614,72 @@ function cdRow(e, c, ci){
     ${V ? `<button class="btn small" data-act="cdvideo">Xem video</button>` : ''}
   </div>`;
 }
+const DE_MO = {}, DANG = {};
+const deId = e => e.p + '_' + e._id;
+const conLai = g => g.items.filter(it => !seenGet(seenKey(g.e, it.n))).length;
+const nhanDe = g => !g.items.length ? ['done', 'Đúng hết'] : conLai(g) ? ['wrong', 'Còn ' + conLai(g) + ' câu'] : ['done', 'Đã hiểu hết'];
+/* Ôn câu cũ: câu chưa hiểu của các đề trước được đưa lên đầu, đề làm lâu nhất đứng trước.
+   Bình thường không tính đề mới nhất (nó đã mở sẵn ngay bên dưới); sắp có đề em chưa làm thì tính cả. */
+let ON = [];
+function cauOnLai(list){
+  const xong = new Set(list.map(g => deId(g.e))), moc = Date.now() - 3 * 3600000;
+  const sapThi = EXAMS.some(e => !xong.has(deId(e)) && (e.openAt || 0) > moc && exLop(e) === myLop());
+  return (sapThi ? list : list.slice(1)).slice().reverse().flatMap(g => g.items.map((it, i) => ({ id: deId(g.e), ten: g.e.title || 'Đề ' + g.e._id, i, n: it.n, key: seenKey(g.e, it.n) })).filter(x => !seenGet(x.key)));
+}
+function veOnLai(){
+  const v = $('#v-review'), box = v.querySelector('#on-lai'); if (!box) return;
+  ON = cauOnLai(v._list);
+  box.hidden = !ON.length;
+  const nhom = [...new Set(ON.map(x => x.id))].map(id => { const a = ON.map((x, k) => ({ ...x, k })).filter(x => x.id === id);
+    return `<div class="nhom"><b>${esc(a[0].ten)}</b><div class="phieu">${a.map(x => `<button class="o" data-act="on" data-k="${x.k}" aria-label="Đề ${esc(x.ten)}, câu ${x.n}">${x.n}</button>`).join('')}</div></div>`; }).join('');
+  box.innerHTML = `<h2>Ôn lại câu cũ</h2><div class="meta">Còn ${ON.length} câu em chưa hiểu. Bấm số câu để xem lại.</div>${nhom}`;
+}
+function denCauOn(x){
+  const card = [...$('#v-review').querySelectorAll('details.de')].find(d => d.dataset.id === x.id); if (!card) return;
+  card.open = true; DE_MO[x.id] = true; chonCau(card, x.i);
+  const q = card.querySelector(`.q[data-i="${x.i}"]`), t = q.querySelector('[data-act="tiep"],[data-act="ontiep"]');
+  t.dataset.act = 'ontiep'; t.textContent = 'Câu ôn tiếp'; t.hidden = false;
+  card.scrollIntoView({ block: 'start' });
+}
 async function renderReview(){
   const v = $('#v-review'); v.innerHTML = '<div class="empty">Đang tải…</div>';
   const my = ++RT; let list; try { list = await wrongList(); } catch(e){ v.innerHTML = '<div class="card err">Không tải được bài làm.</div>'; return; }
   if (TAB !== 'review' || my !== RT) return;
   if (!list.length){ v.innerHTML = `<div class="card empty">Chưa có Đề 9-10 điểm nào em đã làm từ ngày ${fmtDay(startMs())}. Làm xong đề, câu sai sẽ tự hiện ở đây.</div>`; return; }
-  v.innerHTML = list.map((g, gi) => {
-    const { e, s, items } = g, cds = cdOf(e);
-    const head = `<div class="row"><h2 style="flex:1">${esc(e.title || 'Đề ' + e._id)}</h2>${e.p === 'dd' ? '<span class="chip dd">Đề 9-10 điểm</span>' : ''}
-      <span class="chip ${items.length ? 'wrong' : 'done'}">${items.length ? items.length + ' câu cần xem lại' : 'Đúng hết'}</span>${simBtn(e)}</div>
-      <div class="meta">Nộp bài ${fmtTime(s.submittedAt)} · Điểm ${s.score ?? '?'}/${s.max ?? 10}</div>`;
-    const cdHtml = cds.length ? `<div class="cds">${cds.map((c, ci) => cdRow(e, c, ci)).join('')}</div>` : '';
+  v.innerHTML = '<div class="card" id="on-lai" hidden></div>' + list.map((g, gi) => {
+    const { e, s, items } = g, cds = cdOf(e), id = deId(e), [mau, nhan] = nhanDe(g);
+    let cur = items.findIndex(it => it.n === DANG[id]);
+    if (cur < 0) cur = Math.max(0, items.findIndex(it => !seenGet(seenKey(e, it.n))));
+    const phieu = items.map((it, ii) => `<button class="o ${seenGet(seenKey(e, it.n)) ? 'hieu' : ''}" data-act="cau" data-i="${ii}" aria-pressed="${ii === cur}" aria-label="Câu ${it.n}">${it.n}</button>`).join('');
     const qs = items.map((it, ii) => {
       const seen = seenGet(seenKey(e, it.n)), tf = it.q.type === 'tf' ? tfWrong(it.me, it.ok) : [], rel = cdFor(e, it.n);
-      return `<div class="q ${seen ? 'seen' : ''}" data-g="${gi}" data-i="${ii}">
+      return `<div class="q ${seen ? 'seen' : ''}" data-g="${gi}" data-i="${ii}"${ii === cur ? '' : ' hidden'}>
         <div class="top"><span class="num">Câu ${it.n}</span>${tf.length ? `<span class="chip wrong">Sai ý ${tf.join(', ')}</span>` : ''}
-          <span style="flex:1"></span>
-          <button class="btn small primary" data-act="show">Trình chiếu</button>
-          <button class="btn small" data-act="sol">Xem lời giải</button>
-          <label class="btn small"><input type="checkbox" data-act="seen" ${seen ? 'checked' : ''}> Em đã hiểu</label></div>
+          <span style="flex:1"></span><button class="btn small" data-act="show">Trình chiếu</button></div>
         <div class="qimg" data-p="${e.p}" data-refs="${esc((it.q.q || []).join(','))}"></div>
         <div class="ans"><span>Em chọn: <b class="me">${esc(fmtAns(it.me, it.q.type))}</b></span><span>Đáp án: <b class="ok">${esc(fmtAns(it.ok, it.q.type))}</b></span></div>
+        <div class="row"><button class="btn primary" data-act="sol">Xem lời giải</button>
+          <label class="btn"><input type="checkbox" data-act="seen" ${seen ? 'checked' : ''}> Em đã hiểu</label>
+          <span style="flex:1"></span><button class="btn" data-act="tiep"${items.length > 1 ? '' : ' hidden'}>Câu tiếp</button></div>
         <div class="sol" hidden data-p="${e.p}" data-refs="${esc(it.sol.join(','))}"></div>
-        ${rel.length ? `<div class="cdlink"><span class="meta">Học thêm:</span>${rel.map(c => `<button class="btn small" data-act="cd" data-ci="${cds.indexOf(c)}">${esc(c.ten || 'Chuyên đề')}</button>`).join('')}</div>` : ''}
+        ${rel.map(c => `<button class="btn hoc" data-act="cd" data-ci="${cds.indexOf(c)}">Học chuyên đề: ${esc(c.ten || 'Chuyên đề')}</button>`).join('')}
       </div>`;
     }).join('');
-    return `<div class="card">${head}${cdHtml}${qs}${wsBar(e)}</div>`;
+    return `<details class="card de" data-id="${esc(id)}"${(id in DE_MO ? DE_MO[id] : gi === 0) ? ' open' : ''}>
+      <summary><span class="ten">${esc(e.title || 'Đề ' + e._id)}</span><span class="meta">${s.score ?? '?'}/${s.max ?? 10} điểm, nộp ${fmtTime(s.submittedAt)}</span>
+        <span class="chip ${mau}" data-nhan>${nhan}</span>${simBtn(e)}</summary>
+      ${items.length ? `<div class="than"><div class="phieu" role="group" aria-label="Chọn câu làm sai">${phieu}</div>${qs}</div>` : ''}</details>`;
   }).join('');
   v._list = list;
+  veOnLai();
   v.querySelectorAll('.qimg').forEach(fillImgs);
+}
+$('#v-review').addEventListener('toggle', ev => { if (ev.target.dataset.id) DE_MO[ev.target.dataset.id] = ev.target.open; }, true);
+function chonCau(card, i){
+  const g = $('#v-review')._list[card.querySelector('.q').dataset.g];
+  card.querySelectorAll('.q').forEach(q => q.hidden = +q.dataset.i !== i);
+  card.querySelectorAll('.phieu .o').forEach(o => o.setAttribute('aria-pressed', +o.dataset.i === i));
+  DANG[card.dataset.id] = g.items[i].n;
 }
 async function fillImgs(box){
   const refs = (box.dataset.refs || '').split(',').filter(Boolean);
@@ -568,7 +689,20 @@ async function fillImgs(box){
 }
 $('#v-review').addEventListener('click', ev => {
   const b = ev.target.closest('[data-act]'), v = $('#v-review');
-  if (b && b.dataset.act === 'seen'){ const q = b.closest('.q'), g = v._list[q.dataset.g]; seenSet(seenKey(g.e, g.items[q.dataset.i].n), b.checked); q.classList.toggle('seen', b.checked); return; }
+  if (b && b.dataset.act === 'seen'){
+    const q = b.closest('.q'), card = q.closest('.de'), g = v._list[q.dataset.g]; seenSet(seenKey(g.e, g.items[q.dataset.i].n), b.checked); q.classList.toggle('seen', b.checked);
+    card.querySelector(`.phieu [data-i="${q.dataset.i}"]`).classList.toggle('hieu', b.checked);
+    const [mau, nhan] = nhanDe(g), c = card.querySelector('[data-nhan]'); c.className = 'chip ' + mau; c.textContent = nhan; veOnLai(); return; }
+  if (b && b.dataset.act === 'on') return denCauOn(ON[+b.dataset.k]);
+  if (b && b.dataset.act === 'ontiep'){
+    const q = b.closest('.q'), id = q.closest('.de').dataset.id, ds = cauOnLai(v._list), thuTu = x => v._list.findIndex(g => deId(g.e) === x.id);
+    const day = thuTu({ id }), i = +q.dataset.i;   // câu đứng sau câu đang xem trong hàng ôn (đề cũ trước), hết thì quay lại đầu
+    const khac = ds.filter(x => x.id !== id || x.i !== i), tiep = khac.find(x => thuTu(x) < day || (x.id === id && x.i > i)) || khac[0];
+    if (tiep) return denCauOn(tiep);
+    b.textContent = 'Đã ôn hết'; b.disabled = true; return;
+  }
+  if (b && b.dataset.act === 'cau') return chonCau(b.closest('.de'), +b.dataset.i);
+  if (b && b.dataset.act === 'tiep'){ const q = b.closest('.q'), card = q.closest('.de'); chonCau(card, (+q.dataset.i + 1) % card.querySelectorAll('.q').length); return card.querySelector('.phieu').scrollIntoView({ block: 'nearest' }); }
   const img = ev.target.closest('.q img'); if (img && !b){ const q = img.closest('.q'); return showQuestion(v._list[q.dataset.g], +q.dataset.i); }
   if (!b) return;
   if (b.dataset.act === 'cdopen' || b.dataset.act === 'cdvideo') return openCdFromRow(b);
@@ -588,13 +722,14 @@ async function renderCd(){
   if (TAB !== 'cd' || my !== RT) return;
   const now = Date.now(), isDone = e => subs.some(s => s.p === e.p && s.code === e._id && isDoneSub(s));
   const ex = EXAMS.filter(e => cdOf(e, isDone(e)).length && (asT() || isDone(e) || exLop(e) === myLop()));   // đề khác lớp thì em không thấy
-  if (!ex.length){ v.innerHTML = '<div class="card empty">Thầy chưa đưa chuyên đề nào lên.</div>'; return; }
-  v.innerHTML = ex.map(e => {
+  if (!ex.length){ v.innerHTML = ''; locChuyenDe(); return; }
+  v.innerHTML = '<h2 class="muc">Theo đề đã thi và sắp thi</h2>' + ex.map(e => {
     const done = isDone(e), soon = !done && (!e.closeAt || e.closeAt > now || (SIM && SIM.mode === 'before' && simExam() === e));
-    const chip = done ? '<span class="chip done">Đã thi · lời giải ở mục Bài cần xem lại</span>' : soon ? `<span class="chip soon">Sắp thi${e.openAt ? ' ' + fmtTime(e.openAt) : ''} · xem trước</span>` : '<span class="chip">Đã đóng</span>';
-    return `<div class="card"><div class="row"><h2 style="flex:1">${esc(e.title || 'Đề ' + e._id)}</h2>${e.p === 'dd' ? '<span class="chip dd">Đề 9-10 điểm</span>' : ''}${chip}${simBtn(e)}</div>
-      <div class="cds">${cdOf(e, done).map(c => cdRow(e, c, cdOf(e).indexOf(c))).join('')}</div>${wsBar(e)}</div>`;
+    const chip = done ? '<span class="chip done">Đã thi</span>' : soon ? `<span class="chip soon">Sắp thi${e.openAt ? ' ' + fmtTime(e.openAt) : ''} · xem trước</span>` : '<span class="chip">Đã đóng</span>';
+    return `<div class="card"><div class="row"><h2 style="flex:1">${esc(e.title || 'Đề ' + e._id)}</h2>${chip}${simBtn(e)}</div>
+      <div class="cds">${cdOf(e, done).map(c => cdRow(e, c, cdOf(e).indexOf(c))).join('')}</div></div>`;
   }).join('');
+  locChuyenDe();
 }
 $('#v-cd').addEventListener('click', ev => { const b = ev.target.closest('[data-act]'); if (b) openCdFromRow(b); });
 
@@ -612,10 +747,10 @@ function myLop(){
 const exLop = e => lopOf(CD[e.p + '_' + e._id] || {});   // đề chưa chọn lớp: tính là lớp 12
 const refLop = () => asT() ? REFLOP : myLop();
 function renderRef(){
-  RT++; const all = refList(), lop = refLop(), list = all.map((c, i) => ({ c, i })).filter(x => lopOf(x.c) === lop);
+  const all = refList(), lop = refLop(), list = all.map((c, i) => ({ c, i })).filter(x => lopOf(x.c) === lop);
   const pick = !asT() ? '' : `<div class="lops">${LOPS.map(l => `<button data-act="reflop" data-lop="${l}" aria-pressed="${l === lop}">LỚP ${l}<small>${all.filter(c => lopOf(c) === l).length} chuyên đề</small></button>`).join('')}</div>`;
   const add = asT() ? `<div class="row" style="margin-bottom:12px"><button class="btn small primary" data-act="refadd">${list.length ? 'Thêm hoặc sửa' : '+ Thêm chuyên đề'} lớp ${lop}</button></div>` : '';
-  $('#v-ref').innerHTML = pick + add + (list.length ? `<div class="card"><div class="cds" style="margin-top:0">${list.map(({ c, i }) => `<div class="cd" data-ri="${i}">
+  $('#v-ref').innerHTML = '<h2 class="muc">Học thêm</h2>' + pick + add + (list.length ? `<div class="card"><div class="cds" style="margin-top:0">${list.map(({ c, i }) => `<div class="cd" data-ri="${i}">
     <span class="t">${esc(c.ten || 'Chuyên đề')}${c.de ? `<small>Lấy từ: ${esc(c.de)}</small>` : ''}</span>
     ${c.file || parseLink(c.link) ? '<button class="btn small primary" data-act="refopen">Trình chiếu</button>' : ''}
     ${parseLink(c.video) ? '<button class="btn small" data-act="refvideo">Xem video</button>' : ''}</div>`).join('')}</div></div>`
@@ -623,10 +758,11 @@ function renderRef(){
 }
 $('#v-ref').addEventListener('click', async ev => {
   const b = ev.target.closest('[data-act]'); if (!b) return;
-  if (b.dataset.act === 'reflop' && asT()){ REFLOP = b.dataset.lop; renderRef(); $(`#v-ref [data-lop="${REFLOP}"]`).focus(); return; }
-  if (b.dataset.act === 'refadd'){ const l = refLop(); TAB = 'admin'; render(); await ADMIN; const x = $(`#ad-ref .refg[data-lop="${l}"]`); if (x) x.scrollIntoView({ block: 'start' }); return; }
+  if (b.dataset.act === 'reflop' && asT()){ REFLOP = b.dataset.lop; renderRef(); locChuyenDe(); $(`#v-ref [data-lop="${REFLOP}"]`).focus(); return; }
+  if (b.dataset.act === 'refadd'){ const l = refLop(); ADKIND = 'ref'; TAB = 'admin'; render(); await ADMIN; const x = $(`#ad-ref .refg[data-lop="${l}"]`); if (x) x.scrollIntoView({ block: 'start' }); return; }
   const c = refList()[+b.closest('.cd').dataset.ri]; if (c) openCd(c, b.dataset.act === 'refvideo' ? 'video' : 'doc');
 });
+let ADKIND = 'ex';
 let RC = [];   // chuyên đề đã lưu ứng với từng dòng trên màn hình (data-rc)
 function adminRef(){
   const all = refList(); RC = [];
@@ -642,28 +778,34 @@ async function renderAdmin(){
   const v = $('#v-admin'); if (!isT()){ v.innerHTML = ''; return; }
   v.innerHTML = '<div class="empty">Đang tải…</div>';
   await syncMembers().catch(() => {});
-  if (TAB !== 'admin') return;
+  if (TAB !== 'admin' && TAB !== 'hs') return;
+  v.dataset.mode = TAB;
   const used = FILES.reduce((a, f) => a + (f.size || 0), 0) * 1.37, pct = Math.min(100, used / (QUOTA_MB * 1048576) * 100);
   const gm = MEMS.filter(m => !isHs(m.email));
+  v.dataset.kind = ADKIND;
   v.innerHTML = `
-  <div class="card"><h2>Học sinh được vào</h2>
+  <div data-adm="hs">
+  <div class="card"><div class="row"><h2 style="flex:1">Các em vào trang Học</h2><button class="btn small" id="ad-luot-new">Cập nhật</button></div>
+    <div id="ad-luot"><p class="meta">Đang tải…</p></div>
+    <p class="meta">Chỉ tính lúc trang Học đang hiện trên màn hình. Rời trang quá 30 phút rồi quay lại thì tính là một lần mới.</p></div>
+  <details class="card de"><summary><span class="ten">Mã đăng nhập và khoá học sinh</span></summary><div class="than">
     <p class="meta">Các em vào bằng tên và mã cá nhân 4 số của trang Thi Toán. Thêm em hoặc đổi mã ở trang đó xong, thầy mở lại trang Học một lần là khớp.</p>
     ${ROSTER.length ? `<table class="ad">${ROSTER.map(x => { const off = LOCKED.includes(x.key); return `<tr data-hs="${esc(x.key)}"><td><b>${esc(x.name)}</b>${x.cls ? ` <span class="meta">${esc(x.cls)}</span>` : ''}</td>
       <td>${off ? '<span class="chip wrong">Đang khoá</span>' : hasPin(x) ? `Mã: <b>${esc(x.pin)}</b>` : '<span class="err">Chưa có mã, thầy cấp ở trang Thi Toán</span>'}</td>
       <td><button class="btn small" data-ad="hslock">${off ? 'Mở khoá' : 'Khoá'}</button></td></tr>`; }).join('')}</table>` : '<p class="err">Chưa tải được danh sách học sinh từ trang Thi Toán.</p>'}
-    ${gm.length ? `<h3 style="margin-top:14px">Gmail đã duyệt trước đây</h3><table class="ad">${gm.map(m => `<tr data-mem="${esc(m.email)}"><td><b>${esc(m.name || '')}</b><br><span class="meta">${esc(m.email)}</span></td><td><button class="btn small" data-ad="lock">Khoá</button></td></tr>`).join('')}</table>` : ''}</div>
-  <div class="card"><div class="row"><h2 style="flex:1">Các em vào trang Học</h2><button class="btn small" id="ad-luot-new">Cập nhật</button></div>
-    <div id="ad-luot"><p class="meta">Đang tải…</p></div>
-    <p class="meta">Chỉ tính lúc trang Học đang hiện trên màn hình. Rời trang quá 30 phút rồi quay lại thì tính là một lần mới.</p></div>
-  <div class="card"><h2>Bộ nhớ Firebase trang Học</h2>
+    ${gm.length ? `<h3 style="margin-top:14px">Gmail đã duyệt trước đây</h3><table class="ad">${gm.map(m => `<tr data-mem="${esc(m.email)}"><td><b>${esc(m.name || '')}</b><br><span class="meta">${esc(m.email)}</span></td><td><button class="btn small" data-ad="lock">Khoá</button></td></tr>`).join('')}</table>` : ''}</div></details>
+  <details class="card de"><summary><span class="ten">Lấy câu sai từ ngày</span></summary><div class="than">
+    <div class="row"><input class="input" type="date" id="ad-start" value="${esc(CFG.start)}" style="width:auto"><button class="btn primary small" id="ad-start-save">Lưu</button><span id="ad-start-msg" class="meta"></span></div></div></details>
+  <details class="card de"><summary><span class="ten">Bộ nhớ đã dùng</span></summary><div class="than">
     <div class="bar2"><i style="width:${pct.toFixed(1)}%"></i></div>
-    <p class="meta">Đã dùng khoảng ${fmtMB(used)} / ${QUOTA_MB} MB (${FILES.length} file PDF).</p></div>
-  <div class="card"><h2>Lấy câu sai từ ngày</h2>
-    <div class="row"><input class="input" type="date" id="ad-start" value="${esc(CFG.start)}" style="width:auto"><button class="btn primary small" id="ad-start-save">Lưu</button><span id="ad-start-msg" class="meta"></span></div></div>
+    <p class="meta">Đã dùng khoảng ${fmtMB(used)} / ${QUOTA_MB} MB (${FILES.length} file PDF).</p></div></details>
+  </div>
+  <div data-adm="admin">
+  <div class="lops">${[['ex', 'Theo đề 9-10 điểm', 'gắn với câu trong đề'], ['ref', 'Tham khảo', 'đề không thi']].map(([k, t, m]) => `<button data-ad="kind" data-kind="${k}" aria-pressed="${k === ADKIND}">${t}<small>${m}</small></button>`).join('')}</div>
   ${adminRef()}
-  <div class="card"><h2>Chuyên đề cho từng Đề 9-10 điểm</h2>
-    <p class="meta">Bấm "Chọn file" để tải chuyên đề lên. Ô "Câu" để trống thì chuyên đề gắn với mọi câu của đề. Chuyên đề có câu gốc của đề thì để "Mở sau khi nộp bài". Đề của lớp 10 thì chọn "Đề lớp 10" rồi bấm Lưu.</p>
-    ${EXAMS.slice(0, 30).map(adminExam).join('') || '<p class="meta">Chưa có đề nào ở trang Đề 9-10 điểm.</p>'}${oldCd()}</div>`;
+  <div class="ad-ex"><p class="meta">Mở đề, bấm "Thêm chuyên đề", chọn file rồi bấm Lưu. Ô "Câu" để trống thì chuyên đề gắn với mọi câu.</p>
+    ${EXAMS.slice(0, 30).map((e, i) => adminExam(e, i === 0)).join('') || '<p class="meta">Chưa có đề nào ở trang Đề 9-10 điểm.</p>'}${oldCd()}</div>
+  </div>`;
   drawLuot();
 }
 /* Chuyên đề trước đây gắn với đề Thi Toán: vẫn lưu, các em không thấy nữa. Chỉ báo cho thầy biết. */
@@ -671,31 +813,33 @@ function oldCd(){
   const a = Object.keys(CD).filter(k => k.startsWith('toan_')).flatMap(k => (CD[k].items || []).filter(hasDoc).map(c => `${c.ten || 'Chuyên đề'} (đề ${k.slice(5)})`));
   return a.length ? `<p class="meta" id="old-cd">Đang ẩn với các em vì gắn với đề Thi Toán: ${a.map(esc).join('; ')}. Muốn các em xem lại thì thầy thêm vào phần Chuyên đề tham khảo.</p>` : '';
 }
-function adminExam(e){
-  const id = e.p + '_' + e._id, items = ((CD[id] || {}).items || []).slice();
+function adminExam(e, open){
+  const id = e.p + '_' + e._id, saved = ((CD[id] || {}).items || []), items = saved.slice();
   if (!items.length) items.push({});
-  return `<div class="card" style="background:var(--paper)" data-ex="${esc(id)}">
-    <div class="row"><h3 style="flex:1">${esc(e.title || 'Đề ' + e._id)} <span class="meta">· mã ${esc(e._id)} · ${fmtTime(e.openAt)}</span></h3><span class="chip dd">Đề 9-10 điểm</span><select class="input" data-exlop aria-label="Đề cho lớp" style="width:auto">${LOPS.map(l => `<option value="${l}"${exLop(e) === l ? ' selected' : ''}>Đề lớp ${l}</option>`).join('')}</select></div>
-    <div class="items">${items.map(adminItem).join('')}</div>
-    <div class="row" style="margin-top:8px"><button class="btn small" data-ad="add">+ Thêm chuyên đề</button><button class="btn small primary" data-ad="save">Lưu</button><span class="meta" data-ad="msg"></span></div>${wsBar(e)}</div>`;
+  return `<details class="card de" data-ex="${esc(id)}"${open ? ' open' : ''}>
+    <summary><span class="ten">${esc(e.title || 'Đề ' + e._id)}</span><span class="meta">mã ${esc(e._id)}, thi ${fmtTime(e.openAt)}</span><span class="chip ${saved.length ? 'done' : ''}">${saved.length} chuyên đề</span></summary>
+    <div class="than"><div class="items">${items.map(adminItem).join('')}</div>
+    <div class="row" style="margin-top:10px"><button class="btn small primary" data-ad="save">Lưu</button><button class="btn small" data-ad="add">+ Thêm chuyên đề</button>
+      <select class="input" data-exlop aria-label="Đề cho lớp" style="width:auto">${LOPS.map(l => `<option value="${l}"${exLop(e) === l ? ' selected' : ''}>Đề lớp ${l}</option>`).join('')}</select><span class="meta" data-ad="msg"></span></div>${wsBar(e)}</div></details>`;
 }
 const pdfCell = c => `<div class="pdfcell"><label class="btn small"><input type="file" accept="application/pdf,.pdf,.html,text/html" hidden data-ad="pick">Chọn file</label>
     <span class="meta" data-k="fname">${c.file ? esc(c.file.name) + ' · ' + fmtMB(c.file.size || 0) : c.link ? 'Đang dùng link đã lưu' : ''}</span>
     <input type="hidden" data-f="link" value="${esc(c.link || '')}"></div>`;
-const refItem = c => `<div class="item ref" data-rc="${hasDoc(c) ? RC.push(c) - 1 : ''}" data-file='${esc(c.file ? JSON.stringify(c.file) : '')}'>
+const moSua = c => `<button class="btn small" data-ad="open">${hasDoc(c) ? 'Sửa' : 'Thu gọn'}</button>`;
+const refItem = c => `<div class="item ref${hasDoc(c) ? '' : ' open'}" data-rc="${hasDoc(c) ? RC.push(c) - 1 : ''}" data-file='${esc(c.file ? JSON.stringify(c.file) : '')}'>
   <input class="input" data-f="ten" placeholder="Tên chuyên đề" value="${esc(c.ten || '')}">
   ${pdfCell(c)}
   <input class="input" data-f="video" placeholder="Link video (nếu có)" value="${esc(c.video || '')}">
   <input class="input" data-f="de" placeholder="Lấy từ đề nào (nếu muốn ghi)" value="${esc(c.de || '')}">
   <select class="input" data-f="lop" aria-label="Lớp">${LOPS.map(l => `<option value="${l}"${lopOf(c) === l ? ' selected' : ''}>Lớp ${l}</option>`).join('')}</select>
-  <button class="btn small" data-ad="del" title="Bỏ dòng này">✕</button></div>`;
-const adminItem = c => `<div class="item" data-file='${esc(c.file ? JSON.stringify(c.file) : '')}'>
+  <button class="btn small" data-ad="del">Bỏ dòng này</button>${moSua(c)}</div>`;
+const adminItem = c => `<div class="item${hasDoc(c) ? '' : ' open'}" data-file='${esc(c.file ? JSON.stringify(c.file) : '')}'>
   <input class="input" data-f="ten" placeholder="Tên chuyên đề" value="${esc(c.ten || '')}">
   ${pdfCell(c)}
   <input class="input" data-f="video" placeholder="Link video (nếu có)" value="${esc(c.video || '')}">
   <input class="input" data-f="cau" placeholder="Câu (vd 19)" value="${esc(c.cau || '')}">
   <select class="input" data-f="khi"><option value="sau"${c.khi === 'truoc' ? '' : ' selected'}>Mở sau khi nộp bài</option><option value="truoc"${c.khi === 'truoc' ? ' selected' : ''}>Hiện trước khi thi</option></select>
-  <button class="btn small" data-ad="del" title="Bỏ dòng này">✕</button></div>`;
+  <button class="btn small" data-ad="del">Bỏ dòng này</button>${moSua(c)}</div>`;
 function b64(buf){ let s = ''; const a = new Uint8Array(buf); for (let i = 0; i < a.length; i += 32768) s += String.fromCharCode.apply(null, a.subarray(i, i + 32768)); return btoa(s); }
 async function uploadPdf(file, onp){
   const data = b64(await file.arrayBuffer()), n = Math.ceil(data.length / CHUNK);
@@ -731,6 +875,8 @@ const onAdClick = async ev => {
     return renderAdmin();
   }
   if (a === 'lock'){ const email = b.closest('[data-mem]').dataset.mem; if (!confirm('Khoá ' + email + '? Em này sẽ không vào được trang Học nữa.')) return; try { await db.collection('members').doc(email).delete(); } catch(e){} return renderAdmin(); }
+  if (a === 'open'){ const on = b.closest('.item').classList.toggle('open'); b.textContent = on ? 'Thu gọn' : 'Sửa'; return; }
+  if (a === 'kind'){ ADKIND = b.dataset.kind; $('#v-admin').dataset.kind = ADKIND; b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); return; }
   const box = b.closest('[data-ex]');
   if (a === 'add'){
     const g = b.closest('.refg');
@@ -861,7 +1007,7 @@ function simClose(){
 }
 function simExit(){
   simClose(); $('#gate').hidden = true; $('#app').hidden = false; $('#hello').textContent = 'Trang Học · Thầy Hùng';
-  ['#tab-admin', '#pickwrap', '#sim-on'].forEach(x => $(x).hidden = false);
+  ['#tab-admin', '#tab-hs', '#pickwrap', '#sim-on'].forEach(x => $(x).hidden = false);
   if (viewKey) $('#pick').value = viewKey;
   render();
 }
@@ -904,7 +1050,7 @@ function simDraw(){
 }
 function simApply(){   // phần khung: lời chào, nút, màn chờ duyệt
   document.body.classList.toggle('phone', SIM.phone);
-  ['#tab-admin', '#pickwrap', '#sim-on'].forEach(x => $(x).hidden = true);
+  ['#tab-admin', '#tab-hs', '#pickwrap', '#sim-on'].forEach(x => $(x).hidden = true);
   $('#hello').textContent = 'Chào ' + niceName((ROSTER.find(s => s.key === viewKey) || {}).name || 'Em');
   if (SIM.mode === 'wait') loginForm();
   else { $('#gate').hidden = true; $('#app').hidden = false; }
@@ -917,7 +1063,7 @@ document.addEventListener('click', ev => {
   if (a === 'edit'){
     const box = $('#sim-edit'), e = EXAMS.find(x => x.p + '_' + x._id === b.dataset.sx); if (!e) return;
     if (!box.hidden && box.dataset.ex0 === b.dataset.sx){ box.hidden = true; box.innerHTML = ''; return; }
-    box.dataset.ex0 = b.dataset.sx; box.innerHTML = adminExam(e); box.hidden = false; $('#sim').scrollIntoView({ block: 'start' }); return;
+    box.dataset.ex0 = b.dataset.sx; box.innerHTML = adminExam(e, true); box.hidden = false; $('#sim').scrollIntoView({ block: 'start' }); return;
   }
   if (a === 'q'){   // đổi câu sai, giữ nguyên ô đang sửa
     SIM.wrong.has(v) ? SIM.wrong.delete(v) : SIM.wrong.add(v); b.setAttribute('aria-pressed', SIM.wrong.has(v)); return render();
@@ -1042,6 +1188,7 @@ $('#stage').addEventListener('touchend', ev => {
   if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1);
 }, { passive: true });
 
+if (window.frameElement) document.body.classList.add('khung');
 boot();
 </script>
 </body>
