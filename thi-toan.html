@@ -72,6 +72,9 @@ body.exam #frames{top:0}
   .tab{flex:1 1 auto;justify-content:center;padding:10px 6px;font-size:clamp(13px,4vw,20px);gap:6px}
   .mbar .sp{flex:1}
 }
+.badge{background:#d32f2f;color:#fff;border-radius:99px;font-size:13px;font-weight:800;min-width:22px;padding:1px 6px;line-height:18px;text-align:center}
+.badge[hidden]{display:none}
+@media (max-width:520px){.tabs{gap:4px}.tab{min-width:0;white-space:nowrap;padding:10px 4px;font-size:13px;gap:4px}.badge{min-width:18px;padding:0 4px;font-size:11px;line-height:16px}}
 </style>
 </head>
 <body>
@@ -217,7 +220,7 @@ let cur = null, state = null;
 function logout(){
   clearAll();
   for (const k in frames){ frames[k].remove(); delete frames[k]; }
-  cur = null; state = null; showLogin();
+  cur = null; state = null; document.querySelectorAll('.tab .badge').forEach(b => b.remove()); showLogin();
 }
 function enter(){
   state = who(); if (!state) return showLogin();
@@ -225,7 +228,20 @@ function enter(){
   $('#who').textContent = state.role === 'teacher' ? 'Giáo viên' : state.me.name;
   const q = new URLSearchParams(location.search).get('mon');
   show(MON[q] ? q : MON[ls.get('mt_mon')] ? ls.get('mt_mon') : 'toan');
+  setTimeout(preload, 1500);
 }
+/* Học sinh: tải ngầm mục toán còn lại để thẻ nào cũng hiện số đề cần làm. Đang có bài thi dở thì không tải ngầm. */
+function preload(){
+  if (!state || state.role !== 'student' || ls.get('tt_active') || ls.get('ttdd_active')) return;
+  for (const m of ['toan', 'dd']) if (!frames[m]) make(m).hidden = true;
+}
+window.addEventListener('message', e => {
+  if (e.origin !== location.origin || !e.data || typeof e.data.mtTodo !== 'number') return;
+  const m = Object.keys(frames).find(k => frames[k].contentWindow === e.source); if (!m || !state || state.role !== 'student') return;
+  const tab = document.querySelector(`.tab[data-mon="${m}"]`);
+  let b = tab.querySelector('.badge'); if (!b){ b = document.createElement('span'); b.className = 'badge'; tab.appendChild(b); }
+  b.textContent = e.data.mtTodo; b.hidden = !e.data.mtTodo; b.title = e.data.mtTodo + ' đề cần làm';
+});
 /* Trong trang mục: ẩn nút "Đổi vai trò" riêng (đã có nút chung ở trên), tự bấm đúng vai trò,
    và khi đang làm bài thì ẩn thanh trên cùng (không đổi mục được giữa giờ thi). */
 function examSync(){ const f = frames[cur]; let on = false; try { on = !!(f && f.contentDocument && f.contentDocument.body.classList.contains('in-exam')); } catch(e){} document.body.classList.toggle('exam', on); }
@@ -251,9 +267,7 @@ function prepare(f){
   };
   tick();
 }
-function show(m){
-  if (!MON[m]) m = 'toan';
-  if (!frames[m]){
+function make(m){
     const f = document.createElement('iframe');
     const qs = [LOCAL && 'local=1', m === 'hoc' && 'v=' + Date.now()].filter(Boolean).join('&');   // trang Học: luôn lấy bản mới nhất
     f.src = MON[m].file + (qs ? '?' + qs : '');
@@ -264,7 +278,11 @@ function show(m){
     f.addEventListener('load', () => prepare(f));
     $('#frames').appendChild(f);
     frames[m] = f;
-  }
+    return f;
+}
+function show(m){
+  if (!MON[m]) m = 'toan';
+  if (!frames[m]) make(m);
   for (const k in frames) frames[k].hidden = k !== m;
   document.querySelectorAll('.tab').forEach(b => { const on = b.dataset.mon === m; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
   cur = m; examSync();

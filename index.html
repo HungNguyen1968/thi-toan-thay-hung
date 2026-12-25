@@ -409,6 +409,16 @@ body.in-exam .qimg{-webkit-user-drag:none;pointer-events:auto}
   .bubbles{gap:12px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:600px){#todo .td-again .mine-row{grid-template-columns:1fr}#todo .td-again .row.end{justify-content:flex-start}}
+.td-more>summary{cursor:pointer;padding:10px 2px;color:var(--muted)}
+#todo .panel{margin-bottom:14px}
+#todo:not(:empty){margin-bottom:8px}
+.vidde{border-top:1px solid var(--line);padding:12px 0}
+.vidde>summary{cursor:pointer}
+.vidde>summary .hint{margin-left:18px}
+.vidin{flex:1 1 260px;min-width:0}
+.vidbox{margin-top:12px}
+.vidframe{display:block;width:100%;height:min(70vh,520px);border:0;border-radius:8px;background:#000;margin-top:10px}
 </style>
 </head>
 <body>
@@ -788,10 +798,11 @@ function render(){
   if (S.view === 'exam'){ fillQ(); fillSheet(); xTick(); paintFS(); }
   if (S.view === 'teacher' && S.ttab === 'live' && S.live.watching) paintLive();
   if (S.view === 'teacher' && S.ttab === 'bank') hydrate($('#tpanel'));
-  if (S.view === 'result') hydrate($('#app'));
+  if (S.view === 'result'){ hydrate($('#app')); vidResult(); }
+  if (S.view === 'teacher' && S.ttab === 'video') vidAfter();
   if (S.view === 'practice' && S.p && !S.p.finished){ fillP(); pTick(); }
 }
-function go(v){ if (v !== 'teacher') stopLive(); S.view = v; render(); window.scrollTo(0, 0); }
+function go(v){ if (v !== 'teacher') stopLive(); S.view = v; render(); window.scrollTo(0, 0); if (v === 'student') myAuto(); }
 
 /* ---------------- trang chủ ---------------- */
 function homeView(){
@@ -835,10 +846,10 @@ async function openTeacher(){
 
 /* ---------------- giáo viên ---------------- */
 function teacherView(){
-  const tabs = [['create', 'Tạo đề'], ['manage', 'Quản lý đề'], ['live', 'Theo dõi trực tiếp'], ['results', 'Kết quả'], ['roster', 'Học sinh'], ['bank', 'Kho câu sai'], ['psets', 'Bài luyện tập'], ['preview', 'Xem như học sinh']];
+  const tabs = [['create', 'Tạo đề'], ['manage', 'Quản lý đề'], ['live', 'Theo dõi trực tiếp'], ['results', 'Kết quả'], ['roster', 'Học sinh'], ['bank', 'Kho câu sai'], ['video', 'Câu sai · Video'], ['psets', 'Bài luyện tập'], ['preview', 'Xem như học sinh']];
   return `<div class="wrap">${modeNotice()}<nav class="subtabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" class="subtab" aria-selected="${S.ttab === k}" data-act="ttab" data-k="${k}">${l}</button>`).join('')}</nav><div id="tpanel">${tpanelHTML()}</div></div>`;
 }
-const tpanelHTML = () => S.ttab === 'create' ? createTab() : S.ttab === 'live' ? liveTab() : S.ttab === 'preview' ? previewTab() : S.ttab === 'manage' ? manageTab() : S.ttab === 'psets' ? psetTab() : S.ttab === 'bank' ? bankTab() : S.ttab === 'roster' ? rosterTab() : resultsTab();
+const tpanelHTML = () => S.ttab === 'video' ? videoTab() : S.ttab === 'create' ? createTab() : S.ttab === 'live' ? liveTab() : S.ttab === 'preview' ? previewTab() : S.ttab === 'manage' ? manageTab() : S.ttab === 'psets' ? psetTab() : S.ttab === 'bank' ? bankTab() : S.ttab === 'roster' ? rosterTab() : resultsTab();
 /* bộ nhớ Firebase: cỡ từng ảnh chỉ đo một lần rồi ghi ở config/storage, lần sau chỉ đo ảnh mới */
 const QUOTA = 1024 * 1048576;            // Firestore miễn phí 1 GB
 const MEM = { busy: false, again: false, step: '', err: '', data: null, cache: null };
@@ -1160,7 +1171,7 @@ async function rosterDel(key){
 async function loadExams(){
   try { S.exams = (await S.be.list('exams')).sort((a, b) => b.createdAt - a.createdAt); }
   catch(e){ S.exams = []; toast('Không tải được danh sách đề.', 'err'); }
-  if (S.view === 'teacher' && S.ttab !== 'create'){ $('#tpanel').innerHTML = tpanelHTML(); if (S.ttab === 'live' && S.live.watching) paintLive(); if (S.ttab === 'bank') hydrate($('#tpanel')); if (S.ttab === 'manage') memScan(false); }
+  if (S.view === 'teacher' && S.ttab !== 'create'){ $('#tpanel').innerHTML = tpanelHTML(); if (S.ttab === 'live' && S.live.watching) paintLive(); if (S.ttab === 'bank') hydrate($('#tpanel')); if (S.ttab === 'video') vidAfter(); if (S.ttab === 'manage') memScan(false); }
 }
 function examNo(code){ const asc = [...S.exams].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)); return asc.findIndex(e => e.code === code) + 1; }
 function examSelect(id, cur){
@@ -1598,6 +1609,7 @@ async function purgeExams(codes, onStep){
     if (key) Object.values(key.sol || {}).forEach(list => (list || []).forEach(r => refs.add(r)));
     for (const r of refs) if (!used.has(r)) await S.be.delImage(r);
     await S.be.del('keys', code);
+    await S.be.del('config', 'video_' + code).catch(() => {});
     await S.be.del('exams', code);
     if (S.res.code === code) S.res = { code: '' };
     if (S.live.watching === code){ stopLive(); S.live.code = ''; }
@@ -1620,7 +1632,7 @@ async function deleteExam(code){
 /* ---------------- học sinh ---------------- */
 function studentView(){
   const st = S.st, me = LS.getJSON('tt_student') || {};
-  return `<div class="wrap narrow"><h1>Vào thi</h1>${modeNotice()}
+  return `<div class="wrap narrow"><div id="todo" data-has="${tdSeen() ? '1' : ''}">${todoHTML()}</div><h2 class="section-h">Vào thi bằng mã</h2>${modeNotice()}
     <div class="panel">
       <label class="field" for="code">Mã đề hoặc mã bài luyện tập</label>
       <div class="row nowrap" style="margin-top:6px"><input class="input code-input" id="code" value="${esc(st.code)}" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="VD: 7KQ2MX"><button class="btn" data-act="check-code">Kiểm tra mã đề</button></div>
@@ -2077,7 +2089,7 @@ function reviewHTML(it, key, showScore){
     const sol = (key.sol && key.sol[q.n]) || [], ph = Array.isArray(it.a) ? it.a : [];
     const verdict = !ph.length ? 'Không nộp ảnh' : it.mark ? (showScore ? `${fmtNum(it.pts)}/${fmtNum(it.full)} điểm` : 'Đã chấm') : 'Chờ chấm';
     const cls = it.mark ? (it.ok ? 'ok' : it.pts > 0 ? 'part' : 'bad') : '';
-    return `<article class="rv"><div class="qhead"><span class="qnum">Câu ${q.n}</span><span class="mark ${cls}">Tự luận: ${verdict}</span></div>
+    return `<article class="rv" data-n="${esc(q.n)}"><div class="qhead"><span class="qnum">Câu ${q.n}</span><span class="mark ${cls}">Tự luận: ${verdict}</span></div>
     ${q.q.map(r => `<img class="qimg" data-ref="${esc(r)}" alt="Đề câu ${q.n}" loading="lazy">`).join('')}
     ${it.mark && it.mark.note ? `<div class="comment"><strong>Thầy cô nhận xét:</strong> ${esc(it.mark.note)}</div>` : ''}
     ${ph.length ? `<details ${it.mark && !it.ok ? 'open' : ''}><summary>Xem bài làm (${ph.length} ảnh)</summary>${ph.map((r, i) => `<img class="qimg" data-ref="${esc(r)}" alt="Bài làm câu ${q.n}, trang ${i + 1}" loading="lazy">`).join('')}</details>` : ''}
@@ -2086,7 +2098,7 @@ function reviewHTML(it, key, showScore){
   } const cls = it.ok ? 'ok' : (q.type === 'tf' && it.nOk > 0) ? 'part' : 'bad';
   const verdict = q.type === 'tf' ? `Đúng ${it.nOk}/4 ý` : it.ok ? 'Đúng' : isFull(q, it.a) ? 'Sai' : 'Bỏ trống';
   const sol = (key.sol && key.sol[q.n]) || [];
-  return `<article class="rv"><div class="qhead"><span class="qnum">Câu ${q.n}</span><span class="mark ${cls}">${verdict}${showScore ? `, +${fmtNum(it.pts)} điểm` : ''}</span></div>
+  return `<article class="rv" data-n="${esc(q.n)}"><div class="qhead"><span class="qnum">Câu ${q.n}</span><span class="mark ${cls}">${verdict}${showScore ? `, +${fmtNum(it.pts)} điểm` : ''}</span></div>
     ${q.q.map(r => `<img class="qimg" data-ref="${esc(r)}" alt="Đề câu ${q.n}" loading="lazy">`).join('')}
     <dl class="ansline"><dt>Bạn trả lời</dt><dd>${esc(fmtAns(q, it.a))}</dd><dt>Đáp án đúng</dt><dd>${esc(it.k)}</dd></dl>
     ${sol.length ? `<details><summary>Xem lời giải</summary>${sol.map(r => `<img class="qimg" data-ref="${esc(r)}" alt="Lời giải câu ${q.n}" loading="lazy">`).join('')}</details>` : ''}
@@ -2249,8 +2261,9 @@ async function exportAll(btn){
 }
 
 /* ---------------- bài đã làm & luyện câu sai ---------------- */
-const paintMine = () => { const el = $('#h-area'); if (el) el.innerHTML = mineHTML(); };
+const paintMine = () => { const el = $('#h-area'); if (el) el.innerHTML = mineHTML(); paintTodo(); };
 async function loadMine(nameArg){
+  const luot = S.hTurn = (S.hTurn || 0) + 1;
   const preview = nameArg == null && S.view === 'teacher';
   const inp = $('#h-name');
   const name = (nameArg != null ? nameArg : inp ? inp.value : '').trim().replace(/\s+/g, ' ');
@@ -2258,6 +2271,7 @@ async function loadMine(nameArg){
   if (!nk){ S.h = { name, preview, error: 'Nhập họ tên để xem bài đã làm.' }; paintMine(); if (inp) inp.focus(); return; }
   if (nameArg == null){
     await loadRoster(true);
+    if (S.hTurn !== luot) return;
     if (rosterOn() && !rosterOf(name)){ S.h = { name, preview, error: 'Tên này chưa có trong danh sách lớp. Chọn lại tên trong danh sách.' }; paintMine(); return; }
     if (!preview){ const pe = pinErr(rosterOf(name), 'h-name'); if (pe){ S.h = { name, preview, error: pe }; paintMine(); return; } }
   }
@@ -2268,10 +2282,18 @@ async function loadMine(nameArg){
     [...a, ...b].forEach(x => { if (x.status !== 'done') return; const c = latest.get(x.code); if (!c || x.submittedAt > c.submittedAt) latest.set(x.code, x); });
     const pairs = await Promise.all([...latest.values()].map(async sub => { const [exam, key] = await Promise.all([S.be.get('exams', sub.code), S.be.get('keys', sub.code)]); return { sub, exam, key }; }));
     const items = pairs.filter(x => x.exam).sort((x, y) => y.sub.submittedAt - x.sub.submittedAt);
+    await Promise.all(items.filter(x => x.exam.showAnswers).map(async x => {
+      const links = await vidLinks(x.exam.code);
+      x.videos = ['chung', ...vidWrong(x.exam, [...a, ...b].filter(s => s.code === x.exam.code))].filter(n => vidParse(links[n])).length;
+    }));
+    const all = await S.be.list('exams').catch(() => []);
+    if (S.hTurn !== luot) return;
     S.h = { name: (items[0] && items[0].sub.name) || name, preview, key: nk, loaded: true, items, mastered: { ...((pr && pr.mastered) || {}) }, onlyNew: true, pick: 'all',
       sets: sets.sort((x, y) => (x.openAt || x.createdAt) - (y.openAt || y.createdAt)), prog: Object.fromEntries(progs.map(g => [g.setId, { ...g, items: { ...(g.items || {}) } }])), cache: new Map() };
+    S.h.all = all;
+    S.h.doing = new Set([...a, ...b].filter(x => x.status === 'doing').map(x => x.code));
     if (!preview) LS.setJSON('tt_student', { ...(LS.getJSON('tt_student') || {}), name });
-  } catch(e){ S.h = { name, preview, key: nk, error: 'Không tải được bài đã làm: ' + (e.message || e) }; }
+  } catch(e){ if (S.hTurn !== luot) return; S.h = { name, preview, key: nk, error: 'Không tải được bài đã làm: ' + (e.message || e) }; }
   paintMine();
 }
 function wrongItems(onlyNew, pick = 'all'){
@@ -2293,7 +2315,7 @@ function mineHTML(){
   if (H.loading) return `<p class="hint" role="status" style="margin-top:12px">Đang tìm bài đã làm…</p>`;
   if (H.error) return `<p style="margin-top:10px">${errSpan(H.error)}</p>`;
   if (!H.loaded) return '';
-  if (!H.items.length) return `<div class="empty" style="margin-top:14px">Chưa tìm thấy bài nào đã nộp với tên “${esc(H.name)}”. Kiểm tra lại cách viết tên giống lúc vào thi.</div>${setsHTML()}`;
+  if (!H.items.length) return `<div class="empty" style="margin-top:14px">Chưa tìm thấy bài nào đã nộp với tên “${esc(H.name)}”. Kiểm tra lại cách viết tên giống lúc vào thi.</div>${H.preview ? setsHTML() : ''}`;
   const all = wrongItems(false), fresh = wrongItems(true), pool = H.onlyNew ? fresh : all;
   const groups = new Map(); pool.forEach(w => { const g = groups.get(w.exam.code) || { t: w.exam.title, n: 0 }; g.n++; groups.set(w.exam.code, g); });
   const practice = all.length ? `<div class="practice-box"><h3 style="margin-top:0">Luyện lại câu sai</h3>
@@ -2303,9 +2325,9 @@ function mineHTML(){
       <label class="check" style="margin-top:12px"><input type="checkbox" id="p-only" ${H.onlyNew ? 'checked' : ''}><span>Chỉ các câu chưa luyện đúng</span></label>
       <p class="hint" style="margin-top:8px">Chỉ gồm các đề thầy cô đã cho xem đáp án. Luyện tập không tính điểm.</p></div>`
     : `<p class="hint" style="margin-top:14px">Chưa có câu sai nào để luyện. Câu sai chỉ hiện ở các đề thầy cô đã cho xem đáp án.</p>`;
-  const list = `<div class="mine">${H.items.map(({ sub, exam }) => `<div class="mine-row"><div><div class="mine-t">${esc(exam.title)}</div><span class="hint">Mã ${esc(exam.code)}, nộp lúc ${fmtDate(sub.submittedAt)}</span>${sub.comment ? `<div class="comment"><strong>Nhận xét:</strong> ${esc(sub.comment)}</div>` : ''}</div>
-      <div class="row end">${exam.showScore ? `<span class="mine-score">${fmtNum(sub.score)} <small>/ ${fmtNum(sub.max != null ? sub.max : maxScore(exam))}</small></span>${sub.esPending > 0 ? '<span class="chip wait">Chờ chấm tự luận</span>' : ''}` : `<span class="hint">Chờ công bố điểm</span>`}${exam.showScore || exam.showAnswers ? `<button class="btn small" data-act="h-view" data-code="${esc(exam.code)}">Xem lại</button>` : ''}</div></div>`).join('')}</div>`;
-  return `<p class="hint" style="margin-top:14px">Tìm thấy ${H.items.length} đề đã nộp của ${esc(H.name)}.</p>${setsHTML()}${practice}<h3>Các bài đã nộp</h3>${list}`;
+  const list = `<div class="mine">${H.items.map(({ sub, exam, videos }) => `<div class="mine-row"><div><div class="mine-t">${esc(exam.title)}</div><span class="hint">Mã ${esc(exam.code)}, nộp lúc ${fmtDate(sub.submittedAt)}</span>${sub.comment ? `<div class="comment"><strong>Nhận xét:</strong> ${esc(sub.comment)}</div>` : ''}</div>
+      <div class="row end">${exam.showScore ? `<span class="mine-score">${fmtNum(sub.score)} <small>/ ${fmtNum(sub.max != null ? sub.max : maxScore(exam))}</small></span>${sub.esPending > 0 ? '<span class="chip wait">Chờ chấm tự luận</span>' : ''}` : `<span class="hint">Chờ công bố điểm</span>`}${exam.showScore || exam.showAnswers ? `<button class="btn small" data-act="h-view" data-code="${esc(exam.code)}">Xem lại</button>` : ''}${videos ? `<button class="btn small primary" data-act="h-view" data-code="${esc(exam.code)}">▶ Video cần xem (${videos})</button>` : ''}</div></div>`).join('')}</div>`;
+  return `<p class="hint" style="margin-top:14px">Tìm thấy ${H.items.length} đề đã nộp của ${esc(H.name)}.</p>${H.preview ? setsHTML() : ''}${practice}<h3>Các bài đã nộp</h3>${list}`;
 }
 function viewMine(code){
   const it = (S.h.items || []).find(x => x.exam.code === code); if (!it) return;
@@ -2464,7 +2486,7 @@ function setsHTML(){
     const btn = wait ? '<span class="hint">Chưa đến giờ</span>' : over ? '<span class="hint">Đã hết giờ làm bài</span>' : !total ? '<span class="hint">Không có câu nào</span>'
       : `<button class="btn primary small" data-act="ps-start" data-id="${esc(st.id)}">${started && ok >= total ? 'Làm lại từ đầu' : ok > 0 ? 'Làm tiếp' : 'Bắt đầu'}</button>`;
     return `<div class="mine-row"><div><div class="mine-t">${esc(st.title)}</div><span class="hint">${st.mode === 'pick' ? `${total} câu sai thầy cô chọn cho em làm lại` : `${(st.codes || []).length} đề, ${total} câu${st.mode === 'wrong' ? ' em cần luyện' : ''}`}. ${when}.</span>${started ? `<span class="hint">Đã làm đúng ${ok}/${total} câu.</span>` : ''}</div><div class="row end">${btn}</div></div>`;
-  }).join('')}</div><p class="hint" style="margin-top:8px">Đến giờ mở mà chưa thấy nút Bắt đầu, bấm “Xem bài đã làm” lần nữa để tải lại.</p></div>`;
+  }).join('')}</div><p class="hint" style="margin-top:8px">Đến giờ mở mà chưa thấy nút Bắt đầu, bấm “Tải lại”.</p></div>`;
 }
 async function examPair(code){
   const c = S.h.cache || (S.h.cache = new Map());
@@ -2652,6 +2674,310 @@ async function resetSetTime(setId, rowId){
     closeModals(); psetProgress(setId);
   } catch(e){ toast('Không đặt lại được: ' + (e.message || e), 'err'); }
 }
+
+const VID_PAGE = 'Thi Toán', VID_FILE = 'thi_toan';
+/* ---------------- câu sai · video chữa (thầy gắn link, học sinh xem) ---------------- */
+/* Câu sai = đã từng sai ở bất kỳ lượt nộp nào, kể cả sau đó làm lại đúng. Link video lưu ở config/video_<mã đề>: links.chung cho cả đề, links[số câu] cho từng câu. */
+function vidWrong(E, subs){
+  const out = new Set();
+  subs.forEach(s => {
+    if (!s || s.status !== 'done' || !s.perQ) return;
+    (E.questions || []).forEach((q, i) => {
+      if (s.perQ[i] !== 0) return;
+      if (q.type === 'es' && !(s.esMarks && s.esMarks[q.n])) return;   // tự luận chưa chấm thì chưa tính là sai
+      out.add(String(q.n));
+    });
+  });
+  return out;
+}
+/* đã làm lại đúng: qua luyện lại / bài thầy giao (practice.mastered) hoặc một lượt nộp sau đó làm đúng */
+function vidFixed(E, n, subs, mastered){
+  const i = (E.questions || []).findIndex(q => String(q.n) === n);
+  const last = Math.max(...subs.filter(s => vidWrong(E, [s]).has(n)).map(s => s.submittedAt || 0));
+  return ((mastered || {})[E.code + '_' + n] || 0) > last || subs.some(s => s.status === 'done' && s.perQ && s.perQ[i] === 1 && s.submittedAt > last);
+}
+async function vidLinks(code){
+  try { const d = await S.be.get('config', 'video_' + code); return (d && d.links) || {}; } catch(e){ return {}; }
+}
+function vidParse(raw){
+  const u = String(raw || '').trim();
+  if (!/^https:\/\/\S+$/i.test(u)) return null;
+  let m = u.match(/^https:\/\/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{10,})/i);
+  if (m) return { open: u, embed: `https://drive.google.com/file/d/${m[1]}/preview`, label: 'Mở trong Drive' };
+  m = u.match(/^https:\/\/(?:www\.|m\.)?(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|live\/|embed\/))([\w-]{11})/i);
+  if (m) return { open: u, embed: `https://www.youtube.com/embed/${m[1]}`, label: 'Mở YouTube' };
+  return { open: u, embed: '', label: 'Mở video' };
+}
+function vidBox(n, url){
+  const name = n === 'chung' ? 'video chữa chung cả đề' : `video chữa câu ${esc(n)}`;
+  const L = vidParse(url); if (!L) return '';
+  const open = `<a class="btn small" href="${esc(L.open)}" target="_blank" rel="noopener">${L.label}</a>`;
+  return `<div class="vidbox" data-src="${esc(L.embed)}"><div class="row">${L.embed ? `<button class="btn primary" data-act="vid-play">▶ Xem ${name}</button>` : `<strong>Có ${name}</strong>`}${open}</div></div>`;
+}
+
+/* học sinh: màn xem lại bài */
+async function vidResult(){
+  const d = S.done;
+  if (!d || d.state !== 'sent' || d.preview || !d.doc || !S.be || !(d.teacher || d.exam.showAnswers)) return;
+  const E = d.exam, links = await vidLinks(E.code);
+  if (!Object.keys(links).length) return;
+  let subs = [d.doc];
+  try { subs = subs.concat(await S.be.list('subs', 'nameKey', d.doc.nameKey || normName(d.doc.name))); } catch(e){}
+  const wrong = vidWrong(E, subs.filter(s => s.code === E.code));
+  if (S.done !== d || S.view !== 'result') return;
+  const rv = $('#app article.rv[data-n]'), h2 = rv && rv.parentElement.querySelector(':scope > h2');
+  if (!h2 || $('#vid-need')) return;
+  const chung = vidBox('chung', links.chung), done = [];
+  $$('#app article.rv[data-n]').forEach(art => {
+    const n = art.dataset.n;
+    if (!wrong.has(n) || art.querySelector('.vidbox')) return;
+    const h = vidBox(n, links[n]); if (!h) return;
+    art.insertAdjacentHTML('beforeend', h); done.push(n);
+  });
+  if (!chung && !done.length) return;
+  h2.insertAdjacentHTML('beforebegin', `<div class="notice" id="vid-need"><strong>Video em cần xem:</strong> ${[chung ? 'video chung cả đề' : '', done.length ? 'câu ' + done.join(', ') : ''].filter(Boolean).join(' và ')}.
+    ${done.length ? '<button class="btn small" data-act="vid-jump">Tới câu cần xem</button>' : ''}${chung}</div>`);
+}
+
+/* giáo viên: trang riêng */
+function videoTab(){
+  const V = S.vid;
+  if (!V || !V.list) return `<section class="block"><h2>Câu sai · Video</h2>${V && V.error ? `<p class="error">${esc(V.error)}</p><button class="btn" data-act="vid-reload">Thử lại</button>` : '<p class="hint" role="status">Đang gom câu sai…</p>'}</section>`;
+  const total = V.list.reduce((a, g) => a + g.qs.length, 0), has = V.list.reduce((a, g) => a + g.qs.filter(x => vidParse(g.links[x.q.n])).length, 0);
+  return `<section class="block"><div class="row between"><h2 style="margin:0">Câu sai · Video</h2><button class="btn small" data-act="vid-reload">Tải lại</button></div>
+    <p class="hint" style="margin:8px 0">Mọi câu đã có em làm sai, kể cả đã làm lại đúng. YouTube để “Không công khai”; Drive phải chia sẻ “Bất kỳ ai có đường liên kết”.</p>
+    ${total ? `<div class="row" style="margin-bottom:6px"><button class="btn primary" data-act="vid-pdf">Tải PDF tất cả (${total} câu)</button><span class="hint">Đã gắn video ${has}/${total} câu</span><span class="hint" role="status" data-vidmsg="all"></span></div>
+    ${V.list.map(vidExam).join('')}` : '<div class="empty">Chưa có câu sai nào.</div>'}</section>`;
+}
+const vidTodo = x => x.who.filter(w => !w.fixed).length;
+function vidExam(g){
+  const E = g.E, open = S.vid.open.has(E.code), has = g.qs.filter(x => vidParse(g.links[x.q.n])).length;
+  return `<details class="vidde" data-code="${esc(E.code)}"${open ? ' open' : ''}><summary><strong>${examNo(E.code) ? 'Đề ' + examNo(E.code) + '. ' : ''}${esc(E.title)}</strong><span class="hint">Mã ${esc(E.code)} · ${g.qs.length} câu sai (${g.qs.filter(vidTodo).length} câu chưa làm lại) · <span data-vidcount>${has}</span> video câu<span data-vidchung>${vidParse(g.links.chung) ? ' · có video chung' : ''}</span></span></summary>
+    <div class="vidbody">${open ? vidBody(g) : ''}</div></details>`;
+}
+function vidBody(g){
+  const E = g.E;
+  return `${E.showAnswers ? '' : '<p class="error">Đề này đang tắt “Cho xem đáp án, lời giải” nên học sinh chưa thấy video. Bật ở Quản lý đề → Cài đặt.</p>'}
+    <div class="row" style="margin:10px 0"><button class="btn small primary" data-act="vid-pdf" data-code="${esc(E.code)}">Tải PDF đề này (${g.qs.length} câu)</button>
+      <button class="btn small" data-act="vid-msg" data-code="${esc(E.code)}">Chép lời nhắn gửi học sinh</button><span class="hint" role="status" data-vidmsg="${esc(E.code)}"></span></div>
+    ${vidAll(g)}
+    ${g.qs.map(x => vidItem(g, x)).join('')}`;
+}
+function vidInput(E, n, saved, label){
+  const key = E.code + ':' + n, val = key in S.vid.draft ? S.vid.draft[key] : saved, L = vidParse(saved);
+  return `<div class="row" style="margin-top:10px"><input class="input vidin" data-vk="${esc(key)}" value="${esc(val)}" placeholder="Dán link video YouTube hoặc Drive" aria-label="${label}">
+      <button class="btn small primary" data-act="vid-save">Lưu link</button>
+      <a class="btn small" data-vidopen href="${L ? esc(L.open) : '#'}" target="_blank" rel="noopener"${L ? '' : ' hidden'}>Mở thử</a>`;
+}
+function vidAll(g){
+  const saved = g.links.chung || '', L = vidParse(saved);
+  return `<article class="rv vidq" data-k="${esc(g.E.code)}:chung"><div class="qhead"><span class="qnum">Video chung cả đề</span><span class="mark ${L ? 'ok' : ''}" data-vidst>${L ? 'Đã có video' : 'Chưa có video'}</span></div>
+    <p class="hint">Mọi em đã làm đề này đều thấy.</p>
+    ${vidInput(g.E, 'chung', saved, 'Link video chung cả đề')}</div>
+    <span class="hint" role="status" data-vidone></span></article>`;
+}
+function vidItem(g, x){
+  const E = g.E, n = x.q.n, key = E.code + ':' + n, saved = g.links[n] || '', L = vidParse(saved);
+  const img = (r, alt) => `<img class="qimg" data-ref="${esc(r)}" alt="${alt}">`;
+  return `<article class="rv vidq" data-k="${esc(key)}"><div class="qhead"><span class="qnum">Câu ${n}</span><span><span class="mark bad">${x.who.length} em sai</span> · <span class="mark ${vidTodo(x) ? 'bad' : 'ok'}">${vidTodo(x) ? vidTodo(x) + ' em chưa làm lại' : 'đã làm lại hết'}</span> · <span class="mark ${L ? 'ok' : ''}" data-vidst>${L ? 'Đã có video' : 'Chưa có video'}</span></span></div>
+    <div class="row" style="margin-bottom:8px">${x.who.map(w => `<span class="chip ${w.fixed ? 'ok' : 'bad'}">${esc(w.name)}: ${w.fixed ? 'đã làm lại đúng ✓' : 'chưa làm lại đúng'}</span>`).join('')}${x.ans != null && x.q.type !== 'es' ? `<span class="hint">Đáp án: ${esc(x.ans)}</span>` : ''}</div>
+    ${(x.q.q || []).map(r => img(r, 'Đề câu ' + n)).join('')}
+    ${x.sol.length ? `<details><summary>Xem lời giải</summary>${x.sol.map(r => img(r, 'Lời giải câu ' + n)).join('')}</details>` : '<p class="hint">Câu này chưa có ảnh lời giải.</p>'}
+    ${vidInput(E, n, saved, 'Link video câu ' + n)}
+      <button class="btn small" data-act="vid-pdf" data-code="${esc(E.code)}" data-n="${n}">Tải PDF câu này</button></div>
+    <span class="hint" role="status" data-vidone></span></article>`;
+}
+async function loadVid(){
+  const prev = S.vid || {};
+  S.vid = { list: prev.list, open: prev.open || new Set(), draft: prev.draft || {} };
+  const V = S.vid;
+  try {
+    const [exams, subs, keys, prac] = await Promise.all([S.be.list('exams'), S.be.list('subs'), S.be.list('keys'), S.be.list('practice')]);
+    const mastered = {}; prac.forEach(p => { mastered[p.nameKey || p.id] = p.mastered || {}; });
+    const keyBy = new Map(keys.map(k => [k.code || k.id, k]));
+    const list = [];
+    for (const E of exams.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))){
+      const mine = subs.filter(s => s.code === E.code && s.status === 'done');
+      if (!mine.length) continue;
+      const stu = new Map();
+      mine.forEach(s => { const nk = s.nameKey || normName(s.name); if (!stu.has(nk)) stu.set(nk, { name: s.name, subs: [] }); stu.get(nk).subs.push(s); });
+      const wrongBy = [...stu].map(([nk, r]) => ({ nk, name: r.name, subs: r.subs, set: vidWrong(E, r.subs) }));
+      const key = keyBy.get(E.code) || {};
+      const qs = (E.questions || []).map(q => ({ q, who: wrongBy.filter(w => w.set.has(String(q.n))).map(w => ({ name: w.name, fixed: vidFixed(E, String(q.n), w.subs, mastered[w.nk]) })), ans: (key.answers || {})[q.n], sol: (key.sol || {})[q.n] || [] })).filter(x => x.who.length);
+      if (qs.length) list.push({ E, qs });
+    }
+    await Promise.all(list.map(async g => { g.links = await vidLinks(g.E.code); }));
+    if (!V.open.size && list.length && !prev.list) V.open.add(list[0].E.code);
+    if (S.vid !== V) return;
+    V.list = list;
+  } catch(e){ V.error = 'Không tải được câu sai: ' + (e.message || e); }
+  paintVid();
+}
+function vidAfter(){ hydrate($('#tpanel')); }
+function paintVid(){ if (S.view === 'teacher' && S.ttab === 'video'){ $('#tpanel').innerHTML = videoTab(); vidAfter(); } }
+const vidGroup = code => ((S.vid && S.vid.list) || []).find(g => g.E.code === code);
+
+async function vidSave(btn){
+  const art = btn.closest('.vidq'), inp = art.querySelector('.vidin'), msg = art.querySelector('[data-vidone]');
+  const [code, n] = art.dataset.k.split(':'), g = vidGroup(code), url = inp.value.trim(), L = vidParse(url);
+  if (url && !L){ msg.textContent = 'Link chưa đúng. Dán lại link bắt đầu bằng https://'; return; }
+  btn.disabled = true; msg.textContent = 'Đang lưu…';
+  try {
+    const cur = await S.be.get('config', 'video_' + code), links = { ...((cur && cur.links) || {}) };
+    if (url) links[n] = url; else delete links[n];
+    await S.be.set('config', 'video_' + code, { code, links, at: Date.now() });
+    g.links = links; delete S.vid.draft[art.dataset.k];
+    const st = art.querySelector('[data-vidst]'), a = art.querySelector('[data-vidopen]');
+    st.textContent = L ? 'Đã có video' : 'Chưa có video'; st.classList.toggle('ok', !!L);
+    a.hidden = !L; a.href = L ? L.open : '#';
+    const c = art.closest('.vidde').querySelector('[data-vidcount]'); c.textContent = g.qs.filter(x => vidParse(links[x.q.n])).length;
+    art.closest('.vidde').querySelector('[data-vidchung]').textContent = vidParse(links.chung) ? ' · có video chung' : '';
+    msg.textContent = !url ? 'Đã gỡ link.' : n === 'chung' ? 'Đã lưu. Mọi em đã làm đề này sẽ thấy video.' : 'Đã lưu. Học sinh làm sai câu này sẽ thấy video.';
+  } catch(e){ msg.textContent = 'Chưa lưu được: ' + (e.message || e); }
+  btn.disabled = false;
+}
+async function vidCopy(code){
+  const g = vidGroup(code), msg = $(`[data-vidmsg="${code}"]`);
+  const url = location.origin + location.pathname.replace(/[^/]*$/, 'thi-toan.html');
+  const text = `Thầy đã có video chữa bài đề “${g.E.title}”. Em vào ${url} , đăng nhập Học sinh, mở mục ${VID_PAGE}, tìm “Bài đã làm và luyện tập” rồi bấm “Video cần xem”.`;
+  try { await navigator.clipboard.writeText(text); msg.textContent = 'Đã chép. Dán vào Zalo gửi các em.'; }
+  catch(e){ await modal({ title: 'Chép lời nhắn này', html: `<textarea class="input" rows="5" readonly>${esc(text)}</textarea>`, ok: 'Xong', cancel: '' }); }
+}
+
+/* PDF: mỗi câu một trang = dòng tiêu đề + ảnh đề + lời giải. Không ghi tên học sinh. */
+const vidImg = u => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Có ảnh bị hỏng')); i.src = u; });
+async function vidCanvas(g, x){
+  const get = async refs => { const us = await Promise.all(refs.map(imgUrl)); if (us.some(u => !u)) throw new Error('Không tải được ảnh câu ' + x.q.n); return Promise.all(us.map(vidImg)); };
+  const qi = await get(x.q.q || []), si = await get(x.sol);
+  const W = Math.max(900, ...[...qi, ...si].map(i => i.naturalWidth)), P = 30, F = Math.round(W / 38), L = Math.round(F * 1.55);
+  const cv = document.createElement('canvas'), c = cv.getContext('2d'), font = `700 ${F}px "Be Vietnam Pro", Arial, sans-serif`;
+  const wrap = t => { c.font = font; const o = []; let l = ''; String(t).split(' ').forEach(p => { const y = l ? l + ' ' + p : p; if (l && c.measureText(y).width > W){ o.push(l); l = p; } else l = y; }); o.push(l); return o; };
+  const head = wrap(`Câu ${x.q.n} · Mã đề ${g.E.code} · ${g.E.title}`);
+  const parts = [...head, ...qi, ...(si.length ? [...wrap('Lời giải' + (x.ans != null && x.q.type !== 'es' ? ` (đáp án: ${x.ans})` : '')), ...si] : wrap(x.ans != null ? `Đáp án: ${x.ans}` : ''))];
+  const hOf = t => typeof t === 'string' ? L : t.naturalHeight + 18;
+  cv.width = W + 2 * P; cv.height = parts.reduce((a, t) => a + hOf(t), 2 * P);
+  c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height); c.font = font; c.textBaseline = 'top'; c.fillStyle = '#15213B';
+  let y = P; parts.forEach(t => { if (typeof t === 'string') c.fillText(t, P, y); else c.drawImage(t, P, y + 9); y += hOf(t); });
+  return cv;
+}
+async function vidPdf(btn){
+  const code = btn.dataset.code, n = btn.dataset.n;
+  const jobs = [];
+  (code ? [vidGroup(code)] : S.vid.list).forEach(g => g.qs.forEach(x => { if (!n || String(x.q.n) === n) jobs.push([g, x]); }));
+  const msgEl = () => n ? btn.closest('.vidq').querySelector('[data-vidone]') : $(`[data-vidmsg="${code || 'all'}"]`);
+  const say = t => { const el = msgEl(); if (el) el.textContent = t; };
+  const name = n ? `${code}_Cau_${n}.pdf` : code ? `${code}_cau_sai.pdf` : `cau_sai_${VID_FILE}.pdf`;
+  btn.disabled = true;
+  try {
+    if (!window.jspdf) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+    let pdf = null, i = 0;
+    for (const [g, x] of jobs){
+      say(`Đang tạo file… câu ${++i}/${jobs.length}`);
+      const cv = await vidCanvas(g, x), k = Math.min(600 / cv.width, 14000 / cv.height), pw = cv.width * k, ph = cv.height * k, o = pw > ph ? 'l' : 'p';
+      if (pdf) pdf.addPage([pw, ph], o); else pdf = new window.jspdf.jsPDF({ unit: 'pt', format: [pw, ph], orientation: o, compress: true });
+      pdf.addImage(cv.toDataURL('image/jpeg', .93), 'JPEG', 0, 0, pw, ph);
+    }
+    await S.be.save(name, pdf.output('blob'));
+    say('Đã tải ' + name + ' (xem trong thư mục Downloads).');
+  } catch(e){ say('Chưa tạo được file: ' + (e.message || e) + '. Bấm lại.'); }
+  btn.disabled = false;
+}
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-act^="vid-"]'); if (!b || b.disabled) return;
+  const a = b.dataset.act;
+  if (a === 'vid-play'){
+    const box = b.closest('.vidbox');
+    box.insertAdjacentHTML('beforeend', `<iframe class="vidframe" src="${esc(box.dataset.src)}" title="Video chữa bài" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe>`);
+    b.remove();
+  } else if (a === 'vid-jump'){ const v = $('#app .vidbox'); if (v) v.closest('article').scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+  else if (a === 'vid-reload'){ if (S.vid) S.vid.error = ''; loadVid(); }
+  else if (a === 'vid-save') vidSave(b);
+  else if (a === 'vid-msg') vidCopy(b.dataset.code);
+  else if (a === 'vid-pdf') vidPdf(b);
+});
+document.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.vk; if (k && S.vid) S.vid.draft[k] = e.target.value; });
+document.addEventListener('toggle', e => {
+  const d = e.target; if (!d.classList || !d.classList.contains('vidde') || !S.vid) return;
+  const g = vidGroup(d.dataset.code), body = d.querySelector('.vidbody');
+  if (!d.open){ S.vid.open.delete(d.dataset.code); return; }
+  S.vid.open.add(d.dataset.code);
+  if (g && !body.firstElementChild){ body.innerHTML = vidBody(g); hydrate(body); }
+}, true);
+
+/* ---------------- đề của em: đề cần làm và đề cần xem lại, không phải nhớ mã ---------------- */
+const tdSeen = () => !S.h.preview && S.h.loaded;
+function tdLists(){
+  const now = Date.now(), done = new Set((S.h.items || []).map(x => x.exam.code)), doing = S.h.doing || new Set();
+  const todo = (S.h.all || []).filter(E => !done.has(E.code) && (E.questions || []).length && !(E.closeAt && now > E.closeAt))
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  const isDoing = E => { const s = loadSess(E.code); return doing.has(E.code) || !!(s && s.status === 'doing' && normName(s.name) === S.h.key); };
+  const open = todo.filter(E => !(E.openAt && now < E.openAt)).map(E => ({ E, doing: isDoing(E) })).sort((a, b) => b.doing - a.doing);
+  const wait = todo.filter(E => E.openAt && now < E.openAt).sort((a, b) => a.openAt - b.openAt);
+  const again = (S.h.items || []).map(x => ({ ...x, wrong: wrongItems(true, x.exam.code).length })).filter(x => x.videos || x.wrong);
+  return { open, wait, again };
+}
+function tdRows(rows){
+  if (rows.length <= 5) return `<div class="mine">${rows.join('')}</div>`;
+  return `<div class="mine">${rows.slice(0, 5).join('')}</div><details class="td-more"><summary>Xem thêm ${rows.length - 5} đề</summary><div class="mine">${rows.slice(5).join('')}</div></details>`;
+}
+const tdRow = (title, info, right) => `<div class="mine-row"><div><div class="mine-t">${title}</div><span class="hint">${info}</span></div><div class="row end">${right}</div></div>`;
+function todoHTML(){
+  if (S.h.preview) return '';
+  if (S.h.loading) return '<p class="hint" role="status">Đang tải đề của em…</p>';
+  if (!S.h.loaded) return `<div class="notice">Muốn thấy ngay các đề cần làm: ${rosterOn() ? 'chọn' : 'nhập'} tên em ở mục “Bài đã làm và luyện tập” bên dưới rồi bấm nút xem. Lần sau trang tự nhớ.</div>`;
+  const { open, wait, again } = tdLists(), sets = setsHTML();
+  const go = x => `<button class="btn primary" data-act="td-go" data-code="${esc(x.E.code)}">${x.doing ? 'Làm tiếp' : 'Vào thi'}</button>`;
+  const need = open.map(x => tdRow(esc(x.E.title), `${x.doing ? 'Em đang làm dở. ' : ''}${+x.E.duration ? x.E.duration + ' phút' : ''}${x.E.closeAt ? ` · đóng lúc ${fmtDate(x.E.closeAt)}` : ''}`, go(x)))
+    .concat(wait.map(E => tdRow(esc(E.title), `Mở lúc ${fmtDate(E.openAt)}`, '<span class="chip wait">Chưa đến giờ</span>')));
+  const rv = again.map(x => tdRow(esc(x.exam.title), x.exam.showScore ? `Điểm ${fmtNum(x.sub.score)}` : 'Đã nộp',
+    `${x.videos ? `<button class="btn small primary" data-act="h-view" data-code="${esc(x.exam.code)}">▶ Video cần xem (${x.videos})</button>` : ''}${x.wrong ? `<button class="btn small" data-act="td-practice" data-code="${esc(x.exam.code)}">Luyện ${x.wrong} câu sai</button>` : ''}`));
+  return `<div class="row between"><h1 style="margin:0">Đề của em</h1><button class="btn small" data-act="td-reload">Tải lại</button></div>
+    <p class="lede">Chào ${esc(S.h.name)}. ${open.length ? `Em còn <strong>${open.length}</strong> đề cần làm.` : 'Em không còn đề nào đang chờ làm.'}</p>
+    ${need.length ? `<div class="panel td-need"><h3 style="margin-top:0">Cần làm</h3>${tdRows(need)}</div>` : ''}
+    ${sets}
+    ${rv.length ? `<div class="panel td-again"><h3 style="margin-top:0">Cần xem lại</h3>${tdRows(rv)}</div>` : ''}`;
+}
+function paintTodo(){
+  const el = $('#todo'); if (!el) return;
+  if (S.h.loading && el.dataset.has) return;      // đang tải lại thì giữ danh sách cũ
+  const h = todoHTML();
+  if (el._h !== h){ el.innerHTML = h; el._h = h; }
+  el.dataset.has = tdSeen() ? '1' : '';
+  if (tdSeen() && window.parent !== window) window.parent.postMessage({ mtTodo: tdLists().open.length }, location.origin);
+}
+async function myAuto(){
+  if (S.view !== 'student' || S.h.preview || S.tdBusy) return;
+  S.tdBusy = true;
+  try {
+    const luot = S.hTurn;
+    await loadRoster();
+    if (S.hTurn !== luot) return;   // em vừa tự bấm xem tên khác
+    const name = S.h.loaded ? S.h.name : (LS.getJSON('tt_student') || {}).name;
+    if (!name || S.view !== 'student') return;
+    if (!S.h.loaded){   // tự mở đúng như khi em tự bấm: tên phải có trong lớp, đúng mã cá nhân đã lưu
+      const r = rosterOf(name);
+      if (rosterOn() && !r) return;
+      if (pinOn() && LS.get('tt_pin_' + r.key) !== String(r.pin)) return;
+    }
+    S.tdAt = Date.now();
+    await loadMine(name);
+  } finally { S.tdBusy = false; }
+}
+async function tdGo(code){
+  const inp = $('#code'); if (!inp) return;
+  inp.value = code; await checkCode();
+  const box = $('#code'); if (box) box.closest('.panel').scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act^="td-"]'); if (!b) return;
+  if (b.dataset.act === 'td-go') tdGo(b.dataset.code);
+  else if (b.dataset.act === 'td-reload') myAuto();
+  else if (b.dataset.act === 'td-practice') startPractice(wrongItems(true, b.dataset.code));
+});
+const tdWake = () => { if (!document.hidden && S.view === 'student' && Date.now() - (S.tdAt || 0) > 60000) myAuto(); };
+window.addEventListener('focus', tdWake);
+document.addEventListener('visibilitychange', tdWake);
+setInterval(() => { if (S.view === 'student' && tdSeen()) paintTodo(); }, 30000);   // đến giờ mở đề thì tự hiện nút
 
 /* ---------------- kho câu sai (giáo viên) ---------------- */
 async function loadBank(){
@@ -3249,7 +3575,7 @@ document.addEventListener('click', async e => {
     case 'home': if (S.view === 'exam') return; S.role = null; if (S.h.preview) S.h = { name: '' }; go('home'); break;
     case 'role-teacher': openTeacher(); break;
     case 'role-student': loadRoster().then(() => { if (S.view === 'student') render(); }); S.role = 'student'; if (S.h.preview) S.h = { name: '' }; go('student'); break;
-    case 'ttab': stopLive(); S.ttab = el.dataset.k; render(); if (S.ttab !== 'create') loadExams(); if (S.ttab === 'psets') loadPsets(); if (S.ttab === 'bank') loadBank(); if (S.ttab === 'roster') loadRoster(true); break;
+    case 'ttab': stopLive(); S.ttab = el.dataset.k; render(); if (S.ttab !== 'create') loadExams(); if (S.ttab === 'psets') loadPsets(); if (S.ttab === 'bank') loadBank(); if (S.ttab === 'video') loadVid(); if (S.ttab === 'roster') loadRoster(true); break;
     case 'import': doImport(); break;
     case 'q-add': addQ(); break;
     case 'qb-open': toggleQBank(); break;
