@@ -407,7 +407,7 @@ body.in-exam .qimg{-webkit-user-drag:none;pointer-events:auto}
 .td-more>summary{cursor:pointer;padding:10px 2px;color:var(--muted)}
 #todo .panel{margin-bottom:14px}
 #todo:not(:empty){margin-bottom:8px}
-.vidde{border-top:1px solid var(--line);padding:12px 0}
+.vidde{border-top:1px solid var(--line);padding:12px 0;scroll-margin-top:80px}
 .vidde>summary{cursor:pointer}
 .vidde>summary .hint{margin-left:18px}
 .vidin{flex:1 1 260px;min-width:0}
@@ -2702,7 +2702,8 @@ function vidBody(g){
     <div class="row" style="margin:10px 0"><button class="btn small primary" data-act="vid-pdf" data-code="${esc(E.code)}">Tải PDF đề này (${g.qs.length} câu)</button>
       <button class="btn small" data-act="vid-msg" data-code="${esc(E.code)}">Chép lời nhắn gửi học sinh</button><span class="hint" role="status" data-vidmsg="${esc(E.code)}"></span></div>
     ${vidAll(g)}
-    ${g.qs.map(x => vidItem(g, x)).join('')}`;
+    ${g.qs.map(x => vidItem(g, x)).join('')}
+    <div class="row" style="justify-content:center;margin-top:14px"><button class="btn primary" data-act="vid-fold">▲ Thu gọn đề</button></div>`;
 }
 function vidInput(E, n, saved, label){
   const key = E.code + ':' + n, val = key in S.vid.draft ? S.vid.draft[key] : saved, L = vidParse(saved);
@@ -2832,6 +2833,7 @@ document.addEventListener('click', ev => {
     b.remove();
   } else if (a === 'vid-jump'){ const v = $('#app .vidbox'); if (v) v.closest('article').scrollIntoView({ block: 'start', behavior: 'smooth' }); }
   else if (a === 'vid-reload'){ if (S.vid) S.vid.error = ''; loadVid(); }
+  else if (a === 'vid-fold'){ const d = b.closest('.vidde'); d.open = false; d.scrollIntoView({ block: 'start' }); }
   else if (a === 'vid-save') vidSave(b);
   else if (a === 'vid-msg') vidCopy(b.dataset.code);
   else if (a === 'vid-pdf') vidPdf(b);
