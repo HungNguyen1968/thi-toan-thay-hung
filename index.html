@@ -2834,15 +2834,19 @@ async function vidResult(){
   if (S.done !== d || S.view !== 'result') return;
   const rv = $('#app article.rv[data-n]'), h2 = rv && rv.parentElement.querySelector(':scope > h2');
   if (!h2 || $('#vid-need')) return;
-  const chung = vidBox('chung', links.chung), done = [];
+  const chung = vidBox('chung', links.chung), done = [], them = [];
   $$('#app article.rv[data-n]').forEach(art => {
     const n = art.dataset.n;
-    if (!wrong.has(n) || art.querySelector('.vidbox')) return;
+    if (art.querySelector('.vidbox')) return;
     const h = vidBox(n, links[n]); if (!h) return;
-    art.insertAdjacentHTML('beforeend', h); done.push(n);
+    art.insertAdjacentHTML('beforeend', h);
+    const can = wrong.has(n), box = art.querySelector('.vidbox');
+    if (can) box.dataset.can = '1';
+    box.querySelector('.row').insertAdjacentHTML('afterbegin', `<span class="chip ${can ? 'wrong' : 'done'}">${can ? 'Cần xem' : 'Xem thêm'}</span>`);
+    (can ? done : them).push(n);
   });
-  if (!chung && !done.length) return;
-  h2.insertAdjacentHTML('beforebegin', `<div class="notice" id="vid-need"><strong>Video em cần xem:</strong> ${[chung ? 'video chung cả đề' : '', done.length ? 'câu ' + done.join(', ') : ''].filter(Boolean).join(' và ')}.
+  if (!chung && !done.length && !them.length) return;
+  h2.insertAdjacentHTML('beforebegin', `<div class="notice" id="vid-need">${chung || done.length ? `<strong>Video em cần xem:</strong> ${[chung ? 'video chung cả đề' : '', done.length ? 'câu ' + done.join(', ') : ''].filter(Boolean).join(' và ')}. ` : ''}${them.length ? `<strong>Xem thêm:</strong> câu ${them.join(', ')}. ` : ''}
     ${done.length ? '<button class="btn small" data-act="vid-jump">Tới câu cần xem</button>' : ''}${chung}</div>`);
 }
 
@@ -2999,7 +3003,7 @@ document.addEventListener('click', ev => {
     XEM.theo(vidMeta(box), box.lastElementChild);
     XEM.hoi(vidMeta(box), box);
     b.remove();
-  } else if (a === 'vid-jump'){ const v = $('#app .vidbox'); if (v) v.closest('article').scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+  } else if (a === 'vid-jump'){ const v = $('#app .vidbox[data-can]'); if (v) v.closest('article').scrollIntoView({ block: 'start', behavior: 'smooth' }); }
   else if (a === 'vid-reload'){ if (S.vid) S.vid.error = ''; loadVid(); }
   else if (a === 'vid-fold'){ const d = b.closest('.vidde'); d.open = false; d.scrollIntoView({ block: 'start' }); }
   else if (a === 'vid-save') vidSave(b);
