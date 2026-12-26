@@ -78,6 +78,12 @@ a{color:var(--blue)}
 .cd .t{flex:1;min-width:200px;font-weight:700;font-size:17px}
 .cd .t small{display:block;font-weight:500;color:var(--muted);font-size:14px}
 /* quản trị */
+.xvscroll{overflow-x:auto}
+#show .xv-hoi{margin:0;padding:10px 12px}
+#show .xv-hoi .btn{background:#1c2436;border-color:#3b4761;color:#fff;min-height:44px;font-size:16px}
+#show .xv-hoi span{color:#cbd5e1}
+#ad-xem [aria-pressed="true"]{background:var(--pen);border-color:var(--pen);color:var(--pen-ink)}
+#ad-xem details{margin-top:10px}
 table.ad{width:100%;border-collapse:collapse;font-size:15px}
 table.ad td,table.ad th{padding:6px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}
 .items{display:grid;gap:6px}
@@ -495,7 +501,7 @@ async function drawLuot(){
   const box = $('#ad-luot'); if (!box) return;
   let a; try { a = await flist('dd', LUOT); } catch(e){ box.innerHTML = '<p class="err">Chưa tải được thống kê. Bấm Cập nhật để thử lại.</p>'; return; }
   box.innerHTML = `<table class="ad"><tr><th>Học sinh</th><th>Số lần vào</th><th>Tổng thời gian</th><th>Vào gần nhất</th></tr>${ROSTER.map(x => {
-    const l = a.filter(v => v.key === x.key).sort((p, q) => q.start - p.start);
+    const l = a.filter(v => !v.loai && v.key === x.key).sort((p, q) => q.start - p.start);
     return `<tr><td><b>${esc(x.name)}</b></td><td><b>${l.length}</b></td><td><b>${fmtDur(l.reduce((t, v) => t + (v.sec || 0), 0))}</b></td><td>${l.length ? fmtTime(l[0].start) : 'Chưa vào'}</td></tr>
       ${l.length ? `<tr><td colspan="4"><details><summary>Xem từng lần vào${l.length > 30 ? ' (30 lần gần nhất)' : ''}</summary>${l.slice(0, 30).map(v => `<div class="meta">${fmtTime(v.start)} · ${fmtDur(v.sec)}</div>`).join('')}</details></td></tr>` : ''}`; }).join('')}</table>`;
 }
@@ -554,7 +560,7 @@ function renderRef(){
   const pick = !asT() ? '' : `<div class="lops">${LOPS.map(l => `<button data-act="reflop" data-lop="${l}" aria-pressed="${l === lop}">LỚP ${l}<small>${all.filter(c => lopOf(c) === l).length} chuyên đề</small></button>`).join('')}</div>`;
   const add = asT() ? `<div class="row" style="margin-bottom:12px"><button class="btn small primary" data-act="refadd">${list.length ? 'Thêm hoặc sửa' : '+ Thêm chuyên đề'} lớp ${lop}</button></div>` : '';
   $('#v-ref').innerHTML = '<h2 class="muc">Học thêm</h2>' + pick + add + (list.length ? `<div class="card"><div class="cds" style="margin-top:0">${list.map(({ c, i }) => `<div class="cd" data-ri="${i}">
-    <span class="t">${esc(c.ten || 'Chuyên đề')}${c.de ? `<small>Lấy từ: ${esc(c.de)}</small>` : ''}</span>
+    <span class="t">${esc(c.ten || 'Chuyên đề')}${!isT() && daXem().includes(c.video) ? ' <span class="chip done">✓ Đã xem video</span>' : ''}${c.de ? `<small>Lấy từ: ${esc(c.de)}</small>` : ''}</span>
     ${c.file || parseLink(c.link) ? '<button class="btn small primary" data-act="refopen">Trình chiếu</button>' : ''}
     ${parseLink(c.video) ? '<button class="btn small" data-act="refvideo">Xem video</button>' : ''}</div>`).join('')}</div></div>`
     : `<div class="card empty">${lop ? `Thầy chưa đưa chuyên đề tham khảo lớp ${lop} nào lên.` : 'Trang chưa biết em học lớp nào. Em báo thầy ghi lớp giúp.'}</div>`);
@@ -589,6 +595,7 @@ async function renderAdmin(){
   <div class="card"><div class="row"><h2 style="flex:1">Các em vào trang Học</h2><button class="btn small" id="ad-luot-new">Cập nhật</button></div>
     <div id="ad-luot"><p class="meta">Đang tải…</p></div>
     <p class="meta">Chỉ tính lúc trang Học đang hiện trên màn hình. Rời trang quá 30 phút rồi quay lại thì tính là một lần mới.</p></div>
+  ${boxXem()}
   <details class="card de"><summary><span class="ten">Mã đăng nhập và khoá học sinh</span></summary><div class="than">
     <p class="meta">Các em vào bằng tên và mã cá nhân 4 số của trang Thi Toán. Thêm em hoặc đổi mã ở trang đó xong, thầy mở lại trang Học một lần là khớp.</p>
     ${ROSTER.length ? `<table class="ad">${ROSTER.map(x => { const off = LOCKED.includes(x.key); return `<tr data-hs="${esc(x.key)}"><td><b>${esc(x.name)}</b>${x.cls ? ` <span class="meta">${esc(x.cls)}</span>` : ''}</td>
@@ -603,7 +610,7 @@ async function renderAdmin(){
   ${adminRef()}
   ${oldCd()}
   </div>`;
-  drawLuot();
+  drawLuot(); taiXem();
 }
 /* Chuyên đề trước đây gắn với đề thi: thầy bấm nút để xoá hẳn (kèm file). File còn dùng ở Tham khảo thì giữ lại. */
 const oldKeys = () => Object.keys(CD).filter(k => k !== REF);
@@ -757,9 +764,173 @@ document.addEventListener('change', ev => {
   viewKey = x.value; render();
 });
 
+/* ====== đo việc xem video: mỗi lần bấm xem là một dòng trong hoc_luot (loai = 'xem') của Firebase Đề 9-10 điểm ====== */
+const XEM = (() => {
+  const URL0 = 'https://firestore.googleapis.com/v1/projects/de-du-doan-toan/databases/(default)/documents/hoc_luot/';
+  const KEY = 'AIzaSyCqIfXkIdx9bQnAgtpKBi3-LbJUS0QJe-U';
+  let ds = [], dem = 0;
+  function luu(c){
+    c.gui = Date.now();
+    const f = { loai: { stringValue: 'xem' } };
+    ['key', 'nguon', 'de', 'cau', 'ten'].forEach(k => f[k] = { stringValue: String(c[k] || '') });
+    ['start', 'last', 'sec', 'pct'].forEach(k => f[k] = { integerValue: String(Math.round(c[k] || 0)) });
+    f.ngoai = { booleanValue: !!c.ngoai };
+    fetch(URL0 + encodeURIComponent(c.id) + '?key=' + KEY, { method: 'PATCH', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: f }) }).catch(() => {});
+  }
+  const moi = m => { const now = Date.now(); return { ...m, id: 'xem_' + m.key + '_' + now + '_' + (++dem), start: now, last: now, sec: 0, pct: 0 }; };
+  const hien = () => { try { return document.visibilityState === 'visible' && !(window.frameElement && !window.frameElement.getClientRects().length); } catch(e){ return document.visibilityState === 'visible'; } };
+  const laYT = src => /youtube(-nocookie)?\.com\/embed\//.test(src);
+  /* thêm tham số để YouTube báo lại đang phát hay tạm dừng */
+  const src = u => !laYT(u) ? u : u + (u.includes('?') ? '&' : '?') + 'enablejsapi=1' + (/^https?:/.test(location.protocol) ? '&origin=' + encodeURIComponent(location.origin) : '');
+  function theo(meta, frame){
+    if (!meta || !meta.key || !frame) return;
+    const c = { ...moi(meta), frame, state: -1, nghe: false, mo: Date.now(), t: Date.now() };
+    ds.push(c); luu(c);
+    if (laYT(frame.src)){
+      const chao = () => { try { frame.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: c.id, channel: 'widget' }), '*'); } catch(e){} };
+      let n = 0; const h = setInterval(() => { if (c.nghe || ++n > 20 || !frame.isConnected) return clearInterval(h); chao(); }, 500);
+      frame.addEventListener('load', chao);
+    }
+  }
+  function ngoai(meta){ if (meta && meta.key) luu({ ...moi(meta), ngoai: true }); }
+  function dong(c){ ds = ds.filter(x => x !== c); luu(c); }
+  function nhip(){
+    const now = Date.now();
+    ds.slice().forEach(c => {
+      const dt = Math.min(now - c.t, 3000) / 1000; c.t = now;
+      if (!c.frame.isConnected || !c.frame.getClientRects().length) return dong(c);
+      /* YouTube: chỉ tính lúc đang phát. Drive hay link khác không báo trạng thái: tính lúc khung đang hiện, tối đa 60 phút */
+      const uoc = !c.nghe && (!laYT(c.frame.src) || now - c.mo > 12000);
+      if (hien() && (c.nghe ? c.state === 1 : uoc && now - c.mo < 3600000)){ c.sec += dt; c.last = now; if (now - c.gui > 15000) luu(c); }
+    });
+  }
+  window.addEventListener('message', ev => {
+    const c = ds.find(x => x.frame.contentWindow === ev.source); if (!c || !/youtube/.test(ev.origin)) return;
+    let d; try { d = JSON.parse(ev.data); } catch(e){ return; }
+    const i = d && d.info; if (!i || typeof i !== 'object') return;
+    c.nghe = true;
+    if (typeof i.playerState === 'number'){ const cu = c.state; c.state = i.playerState; if (cu === 1 && c.state !== 1) luu(c); }
+    if (i.duration > 0) c.dur = i.duration;
+    if (typeof i.currentTime === 'number' && c.dur && c.state === 1) c.pct = Math.max(c.pct, Math.min(100, i.currentTime / c.dur * 100));
+  });
+  setInterval(nhip, 1000);
+  const het = () => ds.forEach(luu);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') het(); });
+  window.addEventListener('pagehide', het);
+  /* sau video: em báo đã hiểu hay chưa. Mỗi video một dòng, bấm lại thì ghi đè */
+  function hoi(meta, cho){
+    if (!meta || !meta.key || !cho) return;
+    const id = ('hieu_' + meta.key + '_' + meta.nguon + '_' + meta.de + '_' + (meta.cau || '')).replace(/[^A-Za-z0-9_-]+/g, '-').slice(-300);
+    const nho = () => { try { return localStorage.getItem(id); } catch(e){ return null; } };
+    const hang = document.createElement('div'); hang.className = 'row xv-hoi'; hang.style.cssText = 'margin-top:10px;justify-content:center';
+    hang.innerHTML = '<button type="button" class="btn small" data-h="1">👍 Em hiểu</button><button type="button" class="btn small" data-h="0">🤔 Chưa hiểu</button><span class="hint meta" role="status"></span>';
+    const ve = v => hang.querySelectorAll('button').forEach(b => { const on = b.dataset.h === v; b.setAttribute('aria-pressed', on); b.style.outline = on ? '3px solid currentColor' : ''; });
+    ve(nho());
+    hang.addEventListener('click', async ev => {
+      const b = ev.target.closest('button'); if (!b) return;
+      const v = b.dataset.h, say = hang.querySelector('span'); ve(v); say.textContent = 'Đang gửi…';
+      const f = { loai: { stringValue: 'hieu' }, hieu: { booleanValue: v === '1' }, start: { integerValue: String(Date.now()) } };
+      ['key', 'nguon', 'de', 'cau', 'ten'].forEach(k => f[k] = { stringValue: String(meta[k] || '') });
+      try {
+        const r = await fetch(URL0 + encodeURIComponent(id) + '?key=' + KEY, { method: 'PATCH', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: f }) });
+        if (!r.ok) throw 0;
+        try { localStorage.setItem(id, v); } catch(e){}
+        say.textContent = v === '1' ? 'Đã ghi. Giỏi lắm!' : 'Đã báo thầy. Em sẽ được giảng lại.';
+      } catch(e){ ve(nho()); say.textContent = 'Chưa gửi được, em bấm lại.'; }
+    });
+    cho.appendChild(hang);
+  }
+  return { hoi, src, theo, ngoai, xem: () => ds };
+})();
+const daXemKey = () => 'hoc_daxem_' + (ME && ME.key);
+const daXem = () => { try { return JSON.parse(ls.get(daXemKey()) || '[]'); } catch(e){ return []; } };
+setInterval(() => { if (!ME || ME.role !== 'student') return; XEM.xem().forEach(c => { if (c.sec >= 30){ const a = daXem(); if (!a.includes(c.de)){ ls.set(daXemKey(), JSON.stringify([...a, c.de])); if (TAB === 'cd'){ renderRef(); locChuyenDe(); } } } }); }, 3000);
+/* ====== thống kê xem video (thầy) ====== */
+const NGUON = { toan: 'Thi Toán', dd: 'Đề 9-10', hoc: 'Trang Học' };
+const XEM_DU = 5;                       // nghe từ 5 giây mới tính là một lần
+let XV_NGAY = 0, XV = [], XH = [], XV_SAI = null;
+const khoaTen = s => khongDau(s || '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
+const fmtGiay = s => s < 60 ? Math.round(s) + ' giây' : fmtDur(s);
+const idVideo = v => v.nguon === 'hoc' ? 'hoc|' + v.de : v.nguon + '|' + v.de + '|' + v.cau;
+const tenCau = v => v.cau === 'chung' ? 'video chung' : v.cau ? 'câu ' + v.cau : '';
+function boxXem(){
+  return `<div class="card" id="ad-xem"><div class="row"><h2 style="flex:1">Xem video chữa bài</h2>
+    <button class="btn small" data-xv="ngay" data-n="7" aria-pressed="${XV_NGAY === 7}">7 ngày</button><button class="btn small" data-xv="ngay" data-n="0" aria-pressed="${!XV_NGAY}">Tất cả</button>
+    <button class="btn small" data-xv="moi">Cập nhật</button></div><div id="xv-body"><p class="meta">Đang tải…</p></div>
+    <div class="row" style="margin-top:12px"><button class="btn small primary" data-xv="sai">Câu sai nào chưa nghe?</button></div><div id="xv-sai"></div>
+    <p class="meta">Chỉ tính thời gian video YouTube đang phát và trang đang hiện. Video Drive tính theo lúc khung đang mở. Bấm “Mở YouTube” thì chỉ ghi là đã mở, không đo được giờ.</p></div>`;
+}
+function gomXem(list){
+  const m = new Map();
+  list.forEach(v => {
+    const k = idVideo(v), g = m.get(k) || { v, lan: 0, sec: 0, pct: 0, mo: 0, last: 0 };
+    if ((v.sec || 0) >= XEM_DU) g.lan++; else g.mo++;
+    g.sec += v.sec || 0; g.pct = Math.max(g.pct, v.pct || 0); g.last = Math.max(g.last, v.last || 0); if (v.ten) g.v = v;
+    m.set(k, g);
+  });
+  return [...m.values()].sort((a, b) => b.last - a.last);
+}
+function veXem(){
+  const box = $('#xv-body'); if (!box) return;
+  const tu = XV_NGAY ? Date.now() - XV_NGAY * 86400000 : 0, all = XV.filter(v => v.start >= tu);
+  const rows = ROSTER.map(x => ({ x, g: gomXem(all.filter(v => v.key === x.key)) })).filter(r => r.g.length || XV.some(v => v.key === r.x.key));
+  const bao = (key, v) => XH.find(h => h.key === key && idVideo(h) === idVideo(v));
+  const lai = ROSTER.map(x => ({ x, a: XH.filter(h => h.key === x.key && !h.hieu).sort((a, b) => b.start - a.start) })).filter(r => r.a.length);
+  const canGiang = !lai.length ? '' : `<div class="card err" id="xv-lai"><b>Cần giảng lại</b>${lai.map(({ x, a }) => `<div style="margin-top:6px"><b>${esc(x.name)}</b> chưa hiểu:${a.map(h => `<div class="meta">${esc(NGUON[h.nguon] || '')} · ${esc(h.ten || h.de)}${tenCau(h) ? ' · ' + esc(tenCau(h)) : ''} (${fmtTime(h.start)})</div>`).join('')}</div>`).join('')}</div>`;
+  if (!rows.length){ box.innerHTML = canGiang + '<p class="meta">Chưa em nào mở video.</p>'; return; }
+  box.innerHTML = canGiang + `<div class="xvscroll"><table class="ad"><tr><th>Học sinh</th><th>Video đã nghe</th><th>Tổng thời gian</th><th>Tổng lượt</th><th>Gần nhất</th></tr>${rows.map(({ x, g }) => `<tr><td><b>${esc(x.name)}</b></td>
+      <td><b>${g.filter(r => r.lan).length}</b></td><td><b>${fmtGiay(g.reduce((t, r) => t + r.sec, 0))}</b></td><td><b>${g.reduce((t, r) => t + r.lan, 0)}</b></td><td>${g.length ? fmtTime(g[0].last) : '–'}</td></tr>`).join('')}</table></div>
+    ${rows.filter(r => r.g.length).map(({ x, g }) => `<details data-xk="${esc(x.key)}"><summary><b>${esc(x.name)}</b>: chi tiết từng câu</summary><div class="xvscroll"><table class="ad"><tr><th>Video</th><th>Số lần</th><th>Thời gian</th><th>Nghe tới</th><th>Em báo</th></tr>${g.map(r => `<tr>
+      <td>${esc(NGUON[r.v.nguon] || '')} · ${esc(r.v.ten || r.v.de)}${tenCau(r.v) ? ' · <b>' + esc(tenCau(r.v)) + '</b>' : ''}<br><span class="meta">${fmtTime(r.last)}</span>${r.lan >= 3 ? ' <span class="chip wrong">Nghe nhiều lần, nên hỏi lại</span>' : ''}</td>
+      <td>${r.lan || '<span class="meta">mở, chưa nghe</span>'}</td><td>${r.sec ? fmtGiay(r.sec) : '–'}</td><td>${r.pct >= 90 ? '<span class="chip done">✓ hết</span>' : r.pct ? Math.round(r.pct) + '%' : '–'}</td><td>${(h => !h ? '–' : h.hieu ? '<span class="chip done">Hiểu</span>' : '<span class="chip wrong">Chưa hiểu</span>')(bao(x.key, r.v))}</td></tr>`).join('')}</table></div></details>`).join('')}`;
+}
+async function taiXem(){
+  const box = $('#xv-body'); if (!box) return;
+  try { const a = await flist('dd', 'hoc_luot'); XV = a.filter(v => v.loai === 'xem'); XH = a.filter(v => v.loai === 'hieu'); } catch(e){ box.innerHTML = '<p class="err">Chưa tải được thống kê. Bấm Cập nhật để thử lại.</p>'; return; }
+  veXem();
+}
+/* câu đã từng sai, có gắn video, đề đang cho xem lời giải, mà em chưa nghe */
+async function chuaNghe(){
+  const box = $('#xv-sai'); box.innerHTML = '<p class="meta">Đang đối chiếu bài làm…</p>';
+  try {
+    await taiXem();
+    const thieu = Object.fromEntries(ROSTER.map(x => [x.key, []]));
+    for (const p of ['toan', 'dd']){
+      const [cfg, subs] = await Promise.all([flist(p, 'config'), flist(p, 'subs')]);
+      for (const c of cfg){
+        if (!c._id.startsWith('video_')) continue;
+        const code = c._id.slice(6), links = c.links || {}, E = await fget(p, 'exams', code);
+        if (!E || !E.showAnswers) continue;
+        ROSTER.forEach(x => {
+          const bai = subs.filter(s => s.code === code && s.status === 'done' && (s.nameKey || khoaTen(s.name)) === x.key); if (!bai.length) return;
+          const sai = new Set(); bai.forEach(s => (E.questions || []).forEach((q, i) => { if (s.perQ && s.perQ[i] === 0 && !(q.type === 'es' && !(s.esMarks && s.esMarks[q.n]))) sai.add(String(q.n)); }));
+          const ns = ['chung', ...[...sai].sort((a, b) => a - b)].filter(n => parseLink(links[n]) && !XV.some(v => v.key === x.key && v.nguon === p && v.de === code && v.cau === n && (v.sec >= XEM_DU || v.ngoai)));
+          if (ns.length) thieu[x.key].push({ p, ten: E.title || code, ns });
+        });
+      }
+    }
+    XV_SAI = thieu;
+    box.innerHTML = ROSTER.map(x => { const a = thieu[x.key]; return !a.length ? `<p><b>${esc(x.name)}</b>: <span class="chip done">Không còn video nào chưa mở</span></p>` :
+      `<div style="margin-top:10px"><div class="row"><b style="flex:1">${esc(x.name)}: còn ${a.reduce((t, r) => t + r.ns.length, 0)} video</b><button class="btn small" data-xv="chep" data-k="${esc(x.key)}">Chép lời nhắn Zalo</button></div>
+      ${a.map(r => `<div class="meta">${esc(NGUON[r.p])} · ${esc(r.ten)}: ${esc(r.ns.map(n => tenCau({ cau: n })).join(', '))}</div>`).join('')}</div>`; }).join('');
+  } catch(e){ box.innerHTML = '<p class="err">Chưa đối chiếu được. Kiểm tra mạng rồi bấm lại.</p>'; }
+}
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest('[data-xv]'); if (!b || !isT()) return;
+  const a = b.dataset.xv;
+  if (a === 'ngay'){ XV_NGAY = +b.dataset.n; document.querySelectorAll('[data-xv="ngay"]').forEach(x => x.setAttribute('aria-pressed', +x.dataset.n === XV_NGAY)); veXem(); }
+  else if (a === 'moi') taiXem();
+  else if (a === 'sai') chuaNghe();
+  else if (a === 'chep'){
+    const x = ROSTER.find(r => r.key === b.dataset.k); if (!x || !XV_SAI) return;
+    const t = `${niceName(x.name)} ơi, em còn video chữa câu sai chưa xem:\n` + XV_SAI[x.key].map(r => `- ${NGUON[r.p]}, ${r.ten}: ${r.ns.map(n => tenCau({ cau: n })).join(', ')}`).join('\n') + '\nEm vào trang xem rồi làm lại nhé.';
+    try { await navigator.clipboard.writeText(t); b.textContent = 'Đã chép'; } catch(e){ prompt('Chép lời nhắn này:', t); }
+  }
+});
 /* ====== trình chiếu ====== */
 let SL = [], SI = 0, PDF = null;
 function openShow(title, i, nav){
+  document.querySelectorAll('#show .xv-hoi').forEach(x => x.remove());
   $('#show-t').textContent = title; $('#show-open').hidden = true; $('#show-foot').hidden = !nav;
   document.querySelectorAll('#show [data-s="prev"],#show [data-s="next"],#show [data-s="zoom"],#show-n').forEach(x => x.hidden = !nav);
   $('#show').hidden = false; $('#show').classList.remove('zoom'); $('#show [data-s="zoom"]').textContent = 'Phóng to'; document.body.style.overflow = 'hidden';
@@ -825,10 +996,14 @@ async function openCd(c, which){
   }
   const L = parseLink(which === 'video' ? c.video : c.link); if (!L) return;
   openShow(title, 0, false); SL = []; PDF = null;
-  const o = $('#show-open'); o.hidden = false; o.href = L.open; o.textContent = L.kind === 'yt' ? 'Mở YouTube' : L.kind === 'drive' ? 'Mở trong Drive' : 'Mở trang gốc';
-  $('#stage').innerHTML = `<iframe src="${esc(L.embed)}" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
+  const o = $('#show-open'); o.hidden = false; o.href = L.open; o.onclick = null; o.textContent = L.kind === 'yt' ? 'Mở YouTube' : L.kind === 'drive' ? 'Mở trong Drive' : 'Mở trang gốc';
+  $('#stage').innerHTML = `<iframe src="${esc(which === 'video' ? XEM.src(L.embed) : L.embed)}" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
+  if (which === 'video' && ME.role === 'student' && !SIM){
+    const meta = { key: ME.key, nguon: 'hoc', de: c.video, cau: '', ten: c.ten || 'Chuyên đề' };
+    XEM.theo(meta, $('#stage iframe')); o.onclick = () => XEM.ngoai(meta); XEM.hoi(meta, $('#show'));
+  }
 }
-function closeShow(){ $('#show').hidden = true; $('#stage').innerHTML = ''; document.body.style.overflow = ''; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
+function closeShow(){ document.querySelectorAll('#show .xv-hoi').forEach(x => x.remove()); $('#show').hidden = true; $('#stage').innerHTML = ''; document.body.style.overflow = ''; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
 function go(d){ if (!SL.length) return; const n = SI + d; if (n < 0 || n >= SL.length) return; SI = n; drawSlide(); }
 $('#show').addEventListener('click', ev => {
   const b = ev.target.closest('[data-s]'); if (!b) return;
