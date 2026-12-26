@@ -2713,6 +2713,7 @@ const XEM = (() => {
   const URL0 = 'https://firestore.googleapis.com/v1/projects/de-du-doan-toan/databases/(default)/documents/hoc_luot/';
   const KEY = 'AIzaSyCqIfXkIdx9bQnAgtpKBi3-LbJUS0QJe-U';
   let ds = [], dem = 0;
+  const maVideo = m => ('hieu_' + m.key + '_' + m.nguon + '_' + m.de + '_' + (m.cau || '')).replace(/[^A-Za-z0-9_-]+/g, '-').slice(-300);
   function luu(c){
     c.gui = Date.now();
     const f = { loai: { stringValue: 'xem' } };
@@ -2745,7 +2746,7 @@ const XEM = (() => {
       if (!c.frame.isConnected || !c.frame.getClientRects().length) return dong(c);
       /* YouTube: chỉ tính lúc đang phát. Drive hay link khác không báo trạng thái: tính lúc khung đang hiện, tối đa 60 phút */
       const uoc = !c.nghe && (!laYT(c.frame.src) || now - c.mo > 12000);
-      if (hien() && (c.nghe ? c.state === 1 : uoc && now - c.mo < 3600000)){ c.sec += dt; c.last = now; if (now - c.gui > 15000) luu(c); }
+      if (hien() && (c.nghe ? c.state === 1 : uoc && now - c.mo < 3600000)){ c.sec += dt; c.last = now; try { const k = maVideo(c); localStorage.setItem(k + '_nghe', (+localStorage.getItem(k + '_nghe') || 0) + dt); } catch(e){} if (now - c.gui > 15000) luu(c); }
     });
   }
   window.addEventListener('message', ev => {
@@ -2754,34 +2755,51 @@ const XEM = (() => {
     const i = d && d.info; if (!i || typeof i !== 'object') return;
     c.nghe = true;
     if (typeof i.playerState === 'number'){ const cu = c.state; c.state = i.playerState; if (cu === 1 && c.state !== 1) luu(c); }
-    if (i.duration > 0) c.dur = i.duration;
+    if (i.duration > 0){ c.dur = i.duration; try { localStorage.setItem(maVideo(c) + '_dai', i.duration); } catch(e){} }
     if (typeof i.currentTime === 'number' && c.dur && c.state === 1) c.pct = Math.max(c.pct, Math.min(100, i.currentTime / c.dur * 100));
   });
   setInterval(nhip, 1000);
   const het = () => ds.forEach(luu);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') het(); });
   window.addEventListener('pagehide', het);
-  /* sau video: em báo đã hiểu hay chưa. Mỗi video một dòng, bấm lại thì ghi đè */
+  /* sau video: em báo đã hiểu hay chưa, và hỏi chỗ chưa hiểu. Mỗi video một dòng, gửi lại thì ghi đè.
+     Chỉ gửi được câu hỏi khi đã nghe đủ: nửa video, tối đa 5 phút (không biết độ dài thì 60 giây). */
+  const doc = k => { try { return localStorage.getItem(k); } catch(e){ return null; } };
+  const ghi = (k, v) => { try { localStorage.setItem(k, v); } catch(e){} };
   function hoi(meta, cho){
     if (!meta || !meta.key || !cho) return;
-    const id = ('hieu_' + meta.key + '_' + meta.nguon + '_' + meta.de + '_' + (meta.cau || '')).replace(/[^A-Za-z0-9_-]+/g, '-').slice(-300);
-    const nho = () => { try { return localStorage.getItem(id); } catch(e){ return null; } };
+    const id = maVideo(meta);
     const hang = document.createElement('div'); hang.className = 'row xv-hoi'; hang.style.cssText = 'margin-top:10px;justify-content:center';
-    hang.innerHTML = '<button type="button" class="btn small" data-h="1">👍 Em hiểu</button><button type="button" class="btn small" data-h="0">🤔 Chưa hiểu</button><span class="hint meta" role="status"></span>';
-    const ve = v => hang.querySelectorAll('button').forEach(b => { const on = b.dataset.h === v; b.setAttribute('aria-pressed', on); b.style.outline = on ? '3px solid currentColor' : ''; });
-    ve(nho());
-    hang.addEventListener('click', async ev => {
-      const b = ev.target.closest('button'); if (!b) return;
-      const v = b.dataset.h, say = hang.querySelector('span'); ve(v); say.textContent = 'Đang gửi…';
-      const f = { loai: { stringValue: 'hieu' }, hieu: { booleanValue: v === '1' }, start: { integerValue: String(Date.now()) } };
+    hang.innerHTML = '<button type="button" class="btn small" data-h="1">👍 Em hiểu</button><button type="button" class="btn small" data-h="0">🤔 Chưa hiểu</button><span class="hint meta" role="status" style="flex-basis:100%;text-align:center"></span>'
+      + '<div class="xv-o" hidden style="flex-basis:100%;max-width:640px"><textarea class="input" rows="2" maxlength="500" style="width:100%;box-sizing:border-box;font:inherit" placeholder="Em chưa hiểu chỗ nào? Ví dụ: phút 3, vì sao đạo hàm bằng 0" aria-label="Em chưa hiểu chỗ nào"></textarea>'
+      + '<div style="display:flex;gap:10px;align-items:center;margin-top:6px;flex-wrap:wrap"><button type="button" class="btn small" data-gui>Gửi câu hỏi</button><span class="hint meta" data-con></span></div></div>';
+    const say = hang.querySelector('[role="status"]'), o = hang.querySelector('.xv-o'), chu = o.querySelector('textarea'), gui = o.querySelector('[data-gui]'), con = o.querySelector('[data-con]');
+    chu.value = doc(id + '_hoi') || '';
+    const nghe = () => +doc(id + '_nghe') || 0;
+    const thieu = () => { const d = +doc(id + '_dai') || 0; return Math.ceil((d ? Math.min(d / 2, 300) : 60) - nghe()); };
+    const khoa = () => { const t = thieu(); gui.disabled = t > 0; con.textContent = t > 0 ? '🔒 Em nghe thêm ' + (t >= 60 ? Math.ceil(t / 60) + ' phút' : t + ' giây') + ' nữa thì gửi được (xem ngay trên trang này).' : ''; };
+    const ve = v => { hang.querySelectorAll('[data-h]').forEach(b => { const on = b.dataset.h === v; b.setAttribute('aria-pressed', on); b.style.outline = on ? '3px solid currentColor' : ''; }); o.hidden = v !== '0'; khoa(); };
+    async function day(v, cau){
+      const f = { loai: { stringValue: 'hieu' }, hieu: { booleanValue: v === '1' }, start: { integerValue: String(Date.now()) }, hoi: { stringValue: cau }, nghe: { integerValue: String(Math.round(nghe())) } };
       ['key', 'nguon', 'de', 'cau', 'ten'].forEach(k => f[k] = { stringValue: String(meta[k] || '') });
+      const r = await fetch(URL0 + encodeURIComponent(id) + '?key=' + KEY, { method: 'PATCH', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: f }) });
+      if (!r.ok) throw 0;
+      ghi(id, v); ghi(id + '_hoi', cau);
+    }
+    ve(doc(id));
+    hang.addEventListener('keydown', ev => ev.stopPropagation());   // gõ dấu cách không bị lật trang trình chiếu
+    hang.addEventListener('click', async ev => {
+      const b = ev.target.closest('button'); if (!b || b.disabled) return;
+      const laGui = b.hasAttribute('data-gui'), v = laGui ? '0' : b.dataset.h, cau = v === '1' ? '' : laGui ? chu.value.trim() : doc(id + '_hoi') || '';
+      if (laGui && !cau){ say.textContent = 'Em gõ câu hỏi vào ô đã nhé.'; return chu.focus(); }
+      ve(v); say.textContent = 'Đang gửi…';
       try {
-        const r = await fetch(URL0 + encodeURIComponent(id) + '?key=' + KEY, { method: 'PATCH', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: f }) });
-        if (!r.ok) throw 0;
-        try { localStorage.setItem(id, v); } catch(e){}
-        say.textContent = v === '1' ? 'Đã ghi. Giỏi lắm!' : 'Đã báo thầy. Em sẽ được giảng lại.';
-      } catch(e){ ve(nho()); say.textContent = 'Chưa gửi được, em bấm lại.'; }
+        await day(v, cau);
+        if (v === '1') chu.value = '';
+        say.textContent = laGui ? 'Đã gửi câu hỏi cho thầy.' : v === '1' ? 'Đã ghi. Giỏi lắm!' : 'Đã báo thầy.';
+      } catch(e){ ve(doc(id)); if (laGui) o.hidden = false; say.textContent = 'Chưa gửi được, em bấm lại.'; }
     });
+    const h = setInterval(() => { if (!hang.isConnected) return clearInterval(h); khoa(); }, 1000);
     cho.appendChild(hang);
   }
   return { hoi, src, theo, ngoai, xem: () => ds };
