@@ -824,8 +824,9 @@ const XEM = (() => {
   const doc = k => { try { return localStorage.getItem(k); } catch(e){ return null; } };
   const ghi = (k, v) => { try { localStorage.setItem(k, v); } catch(e){} };
   function hoi(meta, cho){
-    if (!meta || !meta.key || !cho) return;
-    const id = maVideo(meta);
+    if (!cho) return;
+    const thu = !meta || !meta.key;          // thầy xem / xem thử: vẫn hiện nút, không ghi gì
+    const id = thu ? 'hieu_xem_thu' : maVideo(meta);
     const hang = document.createElement('div'); hang.className = 'row xv-hoi'; hang.style.cssText = 'margin-top:10px;justify-content:center';
     hang.innerHTML = '<button type="button" class="btn small" data-h="1">👍 Em hiểu</button><button type="button" class="btn small" data-h="0">🤔 Chưa hiểu</button><span class="hint meta" role="status" style="flex-basis:100%;text-align:center"></span>'
       + '<div class="xv-o" hidden style="flex-basis:100%;max-width:640px"><textarea class="input" rows="2" maxlength="500" style="width:100%;box-sizing:border-box;font:inherit" placeholder="Em chưa hiểu chỗ nào? Ví dụ: phút 3, vì sao đạo hàm bằng 0" aria-label="Em chưa hiểu chỗ nào"></textarea>'
@@ -843,12 +844,13 @@ const XEM = (() => {
       if (!r.ok) throw 0;
       ghi(id, v); ghi(id + '_hoi', cau);
     }
-    ve(doc(id));
+    ve(thu ? null : doc(id));
     hang.addEventListener('keydown', ev => ev.stopPropagation());   // gõ dấu cách không bị lật trang trình chiếu
     hang.addEventListener('click', async ev => {
       const b = ev.target.closest('button'); if (!b || b.disabled) return;
       const laGui = b.hasAttribute('data-gui'), v = laGui ? '0' : b.dataset.h, cau = v === '1' ? '' : laGui ? chu.value.trim() : doc(id + '_hoi') || '';
       if (laGui && !cau){ say.textContent = 'Em gõ câu hỏi vào ô đã nhé.'; return chu.focus(); }
+      if (thu){ ve(v); say.textContent = 'Bản xem của thầy: nút không gửi gì. Học sinh bấm mới gửi.'; return; }
       ve(v); say.textContent = 'Đang gửi…';
       try {
         await day(v, cau);
@@ -1020,7 +1022,7 @@ async function openCd(c, which){
   if (which === 'video' && ME.role === 'student' && !SIM){
     const meta = { key: ME.key, nguon: 'hoc', de: c.video, cau: '', ten: c.ten || 'Chuyên đề' };
     XEM.theo(meta, $('#stage iframe')); o.onclick = () => XEM.ngoai(meta); XEM.hoi(meta, $('#show'));
-  }
+  } else if (which === 'video') XEM.hoi(null, $('#show'));
 }
 function closeShow(){ document.querySelectorAll('#show .xv-hoi').forEach(x => x.remove()); $('#show').hidden = true; $('#stage').innerHTML = ''; document.body.style.overflow = ''; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
 function go(d){ if (!SL.length) return; const n = SI + d; if (n < 0 || n >= SL.length) return; SI = n; drawSlide(); }
