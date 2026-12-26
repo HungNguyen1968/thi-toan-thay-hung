@@ -2745,7 +2745,24 @@ const XEM = (() => {
     const h = setInterval(() => { if (!hang.isConnected) return clearInterval(h); khoa(); }, 1000);
     cho.appendChild(hang);
   }
-  return { hoi, src, theo, ngoai, xem: () => ds };
+  /* đọc mọi lượt xem và lời báo hiểu/chưa hiểu (cho thầy) */
+  async function tai(){
+    const out = [], mask = ['loai', 'key', 'nguon', 'de', 'cau', 'start', 'sec', 'pct', 'ngoai', 'hieu', 'hoi'].map(k => '&mask.fieldPaths=' + k).join('');
+    let tok = '';
+    do {
+      const r = await fetch(URL0.slice(0, -1) + '?pageSize=300' + mask + (tok ? '&pageToken=' + encodeURIComponent(tok) : '') + '&key=' + KEY, { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json();
+      (j.documents || []).forEach(d => {
+        const o = {};
+        Object.entries(d.fields || {}).forEach(([k, v]) => { o[k] = 'integerValue' in v ? +v.integerValue : 'booleanValue' in v ? v.booleanValue : v.stringValue; });
+        if (o.loai) out.push(o);
+      });
+      tok = j.nextPageToken || '';
+    } while (tok);
+    return out;
+  }
+  return { hoi, src, theo, ngoai, tai, xem: () => ds };
 })();
 const VID_NGUON = 'dd';
 /* chỉ ghi khi chính em xem: không tính thầy xem thử hay xem hộ */
@@ -2827,6 +2844,7 @@ function vidAll(g){
   return `<article class="rv vidq" data-k="${esc(g.E.code)}:chung"><div class="qhead"><span class="qnum">Video chung cả đề</span><span class="mark ${L ? 'ok' : ''}" data-vidst>${L ? 'Đã có video' : 'Chưa có video'}</span></div>
     <p class="hint">Mọi em đã làm đề này đều thấy.</p>
     ${vidInput(g.E, 'chung', saved, 'Link video chung cả đề')}</div>
+    ${L ? vidDaXem(g.E, 'chung', g.all || []) : ''}
     <span class="hint" role="status" data-vidone></span></article>`;
 }
 function vidItem(g, x){
@@ -2838,12 +2856,34 @@ function vidItem(g, x){
     ${x.sol.length ? `<details><summary>Xem lời giải</summary>${x.sol.map(r => img(r, 'Lời giải câu ' + n)).join('')}</details>` : '<p class="hint">Câu này chưa có ảnh lời giải.</p>'}
     ${vidInput(E, n, saved, 'Link video câu ' + n)}
       <button class="btn small" data-act="vid-pdf" data-code="${esc(E.code)}" data-n="${n}">Tải PDF câu này</button></div>
+    ${L ? vidDaXem(E, n, x.who) : ''}
     <span class="hint" role="status" data-vidone></span></article>`;
+}
+/* thời gian xem video của từng em, đọc từ hoc_luot; chỉ lấy lượt xem trên trang này */
+const VID_XEM_DU = 5;                   // nghe từ 5 giây mới tính là một lần
+const vidGiay = s => { s = Math.round(s); if (s < 60) return s + ' giây'; const p = Math.floor(s / 60), g = s % 60; return p + ' phút' + (g ? ' ' + g + ' giây' : ''); };
+function vidDaXem(E, n, who){
+  const V = S.vid; if (!V.logs) return `<p class="hint vidxem">${V.logErr ? 'Chưa tải được thời gian xem. Bấm Tải lại.' : 'Đang tải thời gian xem…'}</p>`;
+  const rows = V.logs.filter(r => r.de === E.code && r.cau === String(n));
+  const em = new Map(who.map(w => [w.nk, w.name]));
+  rows.forEach(r => { if (!em.has(r.key)) em.set(r.key, (V.names && V.names.get(r.key)) || r.key); });
+  if (!em.size) return '';
+  let hoi = '';
+  const chips = [...em].map(([nk, name]) => {
+    const a = rows.filter(r => r.key === nk), xem = a.filter(r => r.loai === 'xem'), bao = a.filter(r => r.loai === 'hieu').sort((x, y) => y.start - x.start)[0];
+    const sec = xem.reduce((t, r) => t + (r.sec || 0), 0), lan = xem.filter(r => (r.sec || 0) >= VID_XEM_DU).length, pct = Math.max(0, ...xem.map(r => r.pct || 0));
+    const t = sec >= VID_XEM_DU ? `${vidGiay(sec)}${lan > 1 ? ' · ' + lan + ' lần' : ''}${pct >= 90 ? ' · xem hết' : pct ? ' · tới ' + pct + '%' : ''}`
+      : xem.some(r => r.ngoai) ? 'mở bên YouTube (không đo được)' : xem.length ? 'đã mở, chưa nghe' : 'chưa xem';
+    if (bao && !bao.hieu && bao.hoi) hoi += `<p class="hint" style="margin:4px 0;white-space:pre-wrap">❓ ${esc(name)} hỏi: ${esc(bao.hoi)}</p>`;
+    return `<span class="chip ${sec >= VID_XEM_DU && !(bao && !bao.hieu) ? 'ok' : 'bad'}">${esc(name)}: ${t}${bao ? bao.hieu ? ' · đã hiểu' : ' · chưa hiểu' : ''}</span>`;
+  }).join('');
+  return `<div class="row vidxem" style="margin-top:8px"><span class="hint">Thời gian xem:</span>${chips}</div>${hoi}`;
 }
 async function loadVid(){
   const prev = S.vid || {};
-  S.vid = { list: prev.list, open: prev.open || new Set(), draft: prev.draft || {} };
+  S.vid = { list: prev.list, open: prev.open || new Set(), draft: prev.draft || {}, logs: prev.logs, names: prev.names };
   const V = S.vid;
+  const xem = XEM.tai().then(a => { V.logs = a.filter(r => r.nguon === VID_NGUON); }).catch(() => { V.logs = null; V.logErr = true; });
   try {
     const [exams, subs, keys, prac] = await Promise.all([S.be.list('exams'), S.be.list('subs'), S.be.list('keys'), S.be.list('practice')]);
     const mastered = {}; prac.forEach(p => { mastered[p.nameKey || p.id] = p.mastered || {}; });
@@ -2856,10 +2896,12 @@ async function loadVid(){
       mine.forEach(s => { const nk = s.nameKey || normName(s.name); if (!stu.has(nk)) stu.set(nk, { name: s.name, subs: [] }); stu.get(nk).subs.push(s); });
       const wrongBy = [...stu].map(([nk, r]) => ({ nk, name: r.name, subs: r.subs, set: vidWrong(E, r.subs) }));
       const key = keyBy.get(E.code) || {};
-      const qs = (E.questions || []).map(q => ({ q, who: wrongBy.filter(w => w.set.has(String(q.n))).map(w => ({ name: w.name, fixed: vidFixed(E, String(q.n), w.subs, mastered[w.nk]) })), ans: (key.answers || {})[q.n], sol: (key.sol || {})[q.n] || [] })).filter(x => x.who.length);
-      if (qs.length) list.push({ E, qs });
+      const qs = (E.questions || []).map(q => ({ q, who: wrongBy.filter(w => w.set.has(String(q.n))).map(w => ({ nk: w.nk, name: w.name, fixed: vidFixed(E, String(q.n), w.subs, mastered[w.nk]) })), ans: (key.answers || {})[q.n], sol: (key.sol || {})[q.n] || [] })).filter(x => x.who.length);
+      if (qs.length) list.push({ E, qs, all: wrongBy.map(w => ({ nk: w.nk, name: w.name })) });
     }
     await Promise.all(list.map(async g => { g.links = await vidLinks(g.E.code); }));
+    await xem;
+    V.names = new Map(subs.map(x => [x.nameKey || normName(x.name), x.name]));
     if (!V.open.size && list.length && !prev.list) V.open.add(list[0].E.code);
     if (S.vid !== V) return;
     V.list = list;
