@@ -1110,7 +1110,7 @@ function createTab(){
     <div id="qbank">${qbHTML()}</div>
   </section>
   <section class="block">
-    <div class="row between"><h2 style="margin:0">Danh sách câu hỏi<span class="count-badge" id="q-count">${d.questions.length}</span></h2><div class="row"><button class="btn" data-act="q-xls">Tải Excel đáp án</button><button class="btn" data-act="q-add">+ Thêm thủ công</button></div></div>
+    <div class="row between"><h2 style="margin:0">Danh sách câu hỏi<span class="count-badge" id="q-count">${d.questions.length}</span></h2><div class="row"><button class="btn" data-act="q-xls">Tải Excel đáp án</button><button class="btn primary" data-act="qb-auto">Tạo câu hỏi từ kho</button></div></div>
     <p class="hint" id="q-mix" style="margin-top:6px">${qMix()}</p>
     <div id="qlist" style="margin-top:14px">${qlistHTML()}</div>
     <div class="row publish-row"><button class="btn primary big" data-act="publish">Tạo đề</button><span id="publish-msg" class="hint" role="status"></span></div>
