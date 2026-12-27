@@ -1625,7 +1625,8 @@ async function deleteExam(code){
   let subs = [];
   try { if (!E) E = await S.be.get('exams', code); subs = await S.be.list('subs', 'code', code); } catch(e){}
   if (!E){ toast('Không tìm thấy đề ' + code + '.', 'err'); return; }
-  if (!await modal({ title: 'Xoá đề?', body: `Xoá đề “${E.title}” (mã ${code}) và ${subs.length} bài nộp. Ảnh dùng chung với đề khác vẫn được giữ. Không khôi phục được. Nên bấm “Sao lưu tất cả kết quả” ở mục Kết quả trước khi xoá.`, ok: 'Xoá đề', kind: 'danger' })) return;
+  const keep = isRetake(E) && subs.some(x => x.status === 'done');
+  if (!await modal({ title: keep ? 'Không nên xoá đề làm lại này' : 'Xoá đề?', body: `${keep ? 'Đề làm lại này đã có bài nộp. Xoá thì mất số lần đã ra đề, và câu các em đã làm đúng sẽ quay lại kho. ' : ''}Xoá đề “${E.title}” (mã ${code}) và ${subs.length} bài nộp. Ảnh dùng chung với đề khác vẫn được giữ. Không khôi phục được. Nên bấm “Sao lưu tất cả kết quả” ở mục Kết quả trước khi xoá.`, ok: keep ? 'Vẫn xoá' : 'Xoá đề', kind: 'danger' })) return;
   toast('Đang xoá đề…');
   try {
     await purgeExams([code]);
@@ -2294,7 +2295,7 @@ async function loadMine(nameArg){
     }));
     const all = await S.be.list('exams').catch(() => []);
     if (S.hTurn !== luot) return;
-    S.h = { name: (items[0] && items[0].sub.name) || name, preview, key: nk, loaded: true, items, mastered: { ...((pr && pr.mastered) || {}) }, onlyNew: true, pick: 'all',
+    S.h = { name: (items[0] && items[0].sub.name) || name, preview, key: nk, loaded: true, items, tries: [...new Map([...a, ...b].filter(x => x.status === 'done').map(x => [x.id, x])).values()], mastered: { ...((pr && pr.mastered) || {}) }, onlyNew: false, pick: 'all',
       sets: sets.sort((x, y) => (x.openAt || x.createdAt) - (y.openAt || y.createdAt)), prog: Object.fromEntries(progs.map(g => [g.setId, { ...g, items: { ...(g.items || {}) } }])), cache: new Map() };
     S.h.all = all;
     S.h.doing = new Set([...a, ...b].filter(x => x.status === 'doing').map(x => x.code));
@@ -2303,18 +2304,32 @@ async function loadMine(nameArg){
   paintMine();
 }
 function wrongItems(onlyNew, pick = 'all'){
-  const out = [];
-  for (const { sub, exam, key } of S.h.items || []){
-    if (!exam.showAnswers || !key || !key.answers) continue;
-    if (pick !== 'all' && exam.code !== pick) continue;
+  // mỗi câu (kể cả bản chép ở đề làm lại) chỉ tính một lần, theo lần sai gần nhất
+  const by = new Map(), found = [];
+  const pair = new Map((S.h.items || []).map(x => [x.exam.code, x]));
+  for (const sub of [...(S.h.tries || [])].sort((a, b) => (b.submittedAt || 0) - (a.submittedAt || 0))){
+    if (!pair.has(sub.code)) continue;
+    const { exam, key } = pair.get(sub.code);
+    const at = sub.submittedAt || 0, open = !!(exam.showAnswers && key && key.answers);
     exam.questions.forEach((q, i) => {
+      if (q.type === 'es') return;
+      const k = (q.q && q.q[0]) || exam.code + '_' + q.n;
+      const r = by.get(k) || by.set(k, { right: 0, wrong: 0, ids: [], w: null }).get(k);
+      // chỉ tính làm đúng ở đề học sinh đã được xem điểm hoặc đáp án
+      if (sub.perQ && sub.perQ[i]){ if (exam.showAnswers || exam.showScore) r.right = Math.max(r.right, at); return; }
+      if (!open) return;
       const id = exam.code + '_' + q.n;
-      if (q.type === 'es' || (sub.perQ && sub.perQ[i])) return;
-      if (onlyNew && S.h.mastered[id]) return;
-      out.push({ id, exam, q, k: key.answers[q.n], sol: (key.sol && key.sol[q.n]) || [], prev: sub.answers ? sub.answers[q.n] : undefined });
+      const w = { id, exam, q, k: key.answers[q.n], sol: (key.sol && key.sol[q.n]) || [], prev: sub.answers ? sub.answers[q.n] : undefined };
+      r.ids.push(id);
+      if (!r.w || at > r.wrong){ r.wrong = at; r.w = w; }
+      found.push({ r, w });
     });
   }
-  return out;
+  return found.filter(({ r, w }) => {
+    if (r.w !== w || (pick !== 'all' && w.exam.code !== pick)) return false;
+    w.done = r.right > r.wrong ? 'exam' : r.ids.some(id => (S.h.mastered[id] || 0) > r.wrong) ? 'prac' : '';
+    return !(onlyNew && w.done);
+  }).map(x => x.w).sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0));   // câu chưa đúng lên trước
 }
 function mineHTML(){
   const H = S.h;
@@ -2325,10 +2340,10 @@ function mineHTML(){
   const all = wrongItems(false), fresh = wrongItems(true), pool = H.onlyNew ? fresh : all;
   const groups = new Map(); pool.forEach(w => { const g = groups.get(w.exam.code) || { t: w.exam.title, n: 0 }; g.n++; groups.set(w.exam.code, g); });
   const practice = all.length ? `<div class="practice-box"><h3 style="margin-top:0">Luyện lại câu sai</h3>
-      <p>${fresh.length ? `Còn <strong>${fresh.length}</strong> câu làm sai chưa luyện đúng` : 'Em đã luyện đúng hết các câu từng làm sai'} (tổng ${all.length} câu sai).</p>
+      <p>${fresh.length ? `Còn <strong>${fresh.length}</strong> câu chưa làm đúng` : 'Em đã làm đúng hết các câu từng làm sai'} (tổng ${all.length} câu sai${all.length > fresh.length ? `, ${all.length - fresh.length} câu đã làm đúng ✓` : ''}).</p>
       <div class="row"><label class="field" style="flex:1 1 240px"><span class="sr">Chọn đề để luyện</span><select class="input" id="p-pick"><option value="all">Tất cả các đề (${pool.length} câu)</option>${[...groups].map(([c, g]) => `<option value="${esc(c)}" ${H.pick === c ? 'selected' : ''}>${esc(g.t)} (${g.n} câu)</option>`).join('')}</select></label>
       <button class="btn primary" data-act="p-start" ${pool.length ? '' : 'disabled'}>Bắt đầu luyện</button></div>
-      <label class="check" style="margin-top:12px"><input type="checkbox" id="p-only" ${H.onlyNew ? 'checked' : ''}><span>Chỉ các câu chưa luyện đúng</span></label>
+      <label class="check" style="margin-top:12px"><input type="checkbox" id="p-only" ${H.onlyNew ? 'checked' : ''}><span>Chỉ các câu chưa làm đúng</span></label>
       <p class="hint" style="margin-top:8px">Chỉ gồm các đề thầy cô đã cho xem đáp án. Luyện tập không tính điểm.</p></div>`
     : `<p class="hint" style="margin-top:14px">Chưa có câu sai nào để luyện. Câu sai chỉ hiện ở các đề thầy cô đã cho xem đáp án.</p>`;
   const list = `<div class="mine">${H.items.map(({ sub, exam, key, videos }) => `<div class="mine-row"><div><div class="mine-t">${esc(exam.title)}</div><span class="hint">Mã ${esc(exam.code)}, nộp lúc ${fmtDate(sub.submittedAt)}</span>${sub.comment ? `<div class="comment"><strong>Nhận xét:</strong> ${esc(sub.comment)}</div>` : ''}${exam.showScore ? redoHTML(exam, key, sub) : ''}</div>
@@ -2373,7 +2388,7 @@ function fillP(){
   const P = S.p, w = P.list[P.idx], q = w.q;
   $('#p-count').textContent = `Câu ${P.idx + 1}/${P.list.length}. Không tính điểm.`;
   $('#p-bar').style.width = Math.round(Object.keys(P.res).length / P.list.length * 100) + '%';
-  $('#pcard').innerHTML = `<div class="qhead"><span class="qnum">Câu ${q.n}</span><span class="qtype">${esc(w.exam.title)}, ${TYPE_LABEL[q.type]}</span></div>
+  $('#pcard').innerHTML = `<div class="qhead"><span class="qnum">Câu ${q.n}</span><span class="qtype">${esc(w.exam.title)}, ${TYPE_LABEL[q.type]}</span>${w.done ? `<span class="chip ok">✓ ${w.done === 'exam' ? 'Em đã làm đúng câu này' : 'Em đã luyện đúng câu này'}</span>` : ''}</div>
     ${q.q.length ? q.q.map(r => `<img class="qimg" data-ref="${esc(r)}" alt="Đề câu ${q.n}">`).join('') : '<p class="hint">Câu này không có ảnh đề.</p>'}
     <div class="answer-zone" id="p-zone"></div><div id="p-res" aria-live="polite"></div><div class="qnav" id="p-nav"></div>`;
   hydrate($('#pcard'));
@@ -2696,14 +2711,40 @@ function vidWrong(E, subs){
   });
   return out;
 }
-/* đã làm lại đúng: qua luyện lại / bài thầy giao (practice.mastered) hoặc một lượt nộp sau đó làm đúng */
-function vidFixed(E, n, subs, mastered){
-  const i = (E.questions || []).findIndex(q => String(q.n) === n);
+/* đã làm đúng: ở bất kỳ đề nào có câu này (kể cả đề làm lại) sau lần sai → 'exam'; chỉ tự luyện đúng → 'prac' */
+function vidFixed(E, n, subs, mastered, right, ids){
   const last = Math.max(...subs.filter(s => vidWrong(E, [s]).has(n)).map(s => s.submittedAt || 0));
-  return ((mastered || {})[E.code + '_' + n] || 0) > last || subs.some(s => s.status === 'done' && s.perQ && s.perQ[i] === 1 && s.submittedAt > last);
+  if (right > last) return 'exam';
+  return ids.some(id => ((mastered || {})[id] || 0) > last) ? 'prac' : '';
+}
+/* một câu một video: câu chép sang đề làm lại dùng chung link (nhận ra nhờ cùng ảnh đề) */
+let VID_POOL = null;   // đề + link, nhớ 30 giây để khỏi tải lại nhiều lần
+function vidPool(){
+  if (!VID_POOL || Date.now() - VID_POOL.at > 30000) VID_POOL = { at: Date.now(), p: Promise.all([S.be.list('exams'), S.be.list('config')]) };
+  return VID_POOL.p;
 }
 async function vidLinks(code){
-  try { const d = await S.be.get('config', 'video_' + code); return (d && d.links) || {}; } catch(e){ return {}; }
+  let links = {};
+  try { const d = await S.be.get('config', 'video_' + code); links = { ...((d && d.links) || {}) }; } catch(e){}
+  try {
+    const [exams, cfg] = await vidPool(), E = exams.find(e => e.code === code), byImg = new Map();
+    const of = new Map(cfg.filter(c => String(c.id).startsWith('video_')).map(c => [String(c.id).slice(6), c.links || {}]));
+    exams.forEach(X => (X.questions || []).forEach(q => { const u = (of.get(X.code) || {})[q.n], k = q.q && q.q[0]; if (u && k) byImg.set(k, u); }));
+    ((E && E.questions) || []).forEach(q => { const u = q.q && byImg.get(q.q[0]); if (!links[q.n] && u) links[q.n] = u; });
+  } catch(e){ VID_POOL = null; }
+  return links;
+}
+/* lưu hoặc gỡ link của một câu: bỏ link cũ của cùng câu ở các đề khác để mọi nơi giống nhau */
+async function vidSameQuestion(code, n){
+  const exams = await S.be.list('exams'), E = exams.find(e => e.code === code), q = E && E.questions.find(x => String(x.n) === n), img = q && q.q && q.q[0];
+  if (!img) return;
+  for (const X of exams){
+    if (X.code === code) continue;
+    const ns = X.questions.filter(x => x.q && x.q[0] === img).map(x => String(x.n)); if (!ns.length) continue;
+    const d = await S.be.get('config', 'video_' + X.code), old = d && d.links; if (!old || !ns.some(k => old[k])) continue;
+    const links = { ...old }; ns.forEach(k => delete links[k]);
+    await S.be.set('config', 'video_' + X.code, { code: X.code, links, at: Date.now() });
+  }
 }
 function vidParse(raw){
   const u = String(raw || '').trim();
@@ -2880,8 +2921,38 @@ function videoTab(){
   const total = V.list.reduce((a, g) => a + g.qs.length, 0), has = V.list.reduce((a, g) => a + g.qs.filter(x => vidParse(g.links[x.q.n])).length, 0);
   return `<section class="block"><div class="row between"><h2 style="margin:0">Câu sai · Video</h2><button class="btn small" data-act="vid-reload">Tải lại</button></div>
     <p class="hint" style="margin:8px 0">Mọi câu đã có em làm sai, kể cả đã làm lại đúng. YouTube để “Không công khai”; Drive phải chia sẻ “Bất kỳ ai có đường liên kết”.</p>
-    ${total ? `<div class="row" style="margin-bottom:6px"><button class="btn primary" data-act="vid-pdf">Tải PDF tất cả (${total} câu)</button><span class="hint">Đã gắn video ${has}/${total} câu</span><span class="hint" role="status" data-vidmsg="all"></span></div>
+    ${total ? `<div class="row" style="margin-bottom:6px"><button class="btn primary" data-act="vid-pdf">Tải PDF tất cả (${total} câu)</button><span class="hint">Đã gắn video <span id="vid-has">${has}</span>/${total} câu</span><span class="hint" role="status" data-vidmsg="all"></span></div>
+    ${vidReteach()}
     ${V.list.map(vidExam).join('')}` : '<div class="empty">Chưa có câu sai nào.</div>'}</section>`;
+}
+/* câu "Cần giảng lại": làm sai từ 2 đề làm lại mà chưa đúng. Đưa lên đầu trang để quay video trước; câu vẫn nằm nguyên trong đề của nó */
+function vidReteach(){
+  const by = new Map();
+  S.vid.list.forEach(g => g.qs.forEach(x => {   // list xếp đề mới trước, nên đề gốc ghi đè sau cùng
+    const bad = x.who.filter(w => w.need); if (!bad.length) return;
+    const k = (x.q.q && x.q.q[0]) || g.E.code + '_' + x.q.n, r = by.get(k) || by.set(k, { who: new Map() }).get(k);
+    r.g = g; r.x = x; bad.forEach(w => r.who.set(w.nk, w));
+  }));
+  const has = r => vidParse(r.g.links[r.x.q.n]) ? 1 : 0, most = r => Math.max(...[...r.who.values()].map(w => w.again));
+  const list = [...by.values()].sort((a, b) => has(a) - has(b) || b.who.size - a.who.size || most(b) - most(a));
+  if (!list.length) return '<div id="vid-reteach"></div>';
+  return `<div class="notice" id="vid-reteach" style="border-color:#b3261e"><strong style="color:#b3261e">Cần giảng lại: ${list.length} câu</strong> <span class="hint" style="display:inline">Nên quay video trước. ${list.filter(r => !has(r)).length} câu chưa có video.</span>
+    ${list.map(r => `<div class="row" style="margin-top:10px">${r.x.q.q && r.x.q.q[0] ? `<img class="bank-thumb" data-ref="${esc(r.x.q.q[0])}" alt="Ảnh câu ${r.x.q.n}">` : ''}
+      <div style="flex:1 1 220px"><strong>${esc(r.g.E.title)}, câu ${r.x.q.n}</strong><div class="hint">${[...r.who.values()].map(w => `${esc(w.name)}: sai ở ${w.again} đề làm lại`).join(' · ')}</div></div>
+      <span class="mark ${has(r) ? 'ok' : 'bad'}">${has(r) ? 'Đã có video' : 'Chưa có video'}</span>
+      <button class="btn small" data-act="vid-goto" data-code="${esc(r.g.E.code)}" data-n="${r.x.q.n}">Tới câu này</button></div>`).join('')}</div>`;
+}
+function vidGoto(code, n){
+  const d = $(`.vidde[data-code="${CSS.escape(code)}"]`), g = vidGroup(code); if (!d || !g) return;
+  const body = d.querySelector('.vidbody');
+  if (!body.firstElementChild){ body.innerHTML = vidBody(g); hydrate(body); }
+  S.vid.open.add(code); d.open = true;
+  const art = d.querySelector(`.vidq[data-k="${CSS.escape(code + ':' + n)}"]`); if (!art) return;
+  art.style.scrollMarginTop = '80px';
+  const jump = () => art.scrollIntoView({ block: 'start' });
+  const stop = () => { d.removeEventListener('load', jump, true); ['wheel', 'touchstart'].forEach(t => removeEventListener(t, stop)); };
+  jump(); d.addEventListener('load', jump, true);   // ảnh tải xong làm trang dài thêm thì nhảy lại
+  ['wheel', 'touchstart'].forEach(t => addEventListener(t, stop, { passive: true })); setTimeout(stop, 4000);
 }
 const vidTodo = x => x.who.filter(w => !w.fixed).length;
 function vidExam(g){
@@ -2916,7 +2987,7 @@ function vidItem(g, x){
   const E = g.E, n = x.q.n, key = E.code + ':' + n, saved = g.links[n] || '', L = vidParse(saved);
   const img = (r, alt) => `<img class="qimg" data-ref="${esc(r)}" alt="${alt}">`;
   return `<article class="rv vidq" data-k="${esc(key)}"><div class="qhead"><span class="qnum">Câu ${n}</span><span><span class="mark bad">${x.who.length} em sai</span> · <span class="mark ${vidTodo(x) ? 'bad' : 'ok'}">${vidTodo(x) ? vidTodo(x) + ' em chưa làm lại' : 'đã làm lại hết'}</span> · <span class="mark ${L ? 'ok' : ''}" data-vidst>${L ? 'Đã có video' : 'Chưa có video'}</span></span></div>
-    <div class="row" style="margin-bottom:8px">${x.who.map(w => `<span class="chip ${w.fixed ? 'ok' : 'bad'}">${esc(w.name)}: ${w.fixed ? 'đã làm lại đúng ✓' : 'chưa làm lại đúng'}</span>`).join('')}${x.ans != null && x.q.type !== 'es' ? `<span class="hint">Đáp án: ${esc(x.ans)}</span>` : ''}</div>
+    <div class="row" style="margin-bottom:8px">${x.who.map(w => `<span class="chip ${w.fixed === 'exam' ? 'ok' : w.fixed ? 'info' : 'bad'}">${esc(w.name)}: ${w.fixed === 'exam' ? 'đã làm đúng ✓' : w.fixed ? 'đã luyện đúng ✓' : 'chưa làm lại đúng'}</span>`).join('')}${x.who.some(w => w.need) ? '<span class="chip bad" style="background:#b3261e;border-color:#b3261e;color:#fff">Cần giảng lại</span>' : ''}${x.ans != null && x.q.type !== 'es' ? `<span class="hint">Đáp án: ${esc(x.ans)}</span>` : ''}</div>
     ${(x.q.q || []).map(r => img(r, 'Đề câu ' + n)).join('')}
     ${x.sol.length ? `<details><summary>Xem lời giải</summary>${x.sol.map(r => img(r, 'Lời giải câu ' + n)).join('')}</details>` : '<p class="hint">Câu này chưa có ảnh lời giải.</p>'}
     ${vidInput(E, n, saved, 'Link video câu ' + n)}
@@ -2953,6 +3024,9 @@ async function loadVid(){
     const [exams, subs, keys, prac] = await Promise.all([S.be.list('exams'), S.be.list('subs'), S.be.list('keys'), S.be.list('practice')]);
     const mastered = {}; prac.forEach(p => { mastered[p.nameKey || p.id] = p.mastered || {}; });
     const keyBy = new Map(keys.map(k => [k.code || k.id, k]));
+    const imgK = (E, q) => (q.q && q.q[0]) || E.code + '_' + q.n, exBy = new Map(exams.map(e => [e.code, e])), okAt = new Map(), idsOf = new Map(), firstAt = new Map(), lastAt = new Map();
+    exams.forEach(E => (E.questions || []).forEach(q => { const k = imgK(E, q); (idsOf.get(k) || idsOf.set(k, []).get(k)).push(E.code + '_' + q.n); }));
+    subs.forEach(s => { const E = exBy.get(s.code), nk = s.nameKey || normName(s.name); if (!E || s.status !== 'done' || !s.perQ) return; E.questions.forEach((q, i) => { const k = nk + '|' + imgK(E, q), at = s.submittedAt || 0; if (s.perQ[i] === 1) okAt.set(k, Math.max(okAt.get(k) || 0, at)); else if (s.perQ[i] === 0){ firstAt.set(k, Math.min(firstAt.get(k) || Infinity, at)); lastAt.set(k, Math.max(lastAt.get(k) || 0, at)); } }); });
     const list = [];
     for (const E of exams.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))){
       const mine = subs.filter(s => s.code === E.code && s.status === 'done');
@@ -2961,9 +3035,14 @@ async function loadVid(){
       mine.forEach(s => { const nk = s.nameKey || normName(s.name); if (!stu.has(nk)) stu.set(nk, { name: s.name, subs: [] }); stu.get(nk).subs.push(s); });
       const wrongBy = [...stu].map(([nk, r]) => ({ nk, name: r.name, subs: r.subs, set: vidWrong(E, r.subs) }));
       const key = keyBy.get(E.code) || {};
-      const qs = (E.questions || []).map(q => ({ q, who: wrongBy.filter(w => w.set.has(String(q.n))).map(w => ({ nk: w.nk, name: w.name, fixed: vidFixed(E, String(q.n), w.subs, mastered[w.nk]) })), ans: (key.answers || {})[q.n], sol: (key.sol || {})[q.n] || [] })).filter(x => x.who.length);
+      const qs = (E.questions || []).map(q => ({ q, who: wrongBy.filter(w => w.set.has(String(q.n))).map(w => ({ nk: w.nk, name: w.name, fixed: vidFixed(E, String(q.n), w.subs, mastered[w.nk], okAt.get(w.nk + '|' + imgK(E, q)) || 0, idsOf.get(imgK(E, q)) || []) })), ans: (key.answers || {})[q.n], sol: (key.sol || {})[q.n] || [] })).filter(x => x.who.length);
       if (qs.length) list.push({ E, qs, all: wrongBy.map(w => ({ nk: w.nk, name: w.name })) });
     }
+    list.forEach(g => g.qs.forEach(x => { const k = imgK(g.E, x.q); x.who.forEach(w => {
+      const id = w.nk + '|' + k;
+      w.again = retakeStat(exams, subs, w.nk, k, firstAt.get(id) || 0).again;
+      w.need = w.again >= 2 && !((okAt.get(id) || 0) > (lastAt.get(id) || 0));
+    }); }));
     await Promise.all(list.map(async g => { g.links = await vidLinks(g.E.code); }));
     await xem;
     V.names = new Map(subs.map(x => [x.nameKey || normName(x.name), x.name]));
@@ -2977,6 +3056,22 @@ function vidAfter(){ hydrate($('#tpanel')); }
 function paintVid(){ if (S.view === 'teacher' && S.ttab === 'video'){ $('#tpanel').innerHTML = videoTab(); vidAfter(); } }
 const vidGroup = code => ((S.vid && S.vid.list) || []).find(g => g.E.code === code);
 
+/* lưu link xong: mọi ô, nhãn và số đếm đang hiện đổi theo, không còn ô trống cũ của cùng câu */
+function vidSync(){
+  $$('#tpanel .vidq').forEach(a => {
+    const [code, n] = a.dataset.k.split(':'), g = vidGroup(code); if (!g) return;
+    const saved = g.links[n] || '', L = vidParse(saved), st = $('[data-vidst]', a), open = $('[data-vidopen]', a), inp = $('.vidin', a);
+    if (inp && !(a.dataset.k in S.vid.draft)) inp.value = saved;
+    if (st){ st.textContent = L ? 'Đã có video' : 'Chưa có video'; st.classList.toggle('ok', !!L); }
+    if (open){ open.hidden = !L; open.href = L ? L.open : '#'; }
+  });
+  $$('#tpanel .vidde').forEach(d => {
+    const g = vidGroup(d.dataset.code); if (!g) return;
+    $('[data-vidcount]', d).textContent = g.qs.filter(x => vidParse(g.links[x.q.n])).length;
+    $('[data-vidchung]', d).textContent = vidParse(g.links.chung) ? ' · có video chung' : '';
+  });
+  const all = $('#vid-has'); if (all) all.textContent = S.vid.list.reduce((a, g) => a + g.qs.filter(x => vidParse(g.links[x.q.n])).length, 0);
+}
 async function vidSave(btn){
   const art = btn.closest('.vidq'), inp = art.querySelector('.vidin'), msg = art.querySelector('[data-vidone]');
   const [code, n] = art.dataset.k.split(':'), g = vidGroup(code), url = inp.value.trim(), L = vidParse(url);
@@ -2986,12 +3081,11 @@ async function vidSave(btn){
     const cur = await S.be.get('config', 'video_' + code), links = { ...((cur && cur.links) || {}) };
     if (url) links[n] = url; else delete links[n];
     await S.be.set('config', 'video_' + code, { code, links, at: Date.now() });
-    g.links = links; delete S.vid.draft[art.dataset.k];
-    const st = art.querySelector('[data-vidst]'), a = art.querySelector('[data-vidopen]');
-    st.textContent = L ? 'Đã có video' : 'Chưa có video'; st.classList.toggle('ok', !!L);
-    a.hidden = !L; a.href = L ? L.open : '#';
-    const c = art.closest('.vidde').querySelector('[data-vidcount]'); c.textContent = g.qs.filter(x => vidParse(links[x.q.n])).length;
-    art.closest('.vidde').querySelector('[data-vidchung]').textContent = vidParse(links.chung) ? ' · có video chung' : '';
+    if (n !== 'chung') await vidSameQuestion(code, n);
+    VID_POOL = null; g.links = await vidLinks(code); delete S.vid.draft[art.dataset.k];
+    await Promise.all(S.vid.list.map(async h => { h.links = await vidLinks(h.E.code); }));
+    const top = $('#vid-reteach'); if (top){ top.outerHTML = vidReteach(); hydrate($('#vid-reteach')); }
+    vidSync();
     msg.textContent = !url ? 'Đã gỡ link.' : n === 'chung' ? 'Đã lưu. Mọi em đã làm đề này sẽ thấy video.' : 'Đã lưu. Học sinh làm sai câu này sẽ thấy video.';
   } catch(e){ msg.textContent = 'Chưa lưu được: ' + (e.message || e); }
   btn.disabled = false;
@@ -3055,6 +3149,7 @@ document.addEventListener('click', ev => {
   else if (a === 'vid-reload'){ if (S.vid) S.vid.error = ''; loadVid(); }
   else if (a === 'vid-fold'){ const d = b.closest('.vidde'); d.open = false; d.scrollIntoView({ block: 'start' }); }
   else if (a === 'vid-save') vidSave(b);
+  else if (a === 'vid-goto') vidGoto(b.dataset.code, b.dataset.n);
   else if (a === 'vid-msg') vidCopy(b.dataset.code);
   else if (a === 'vid-pdf') vidPdf(b);
 });
@@ -3152,33 +3247,48 @@ async function loadBank(){
     const stu = new Map();
     subs.filter(x => x.status === 'done').forEach(x => {
       const nk = x.nameKey || normName(x.name); if (!nk) return;
-      const r = stu.get(nk) || { nk, name: x.name, latest: new Map() };
+      const r = stu.get(nk) || { nk, name: x.name, latest: new Map(), tries: new Map() };
+      (r.tries.get(x.code) || r.tries.set(x.code, []).get(x.code)).push(x);
       const pv = r.latest.get(x.code); if (!pv || x.submittedAt > pv.submittedAt){ r.latest.set(x.code, x); r.name = x.name; }
       stu.set(nk, r);
     });
     const mastered = {}; prac.forEach(x => { mastered[x.nameKey || x.id] = x.mastered || {}; });
     const keyBy = new Map(keys.map(k => [k.code || k.id, k]));
-    const items = [];
+    const items = [], byImg = new Map(), okAt = new Map(), firstAt = new Map(), exBy = new Map(exams.map(e => [e.code, e]));
+    const imgKey = (E, q) => (q.q && q.q[0]) || E.code + '_' + q.n;
+    subs.forEach(x => {
+      const E = exBy.get(x.code), nk = x.nameKey || normName(x.name); if (!E || !x.perQ || x.status !== 'done') return;
+      E.questions.forEach((q, i) => { const k = nk + '|' + imgKey(E, q), at = x.submittedAt || 0; if (x.perQ[i] === 1) okAt.set(k, Math.max(okAt.get(k) || 0, at)); else if (x.perQ[i] === 0) firstAt.set(k, Math.min(firstAt.get(k) || Infinity, at)); });
+    });
     exams.sort((a, b) => a.createdAt - b.createdAt).forEach(E => {
       const key = keyBy.get(E.code);
       E.questions.forEach((q, i) => {
         if (q.type === 'es') return;
         const id = E.code + '_' + q.n, wrong = [];
         stu.forEach(r => {
-          const sub = r.latest.get(E.code);
-          if (!sub || (sub.perQ && sub.perQ[i])) return;
+          const sub = (r.tries.get(E.code) || []).filter(x => !(x.perQ && x.perQ[i])).sort((a, b) => b.submittedAt - a.submittedAt)[0];   // lần sai gần nhất
+          if (!sub) return;
           const m = mastered[r.nk] && mastered[r.nk][id];
-          wrong.push({ nk: r.nk, name: r.name, ans: sub.answers ? sub.answers[q.n] : undefined, fixed: !!(m && m > sub.submittedAt) });
+          const right = okAt.get(r.nk + '|' + imgKey(E, q)) || 0;
+          wrong.push({ nk: r.nk, name: r.name, ans: sub.answers ? sub.answers[q.n] : undefined, at: sub.submittedAt || 0, fixed: right > sub.submittedAt, prac: !(right > sub.submittedAt) && m > sub.submittedAt });
         });
-        if (wrong.length) items.push({ id, E, q, k: key && key.answers ? key.answers[q.n] : undefined, sol: (key && key.sol && key.sol[q.n]) || [], wrong });
+        if (!wrong.length) return;
+        const old = byImg.get(imgKey(E, q));
+        if (old){
+          wrong.forEach(w => { const i = old.wrong.findIndex(o => o.nk === w.nk); if (i < 0) old.wrong.push(w); else if (w.at > old.wrong[i].at) old.wrong[i] = { ...w, prac: w.prac || (!w.fixed && (mastered[w.nk] || {})[old.id] > w.at) }; });
+          return;
+        }
+        const it = { id, E, q, k: key && key.answers ? key.answers[q.n] : undefined, sol: (key && key.sol && key.sol[q.n]) || [], wrong };
+        byImg.set(imgKey(E, q), it); items.push(it);
       });
     });
+    items.forEach(it => { const k = imgKey(it.E, it.q); it.wrong.forEach(w => Object.assign(w, retakeStat(exams, subs, w.nk, k, firstAt.get(w.nk + '|' + k) || w.at))); });
     const B = S.bank;
     B.items = items; B.psets = psets;
     B.students = [...stu.values()].map(r => ({ nk: r.nk, name: r.name })).sort((a, b) => a.name.localeCompare(b.name, 'vi'));
     if (B.st !== 'all' && !B.students.some(x => x.nk === B.st)) B.st = 'all';
     if (B.code !== 'all' && !exams.some(e => e.code === B.code)) B.code = 'all';
-    const live = new Set(bankVisible().map(it => it.id));
+    const live = new Set(bankVisible().filter(it => pending(it, B.st)).map(it => it.id));
     B.sel = new Set([...B.sel].filter(id => live.has(id)));
     B.loaded = true; B.loading = false; B.error = '';
   } catch(e){ S.bank.loading = false; S.bank.error = 'Không tải được kho câu sai: ' + (e.message || e); }
@@ -3188,7 +3298,8 @@ function paintBank(){ if (S.view === 'teacher' && S.ttab === 'bank'){ $('#tpanel
 const pending = (it, nk) => it.wrong.some(w => !w.fixed && (nk === 'all' || w.nk === nk));
 function bankVisible(){
   const B = S.bank;
-  return (B.items || []).filter(it => (B.code === 'all' || it.E.code === B.code) && pending(it, B.st));
+  return (B.items || []).filter(it => (B.code === 'all' || it.E.code === B.code) && it.wrong.some(w => B.st === 'all' || w.nk === B.st))
+    .sort((a, b) => (pending(b, B.st) ? 1 : 0) - (pending(a, B.st) ? 1 : 0));
 }
 function bankTab(){
   const B = S.bank || {};
@@ -3198,20 +3309,20 @@ function bankTab(){
   const inExam = it => B.code === 'all' || it.E.code === B.code;
   const allN = (B.items || []).filter(it => inExam(it) && pending(it, 'all')).length;
   const exams = []; const seen = new Set();
-  (B.items || []).forEach(it => { if (!seen.has(it.E.code) && pending(it, B.st)){ seen.add(it.E.code); exams.push(it.E); } });
-  const selIn = t => byType[t].filter(it => B.sel.has(it.id)).length;
-  const section = t => `<div class="bank-type"><h3>${TYPE_LABEL[t]}<span class="count-badge">${byType[t].length}</span>${byType[t].length ? `<label class="check"><input type="checkbox" data-bank-all="${t}" ${selIn(t) === byType[t].length ? 'checked' : ''}><span>Chọn tất cả</span></label>` : ''}</h3>
+  (B.items || []).forEach(it => { if (!seen.has(it.E.code) && it.wrong.some(w => B.st === 'all' || w.nk === B.st)){ seen.add(it.E.code); exams.push(it.E); } });
+  const selIn = t => byType[t].filter(it => B.sel.has(it.id)).length, openIn = t => byType[t].filter(it => pending(it, B.st)).length;
+  const section = t => `<div class="bank-type"><h3>${TYPE_LABEL[t]}<span class="count-badge">${byType[t].length}</span>${byType[t].length ? `<label class="check"><input type="checkbox" data-bank-all="${t}" ${openIn(t) && selIn(t) === openIn(t) ? 'checked' : ''} ${openIn(t) ? '' : 'disabled'}><span>Chọn tất cả</span></label>` : ''}</h3>
     ${byType[t].length ? byType[t].map(bankRow).join('') : '<p class="hint" style="padding:10px 4px">Không có câu sai dạng này.</p>'}</div>`;
   const who = B.st === 'all' ? 'Mỗi em chỉ nhận những câu em đó làm sai và chưa làm lại đúng.' : `Chỉ giao cho ${esc((B.students.find(x => x.nk === B.st) || {}).name || '')}.`;
   return `<section class="block">
     <div class="row between"><h2 style="margin:0">Kho câu sai</h2><button class="btn small" data-act="bank-reload">${B.loading ? 'Đang tải…' : 'Tải lại'}</button></div>
-    <p class="hint" style="margin:8px 0 14px">Gom các câu học sinh làm sai trong lần nộp gần nhất của mỗi đề. Em nào làm lại đúng (qua bài thầy giao hoặc tự luyện) thì câu được đánh dấu xong. Câu nhiều em cùng sai chỉ rời khỏi kho khi tất cả các em đó đều đã làm lại đúng.</p>
+    <p class="hint" style="margin:8px 0 14px">Gom mọi câu học sinh từng làm sai. Em làm đúng trong đề thi hoặc đề làm lại thì câu được đánh dấu xong. Em tự luyện hoặc làm bài luyện tập mà đúng thì chỉ ghi “đã luyện đúng”, câu vẫn còn trong kho. Không câu nào bị bỏ khỏi kho: câu các em đã làm đúng được đánh dấu, xếp cuối và không chọn được.</p>
     <div class="bank-filters">
       <label class="field">Học sinh<select class="input" id="bk-st"><option value="all">Tất cả học sinh (${allN} câu)</option>${B.students.map(x => `<option value="${esc(x.nk)}" ${B.st === x.nk ? 'selected' : ''}>${esc(x.name)} (${(B.items || []).filter(it => inExam(it) && pending(it, x.nk)).length} câu)</option>`).join('')}</select></label>
       <label class="field">Đề<select class="input" id="bk-code"><option value="all">Tất cả các đề</option>${exams.map(e => `<option value="${esc(e.code)}" ${B.code === e.code ? 'selected' : ''}>${esc(e.title)}</option>`).join('')}${B.code !== 'all' && !seen.has(B.code) ? `<option value="${esc(B.code)}" selected>(đề đã chọn)</option>` : ''}</select></label>
-      <div class="bank-sum">${['mc', 'tf', 'sa'].map(t => `<span class="chip">${TYPE_LABEL[t]}: ${byType[t].length}</span>`).join('')}</div>
+      <div class="bank-sum">${['mc', 'tf', 'sa'].map(t => `<span class="chip">${TYPE_LABEL[t]}: ${openIn(t)} câu còn sai</span>`).join('')}</div>
     </div>
-    ${vis.length ? ['mc', 'tf', 'sa'].map(section).join('') : `<div class="empty">${(B.items || []).length ? 'Không còn câu sai nào cần làm lại với bộ lọc này.' : 'Chưa có câu sai nào. Kho sẽ có dữ liệu sau khi học sinh nộp bài.'}</div>`}
+    ${vis.length ? ['mc', 'tf', 'sa'].map(section).join('') : `<div class="empty">${(B.items || []).length ? 'Không có câu nào với bộ lọc này.' : 'Chưa có câu sai nào. Kho sẽ có dữ liệu sau khi học sinh nộp bài.'}</div>`}
     ${vis.length ? `<div class="bank-bar">
       <div><div class="bank-count" id="bk-count">${B.sel.size}</div><span class="hint">câu đã chọn</span></div>
       <label class="field" style="flex:2 1 220px">Tên bài làm lại<input class="input" id="bk-title" value="${esc(B.title)}" placeholder="VD: Làm lại câu sai tuần 3"></label>
@@ -3227,12 +3338,13 @@ function bankRow(it){
   const B = S.bank, on = B.sel.has(it.id), q = it.q;
   const chips = it.wrong.map(w => w.fixed
     ? `<span class="chip ok">${esc(w.name)}: đã làm lại đúng ✓</span>`
-    : `<span class="chip bad">${esc(w.name)}: ${isFull(q, w.ans) ? 'chọn ' + esc(fmtAns(q, w.ans)) : 'bỏ trống'}</span>`).join('');
+    : `<span class="chip bad">${esc(w.name)}: ${isFull(q, w.ans) ? 'chọn ' + esc(fmtAns(q, w.ans)) : 'bỏ trống'}${redoNote(w)}</span>${reteach(w)}`).join('');
   const now = Date.now();
   const tags = (B.psets || []).filter(ps => ps.mode === 'pick' && setState(ps, now) !== 'closed' && (ps.items || []).includes(it.id))
     .map(ps => `<span class="chip info">Đã giao: ${esc(ps.title)}</span>`).join('');
-  return `<div class="bank-row ${on ? 'sel' : ''}">
-    <input type="checkbox" data-bank="${esc(it.id)}" ${on ? 'checked' : ''} aria-label="Chọn ${esc(it.E.title)}, câu ${q.n}">
+  const done = !pending(it, B.st);
+  return `<div class="bank-row ${on ? 'sel' : ''} ${done ? 'used' : ''}">
+    <input type="checkbox" data-bank="${esc(it.id)}" ${on ? 'checked' : ''} ${done ? 'disabled' : ''} aria-label="Chọn ${esc(it.E.title)}, câu ${q.n}">
     ${q.q.length ? `<img class="bank-thumb" data-ref="${esc(q.q[0])}" alt="Ảnh câu ${q.n}">` : '<span class="hint">Không có ảnh</span>'}
     <div><div><strong>${esc(it.E.title)}, câu ${q.n}</strong> <span class="hint" style="display:inline">Đáp án: ${esc(it.k != null ? it.k : '?')}</span></div><div class="bank-chips">${chips}${tags}</div></div>
     <div class="row nowrap"><button class="btn small" data-act="bank-view" data-id="${esc(it.id)}">Xem câu</button><button class="btn small" data-act="bank-replace" data-id="${esc(it.id)}">Thay câu</button></div>
@@ -3242,7 +3354,7 @@ function bankSyncBar(){
   const B = S.bank;
   const c = $('#bk-count'); if (c) c.textContent = B.sel.size;
   $$('[data-act="bank-assign"],[data-act="bank-clear"]').forEach(b => { b.disabled = !B.sel.size; });
-  $$('[data-bank-all]').forEach(box => { const ids = bankVisible().filter(it => it.q.type === box.dataset.bankAll).map(it => it.id); box.checked = ids.length > 0 && ids.every(id => B.sel.has(id)); });
+  $$('[data-bank-all]').forEach(box => { const ids = bankVisible().filter(it => it.q.type === box.dataset.bankAll && pending(it, B.st)).map(it => it.id); box.checked = ids.length > 0 && ids.every(id => B.sel.has(id)); });
 }
 function bankToggle(id, on){
   const B = S.bank;
@@ -3255,7 +3367,7 @@ async function bankView(id){
   const q = it.q;
   const html = `<p class="hint">${esc(TYPE_LABEL[q.type])}. Đáp án đúng: <strong>${esc(it.k != null ? it.k : '?')}</strong></p>
     ${q.q.map(r => `<img class="qimg" data-ref="${esc(r)}" alt="Đề câu ${q.n}">`).join('') || '<p class="hint">Câu này không có ảnh đề.</p>'}
-    <dl class="ansline">${it.wrong.map(w => `<dt>${esc(w.name)}</dt><dd>${esc(fmtAns(q, w.ans))}${w.fixed ? ' <span class="chip ok">đã làm lại đúng</span>' : ''}</dd>`).join('')}</dl>
+    <dl class="ansline">${it.wrong.map(w => `<dt>${esc(w.name)}</dt><dd>${esc(fmtAns(q, w.ans))}${w.fixed ? ' <span class="chip ok">đã làm lại đúng</span>' : w.prac ? ' <span class="chip info">đã luyện đúng</span>' : ''}</dd>`).join('')}</dl>
     ${it.sol.length ? `<details><summary>Xem lời giải</summary>${it.sol.map(r => `<img class="qimg" data-ref="${esc(r)}" alt="Lời giải câu ${q.n}">`).join('')}</details>` : ''}`;
   const done = modal({ title: `${it.E.title}, câu ${q.n}`, html, wide: true, ok: 'Đóng', cancel: '' });
   hydrate($('#modal-root'));
@@ -3518,6 +3630,21 @@ async function toggleWrong(){
   if (!Q.loaded || !Q.wrong) return;
   await loadWrong();
 }
+/* ---- đề làm lại: số lần đã ra đề và số lần làm lại vẫn sai, cho một em và một câu ---- */
+const isRetake = E => !!(E && (E.redo || E.group === 'Câu sai'));
+const retakeNo = (exams, nk) => exams.filter(E => isRetake(E) && (!E.only || E.only === nk)).length + 1;
+function retakeStat(exams, subs, nk, key, since){
+  let times = 0, again = 0;
+  exams.forEach(E => {
+    if (!isRetake(E) || (E.only && E.only !== nk) || (E.createdAt || 0) < since) return;
+    const i = E.questions.findIndex(q => ((q.q && q.q[0]) || E.code + '_' + q.n) === key); if (i < 0) return;
+    times++;
+    if (subs.some(s => s.code === E.code && s.status === 'done' && s.perQ && s.perQ[i] === 0 && (s.nameKey || normName(s.name)) === nk)) again++;
+  });
+  return { times, again };
+}
+const reteach = w => !w.fixed && w.again >= 2 ? '<span class="chip bad" style="background:#b3261e;border-color:#b3261e;color:#fff">Cần giảng lại</span>' : '';
+const redoNote = w => (w.prac ? ' · đã luyện đúng' : '') + (w.times ? ` · đã ra đề ${w.times} lần` : '');
 const qbKey = it => it.qRefs[0] || it.id;
 async function loadWrong(){
   const Q = S.qb; Q.loading = true; paintQB();
@@ -3538,13 +3665,15 @@ async function loadWrong(){
           const a = (sub.answers || {})[it.n];
           r.last = { at: sub.submittedAt || 0, v: it.type === 'tf' ? [0, 1, 2, 3].filter(i => Array.isArray(a) && a[i] && a[i] === String(it.ans)[i]).length : ok };
         }
-        if (ok) r.right = Math.max(r.right, sub.submittedAt || 0); else r.wrong = Math.max(r.wrong, sub.submittedAt || 0);
+        if (ok) r.right = Math.max(r.right, sub.submittedAt || 0); else { r.wrong = Math.max(r.wrong, sub.submittedAt || 0); r.first = Math.min(r.first || Infinity, sub.submittedAt || 0); }
       });
     });
     Q.items.forEach(it => { const m = wm.get(qbKey(it)); if (m) m.forEach(r => r.ids.add(it.id)); });
-    wm.forEach(m => m.forEach((r, nk) => {
+    wm.forEach((m, k) => m.forEach((r, nk) => {
       if (!r.wrong) return;
-      r.fixed = r.right > r.wrong || [...r.ids].some(id => ((mastered[nk] || {})[id] || 0) > r.wrong);
+      r.fixed = r.right > r.wrong;   // chỉ đúng trong đề thi / đề làm lại mới tính là xong
+      r.prac = !r.fixed && [...r.ids].some(id => ((mastered[nk] || {})[id] || 0) > r.wrong);
+      Object.assign(r, retakeStat(Q.exams, subs, nk, k, r.first));
     }));
     Q.hist = new Map([...wm].map(([k, m]) => [k, new Map([...m].map(([nk, r]) => [nk, r.last.v]))]));
     wm.forEach((m, k) => { m.forEach((r, nk) => { if (!r.wrong) m.delete(nk); }); if (!m.size) wm.delete(k); });
@@ -3552,26 +3681,31 @@ async function loadWrong(){
     Q.error = '';
   } catch(e){ Q.error = 'Không tải được kho câu sai: ' + (e.message || e); }
   Q.loading = false;
+  if (Q.wm) Q.wm.forEach((m, k) => m.forEach((r, nk) => {
+    r.pend = !r.fixed && Q.items.some(it => it.retake && qbKey(it) === k && it.at > r.wrong && (!it.only || it.only === nk) && !(it.closeAt && it.closeAt < Date.now()));
+  }));
   if (Q.wrong && Q.wm){ qbPickWrong(false); }
   paintQB();
 }
 function qbWho(it){ const Q = S.qb, m = Q.wm && Q.wm.get(qbKey(it)); return m ? [...m.values()].filter(r => Q.st === 'all' || r.nk === Q.st) : []; }
+const qbOpen = it => qbWho(it).some(r => !r.fixed && !r.pend);
+const qbLocked = it => !!(S.qb && S.qb.wrong) && !S.qb.fill.has(it.id) && !qbOpen(it);
 /* danh sách hiện ra trong kho câu sai: mỗi câu (kể cả bản chép ở đề khác) chỉ một dòng */
 function qbWrongList(){
   const Q = S.qb, seen = new Set(), out = [];
   (Q.items || []).forEach(it => {
     if (it.type === 'es' || (Q.code !== 'all' && it.code !== Q.code)) return;
     const k = qbKey(it); if (seen.has(k)) return;
-    if (!qbWho(it).length && !Q.fill.has(it.id)) return;
+    if (!Q.fill.has(it.id) && !qbWho(it).length) return;
     seen.add(k); out.push(it);
   });
-  const rank = it => { const w = qbWho(it); return [w.some(r => !r.fixed) ? 1 : 0, w.length, Math.max(0, ...w.map(r => r.wrong))]; };
+  const rank = it => { const w = qbWho(it); return [w.some(r => !r.fixed && !r.pend && !r.prac) ? 2 : w.some(r => !r.fixed && !r.pend) ? 1 : w.every(r => r.fixed) ? -1 : 0, w.length, Math.max(0, ...w.map(r => r.wrong))]; };
   return out.sort((a, b) => { const x = rank(a), y = rank(b); return y[0] - x[0] || y[1] - x[1] || y[2] - x[2]; });
 }
 function qbShuf(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function qbPickWrong(random){
   const Q = S.qb; Q.sel = new Set(); Q.fill = new Set();
-  const list = qbWrongList().filter(it => !qbUsed(it));
+  const list = qbWrongList().filter(it => !qbUsed(it) && !qbLocked(it));
   ['mc', 'tf', 'sa'].forEach(t => {
     let pool = list.filter(it => it.type === t);
     if (random){ const left = it => qbWho(it).some(r => !r.fixed); pool = [...qbShuf(pool.filter(left)), ...qbShuf(pool.filter(it => !left(it)))]; }
@@ -3629,7 +3763,7 @@ function qbForStudent(nk, fill){
   const out = []; let wrong = 0, extra = 0;
   ['mc', 'tf', 'sa'].forEach(t => {
     const need = QB_TARGET[t], mine = pool.filter(x => x.it.type === t);
-    const bad = qbShuf(mine.filter(x => x.r)).sort((a, b) => (a.r.fixed ? 1 : 0) - (b.r.fixed ? 1 : 0)).slice(0, need);
+    const bad = qbShuf(mine.filter(x => x.r && !x.r.fixed && !x.r.pend)).sort((a, b) => (a.r.prac ? 1 : 0) - (b.r.prac ? 1 : 0)).slice(0, need);
     let more = [];
     if (fill){
       const rest = qbShuf(mine.filter(x => !x.r));
@@ -3676,7 +3810,7 @@ async function qbEach(){
         if (h && h.has(nk)) prev.push([n, { [nk]: h.get(nk) }]);
       });
       const code = await freeCode();
-      const exam = { code, title: `Câu sai của ${st.name} – ${day}`, teacher, duration: Math.round(+d.duration) || 90,
+      const exam = { code, title: `Câu sai của ${st.name} – lần ${retakeNo(exams, nk)} – ${day}`, teacher, duration: Math.round(+d.duration) || 90,
         maxLogins: Math.max(0, Math.round(+d.maxLogins || 0)), preventReload: !!d.preventReload, openAt: null, closeAt: null,
         showAnswers: !!d.showAnswers, showScore: !!d.showScore, maxViol: 0, fullscreen: !!d.fullscreen, photoMin: 0,
         scoring: { mc: +sc.mc, sa: +sc.sa, tf: [0, +sc.tf1, +sc.tf2, +sc.tf3, +sc.tf4], es: +sc.es || 1 },
@@ -3688,6 +3822,7 @@ async function qbEach(){
   } catch(e){ toast('Tạo chưa xong: ' + (e.message || e), 'err'); }
   if (!made.length) return;
   await loadExams();
+  if (Q.open && Q.wrong){ await loadQBank(); await loadWrong(); }
   await modal({ title: 'Đã tạo đề', cancel: '', ok: 'Đóng',
     html: made.map(m => `<p><strong>${esc(m.st.name)}</strong>: mã <strong class="code-inline">${esc(m.code)}</strong>, ${m.n} câu (${m.wrong} câu sai${m.n > m.wrong ? `, bù ${m.n - m.wrong}` : ''})</p>`).join('') + '<p class="hint">Các em mở trang, chọn tên là thấy đề ở mục “Cần làm”.</p>' });
 }
@@ -3695,10 +3830,11 @@ function qbWrongHTML(){
   const Q = S.qb;
   if (!Q.wm) return '<p class="hint" role="status" style="margin-top:12px">Đang gom câu sai…</p>';
   const list = qbWrongList();
-  if (!list.length && Q.st === 'all' && Q.code === 'all') return '<div class="empty" style="margin-top:12px">Chưa có câu nào học sinh làm sai.</div>';
+  if (!list.length) return '<div class="empty" style="margin-top:12px">Không còn câu sai nào cần làm lại.</div>';
   const byType = { mc: [], tf: [], sa: [] }; list.forEach(it => byType[it.type].push(it));
   const sec = t => `<h4>${TYPE_LABEL[t]} <span class="count-badge">${byType[t].length}</span><span id="qb-chip-${t}">${qbChip(t)}</span></h4>${byType[t].length ? byType[t].map(qbRow).join('') : '<p class="hint" style="padding:8px 2px">Không có câu sai dạng này.</p>'}`;
-  return `<p class="hint" style="margin-top:12px">Đã chọn sẵn: ưu tiên câu chưa làm lại đúng, rồi câu nhiều em sai. Thầy bỏ dấu hoặc chọn thêm tùy ý, mỗi phần đủ 12 + 4 + 6 = 22 câu.</p>
+  const het = list.every(it => !qbOpen(it) && !Q.fill.has(it.id)) ? '<div class="notice" style="margin-top:12px">Hết câu sai: không còn câu nào để chọn ra đề. Các câu bên dưới giữ lại để theo dõi.</div>' : '';
+  return `${het}<p class="hint" style="margin-top:12px">Đã chọn sẵn: ưu tiên câu chưa làm lại đúng, rồi câu nhiều em sai. Thầy bỏ dấu hoặc chọn thêm tùy ý, mỗi phần đủ 12 + 4 + 6 = 22 câu.</p>
     <div class="qb-head">
       <label class="field" style="min-width:180px">Học sinh<select class="input" id="qb-st"><option value="all">Tất cả các em</option>${Q.stus.map(x => `<option value="${esc(x.nk)}" ${Q.st === x.nk ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
       <label class="field" style="min-width:220px">Lấy từ đề<select class="input" id="qb-code"><option value="all">Tất cả các đề</option>${Q.exams.map(E => `<option value="${esc(E.code)}" ${Q.code === E.code ? 'selected' : ''}>${esc(E.title)}</option>`).join('')}</select></label>
@@ -3719,7 +3855,7 @@ async function loadQBank(){
       E.questions.forEach((q, i) => {
         const ans = K && K.answers ? K.answers[q.n] : undefined;
         if (ans == null || ans === '') return;
-        items.push({ i, id: E.code + '_' + q.n, code: E.code, title: E.title, n: q.n, type: q.type, ans, qRefs: q.q || [], sRefs: (K.sol && K.sol[q.n]) || [] });
+        items.push({ i, id: E.code + '_' + q.n, code: E.code, title: E.title, n: q.n, type: q.type, ans, qRefs: q.q || [], sRefs: (K.sol && K.sol[q.n]) || [], retake: !!(q.prev || E.redo || E.group === 'Câu sai'), at: E.createdAt || 0, only: E.only || '', closeAt: E.closeAt || 0 });
       });
     });
     Q.items = items; Q.exams = exams.filter(E => items.some(i => i.code === E.code)); Q.loaded = true; Q.error = '';
@@ -3769,11 +3905,11 @@ function qbSync(){
   const clr = $('[data-act="qb-clear"]'); if (clr) clr.disabled = !Q.sel.size;
 }
 function qbRow(it){
-  const on = S.qb.sel.has(it.id), used = qbUsed(it);
-  return `<div class="bank-row ${on ? 'sel' : ''} ${used ? 'used' : ''}">
-    <input type="checkbox" data-qb="${esc(it.id)}" ${on ? 'checked' : ''} ${used ? 'disabled' : ''} aria-label="Chọn câu ${it.n} đề ${esc(it.title)}">
+  const on = S.qb.sel.has(it.id), used = qbUsed(it), lock = qbLocked(it);
+  return `<div class="bank-row ${on ? 'sel' : ''} ${used || lock ? 'used' : ''}">
+    <input type="checkbox" data-qb="${esc(it.id)}" ${on ? 'checked' : ''} ${used || lock ? 'disabled' : ''} aria-label="Chọn câu ${it.n} đề ${esc(it.title)}">
     ${it.qRefs.length ? `<img class="bank-thumb" data-ref="${esc(it.qRefs[0])}" alt="">` : '<span class="hint">Không có ảnh</span>'}
-    <div><div><strong>Câu ${it.n}</strong> <span class="hint" style="display:inline">Đáp án: ${esc(it.ans)}${it.sRefs.length ? ', có lời giải' : ''}</span></div><div class="src-tag">${esc(it.title)} (${esc(it.code)})${used ? ' – đã có trong danh sách' : ''}</div>${S.qb.wrong ? `<div class="bank-chips">${S.qb.fill.has(it.id) ? '<span class="chip info">Bù thêm (chưa ai sai)</span>' : qbWho(it).map(r => `<span class="chip ${r.fixed ? 'ok' : 'bad'}">${esc(r.name)}: ${r.fixed ? 'đã làm lại đúng' : 'còn sai'}</span>`).join('')}</div>` : ''}</div>
+    <div><div><strong>Câu ${it.n}</strong> <span class="hint" style="display:inline">Đáp án: ${esc(it.ans)}${it.sRefs.length ? ', có lời giải' : ''}</span></div><div class="src-tag">${esc(it.title)} (${esc(it.code)})${used ? ' – đã có trong danh sách' : ''}</div>${S.qb.wrong ? `<div class="bank-chips">${S.qb.fill.has(it.id) ? '<span class="chip info">Bù thêm (chưa ai sai)</span>' : qbWho(it).map(r => `<span class="chip ${r.fixed ? 'ok' : r.pend ? 'wait' : 'bad'}">${esc(r.name)}: ${r.fixed ? 'đã làm đúng ✓' : (r.pend ? '✔ đã đưa vào đề, chờ làm' : 'còn sai') + redoNote(r)}</span>${reteach(r)}`).join('')}</div>` : ''}</div>
     <button class="btn small" data-act="qb-view" data-id="${esc(it.id)}">Xem câu</button>
   </div>`;
 }
@@ -3823,7 +3959,7 @@ async function qbAdd(){
     d.showErrors = false;
     if (Q.wrong){
       Q.open = false; Q.wrong = false;
-      if (!d.title.trim()){ d.title = `Làm lại câu sai ${new Date().toLocaleDateString('vi-VN')}`; const t = $('[data-d="title"]'); if (t) t.value = d.title; }
+      if (!d.title.trim()){ d.title = `Làm lại câu sai – lần ${Math.max(1, ...(Q.stus || []).map(x => retakeNo(Q.exams, x.nk)))} – ${new Date().toLocaleDateString('vi-VN')}`; const t = $('[data-d="title"]'); if (t) t.value = d.title; }
     }
     refreshQList(); paintQB();
     if (!Q.open){ const el = $('#qlist'); if (el) el.scrollIntoView({ block: 'start' }); }
@@ -3888,7 +4024,7 @@ async function shuffleExams(){
     } });
   if (!ok || !plan) return;
   const ok2 = await modal({ title: 'Tạo đề mới?', kind: 'danger', ok: 'Tạo đề',
-    body: `Sẽ tạo ${plan.n} đề: “${plan.title} 1” đến “${plan.title} ${plan.n}”, mỗi đề ${plan.t.mc} trắc nghiệm, ${plan.t.tf} đúng/sai, ${plan.t.sa} trả lời ngắn. Dùng ${plan.used}/${plan.total} câu trong kho, không câu nào lặp lại giữa các đề.${plan.del ? ` Sau đó xoá ${plan.codes.length} đề nguồn cùng toàn bộ bài nộp của chúng.` : ''}` });
+    body: `Sẽ tạo ${plan.n} đề: “${plan.title} 1” đến “${plan.title} ${plan.n}”, mỗi đề ${plan.t.mc} trắc nghiệm, ${plan.t.tf} đúng/sai, ${plan.t.sa} trả lời ngắn. Dùng ${plan.used}/${plan.total} câu trong kho, không câu nào lặp lại giữa các đề.${plan.del ? ` Sau đó xoá ${plan.codes.length} đề nguồn cùng toàn bộ bài nộp của chúng.` : ''}${plan.del && (S.qb.exams || []).some(e => plan.codes.includes(e.code) && isRetake(e)) ? ' Lưu ý: trong đó có đề làm lại, không nên xoá vì sẽ mất lịch sử làm lại.' : ''}` });
   if (!ok2) return;
   const d2 = S.draft, sc = d2.scoring;
   const base = {
@@ -4076,7 +4212,7 @@ document.addEventListener('change', e => {
   if (t.id === 'qb-st'){ S.qb.st = t.value; qbPickWrong(false); paintQB(); return; }
   if (t.id === 'qb-renum'){ S.qb.renumber = t.checked; return; }
   if (t.dataset.bank){ bankToggle(t.dataset.bank, t.checked); bankSyncBar(); return; }
-  if (t.dataset.bankAll){ bankVisible().filter(it => it.q.type === t.dataset.bankAll).forEach(it => bankToggle(it.id, t.checked)); bankSyncBar(); return; }
+  if (t.dataset.bankAll){ bankVisible().filter(it => it.q.type === t.dataset.bankAll && pending(it, S.bank.st)).forEach(it => bankToggle(it.id, t.checked)); bankSyncBar(); return; }
   if (t.id === 'bk-st' || t.id === 'bk-code'){ S.bank[t.id === 'bk-st' ? 'st' : 'code'] = t.value; S.bank.sel = new Set(); paintBank(); return; }
   if (t.id === 'bk-open' || t.id === 'bk-close'){ S.bank[t.id === 'bk-open' ? 'open' : 'close'] = t.value; return; }
   if (t.id === 'bk-dur'){ S.bank.dur = t.value; return; }
