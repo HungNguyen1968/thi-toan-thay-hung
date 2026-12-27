@@ -1302,8 +1302,32 @@ async function doImport(){
   } catch(e){ msg.innerHTML = errSpan(e.message || String(e)); }
 }
 
+// tự bù ngẫu nhiên từ kho cho đủ số câu từng phần khi bấm Tạo đề
+async function qbTopUp(){
+  const d = S.draft;
+  if (!d.questions.some(q => q.src)) return;   // chỉ với đề lấy từ kho, không đụng đề nhập từ Excel
+  S.qb = S.qb || { open: false, targets: { ...QB_TARGET }, sel: new Set(), code: 'all', renumber: true };
+  if (!S.qb.loaded) await loadQBank();
+  if (!S.qb.loaded) return;
+  const cap = qbCaps(), have = new Set();
+  d.questions.forEach(q => { if (q.src) have.add(q.src.code + '_' + q.src.n); if (q.qImgs && q.qImgs[0] && q.qImgs[0].ref) have.add(q.qImgs[0].ref); });
+  const pick = []; let short = [];
+  ['mc', 'tf', 'sa', 'es'].forEach(t => {
+    const need = cap[t] - d.questions.filter(q => q.type === t).length; if (need <= 0) return;
+    const pool = qbShuf((S.qb.items || []).filter(it => it.type === t && !have.has(it.code + '_' + it.n) && !(it.qRefs[0] && have.has(it.qRefs[0]))));
+    const got = [];
+    for (const it of pool){ if (got.length >= need) break; if (got.some(g => (g.qRefs[0] || g.id) === (it.qRefs[0] || it.id))) continue; got.push(it); }
+    got.forEach(it => { pick.push(it.id); have.add(it.code + '_' + it.n); if (it.qRefs[0]) have.add(it.qRefs[0]); });
+    if (got.length < need) short.push(`${need - got.length} ${TYPE_LABEL[t].toLowerCase()}`);
+  });
+  if (!pick.length){ if (short.length) toast('Kho không đủ câu để bù: thiếu ' + short.join(', ') + '.', 'err'); return; }
+  S.qb.sel = new Set(pick); S.qb.wrong = false; S.qb.fill = new Set();
+  await qbAdd();
+  toast(`Đã tự lấy ${pick.length} câu từ kho cho đủ ${qbTotal()} câu.` + (short.length ? ' Kho còn thiếu: ' + short.join(', ') + '.' : ''), short.length ? 'err' : '');
+}
 async function publish(){
   const d = S.draft, msg = $('#publish-msg'), be = S.be;
+  await qbTopUp();
   const problems = [];
   if (!d.teacher.trim()) problems.push('Nhập họ tên giáo viên.');
   const dur = Math.round(+d.duration);
