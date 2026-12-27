@@ -416,6 +416,20 @@ body.in-exam .qimg{-webkit-user-drag:none;pointer-events:auto}
 .vidin{flex:1 1 260px;min-width:0}
 .vidbox{margin-top:12px}
 .vidframe{display:block;width:100%;height:min(70vh,520px);border:0;border-radius:8px;background:#000;margin-top:10px}
+.sim{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;background:var(--paper)}
+.sim-bar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:8px 14px;background:var(--ink);color:var(--paper)}
+.sim-bar .input{width:auto;max-width:230px;padding:6px 8px;font-size:14px;color:var(--ink)}
+.sim-bar .btn{color:var(--ink);background:var(--surface)}
+.sim-bar .btn[aria-pressed="true"]{background:var(--pen);color:var(--pen-ink)}
+.sim-bar .sim-out{margin-left:auto;background:var(--red);color:#fff;border-color:var(--red)}
+.sim-seg{display:flex;gap:4px}
+.sim-body{flex:1;min-height:0;display:flex;justify-content:center;background:var(--grid)}
+.sim-body iframe{width:100%;height:100%;border:0;background:var(--paper)}
+.sim.phone .sim-body{padding:12px 0}
+.sim.phone iframe{width:390px;max-width:100%;max-height:844px;border:1px solid var(--line);border-radius:18px}
+.sim-names{display:flex;flex-wrap:wrap;gap:10px}
+.sim-btn{white-space:nowrap}
+@media (max-width:700px){.sim-btn + .role-chip{display:none}.sim-seg{display:none}.sim.phone .sim-body{padding:0}.sim.phone iframe{max-height:none;border:0;border-radius:0}}
 </style>
 </head>
 <body>
@@ -455,7 +469,19 @@ const round2 = x => Math.round((+x || 0) * 100) / 100;
 const fmtNum = x => round2(x).toLocaleString('vi-VN');
 const errSpan = m => `<span class="error">${esc(m)}</span>`;
 function rid(n = 8){ const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (const x of crypto.getRandomValues(new Uint8Array(n))) s += a[x % a.length]; return s; }
-const LS = {
+/* ---------------- giả lập học sinh (thầy xem) ----------------
+   Trang tự mở lại chính nó trong khung với ?gialap=1. Mọi thứ ghi ra chỉ nằm trong bộ nhớ của khung, đóng khung là hết:
+   không ghi Firebase, không ghi máy, không tính lượt thi, không ghi vi phạm. */
+const SIM = (() => {
+  try {
+    if (window.parent === window || new URLSearchParams(location.search).get('gialap') !== '1') return null;
+    const h = new URLSearchParams(location.hash.slice(1)); return { name: h.get('ten') || '', code: '', ls: new Map(), ready: false };
+  } catch(e){ return null; }
+})();
+const LS = SIM ? {
+  get(k){ return SIM.ls.has(k) ? SIM.ls.get(k) : null; }, set(k, v){ SIM.ls.set(k, String(v)); }, del(k){ SIM.ls.delete(k); },
+  getJSON(k){ try { return JSON.parse(this.get(k)); } catch(e){ return null; } }, setJSON(k, v){ this.set(k, JSON.stringify(v)); }
+} : {
   get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
   set(k, v){ try { localStorage.setItem(k, v); } catch(e){} },
   del(k){ try { localStorage.removeItem(k); } catch(e){} },
@@ -576,6 +602,30 @@ async function initBackend(){
     }
   }
   return makeLocalBackend();
+}
+
+function simBackend(be){
+  const mem = new Map(), imgs = new Map(), subs = new Set(), copy = v => JSON.parse(JSON.stringify(v));
+  const merge = (col, field, value, rows) => {
+    const out = rows.filter(r => !mem.has(col + '/' + r.id));
+    mem.forEach((v, k) => { if (v && k.startsWith(col + '/') && (field === undefined || v[field] === value)) out.push({ ...copy(v), id: k.slice(col.length + 1) }); });
+    return out;
+  };
+  const put = (col, id, v) => { mem.set(col + '/' + id, v); subs.forEach(l => l.col === col && l.fire()); };
+  return {
+    kind: be.kind, canUpload: true, imgLimit: be.imgLimit, save: be.save,
+    async get(col, id){ const k = col + '/' + id; return mem.has(k) ? (mem.get(k) ? copy(mem.get(k)) : null) : be.get(col, id); },
+    async set(col, id, data){ put(col, id, copy(data)); },
+    async del(col, id){ put(col, id, null); },
+    async list(col, field, value){ return merge(col, field, value, await be.list(col, field, value)); },
+    watch(col, field, value, cb, onErr){
+      let rows = null; const l = { col, fire: () => rows && cb(merge(col, field, value, rows)) }; subs.add(l);
+      const un = be.watch(col, field, value, r => { rows = r; l.fire(); }, onErr); return () => { subs.delete(l); un(); };
+    },
+    async putImage(blob){ const id = 'gialap_' + rid(12); imgs.set(id, blob); return id; },
+    async imageUrl(ref){ return imgs.has(ref) ? URL.createObjectURL(imgs.get(ref)) : be.imageUrl(ref); },
+    async delImage(ref){ imgs.delete(ref); }
+  };
 }
 
 const IMG_CACHE = new Map();
@@ -717,7 +767,7 @@ const extraFor = (E, subId) => (E && E.extra && +E.extra[subId]) || 0;
 const endOf = s => s.endAt + (+s.extraMin || 0) * 60000;
 const resetTag = E => `${E.resetAll || 0}:${(E.resets && E.resets[deviceId()]) || 0}`;
 function usedLogins(E){ const tag = LS.get('ttdd_logintag_' + E.code) || '0:0'; return tag === resetTag(E) ? (+LS.get('ttdd_login_' + E.code) || 0) : 0; }
-function bumpLogin(E){ LS.set('ttdd_login_' + E.code, usedLogins(E) + 1); LS.set('ttdd_logintag_' + E.code, resetTag(E)); }
+function bumpLogin(E){ if (SIM) return; LS.set('ttdd_login_' + E.code, usedLogins(E) + 1); LS.set('ttdd_logintag_' + E.code, resetTag(E)); }
 function toLocalInput(ts){ if (!ts) return ''; const d = new Date(ts); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; }
 function replaceExam(E){ const i = S.exams.findIndex(e => e.code === E.code); if (i >= 0) S.exams[i] = E; if (S.res.exam && S.res.exam.code === E.code) S.res.exam = E; }
 const saveSess = s => { if (!s.preview) LS.setJSON('ttdd_sess_' + s.code, s); };
@@ -760,7 +810,7 @@ function topbarHTML(){
     return `${brand}<div class="xbar"><span class="xwho">Thí sinh: <strong>${esc(s.name)}</strong></span>${s.preview ? '<span class="role-chip">Xem thử</span>' : `<span class="xvio ${s.violations ? 'bad' : ''}" id="xvio">Vi phạm: ${s.violations}</span>`}<span class="timer" id="xtimer" role="timer" aria-label="Thời gian còn lại">--:--</span><button class="btn primary small" data-act="submit">Nộp bài</button></div>`;
   }
   const role = S.role === 'teacher' ? 'Giáo viên' : S.role === 'student' ? 'Học sinh' : '';
-  return `${brand}<div class="row nowrap">${role ? `<span class="role-chip">${role}</span><button class="btn small ghost" data-act="home">Đổi vai trò</button>` : ''}</div>`;
+  return `${brand}<div class="row nowrap">${S.view === 'teacher' ? '<button class="btn small primary sim-btn" data-act="ttab" data-k="preview">Giả lập học sinh</button>' : ''}${role ? `<span class="role-chip">${role}</span><button class="btn small ghost" data-act="home">Đổi vai trò</button>` : ''}</div>`;
 }
 function modeNotice(){
   if (!S.be || S.be.kind !== 'local') return '';
@@ -826,7 +876,7 @@ async function openTeacher(){
 
 /* ---------------- giáo viên ---------------- */
 function teacherView(){
-  const tabs = [['create', 'Tạo đề'], ['manage', 'Quản lý đề'], ['live', 'Theo dõi trực tiếp'], ['results', 'Kết quả'], ['groups', 'Theo nhóm ý tưởng'], ['roster', 'Học sinh'], ['bank', 'Kho câu sai'], ['video', 'Câu sai · Video'], ['psets', 'Bài luyện tập'], ['preview', 'Xem như học sinh']];
+  const tabs = [['create', 'Tạo đề'], ['manage', 'Quản lý đề'], ['live', 'Theo dõi trực tiếp'], ['results', 'Kết quả'], ['groups', 'Theo nhóm ý tưởng'], ['roster', 'Học sinh'], ['bank', 'Kho câu sai'], ['video', 'Câu sai · Video'], ['psets', 'Bài luyện tập']];
   return `<div class="wrap">${modeNotice()}<nav class="subtabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" class="subtab" aria-selected="${S.ttab === k}" data-act="ttab" data-k="${k}">${l}</button>`).join('')}</nav><div id="tpanel">${tpanelHTML()}</div></div>`;
 }
 const tpanelHTML = () => S.ttab === 'video' ? videoTab() : S.ttab === 'groups' ? igTab() : S.ttab === 'create' ? createTab() : S.ttab === 'live' ? liveTab() : S.ttab === 'preview' ? previewTab() : S.ttab === 'manage' ? manageTab() : S.ttab === 'psets' ? psetTab() : S.ttab === 'bank' ? bankTab() : S.ttab === 'roster' ? rosterTab() : resultsTab();
@@ -887,24 +937,74 @@ async function editExam(code){
   if (S.view === 'teacher' && S.ttab !== 'create'){ $('#tpanel').innerHTML = tpanelHTML(); if (S.ttab === 'live' && S.live.watching){ S.live.sig = ''; paintLive(true); } }
 }
 function previewTab(){
-  return `<section class="block"><h2>Làm thử đề như học sinh</h2>
-    <p class="hint" style="margin-bottom:14px">Mở đề đúng như học sinh thấy: đồng hồ, phiếu trả lời, cảnh báo khi nộp, chấm điểm và lời giải. Bài làm thử không được lưu, không tính lượt vào thi và không hiện trong theo dõi hay kết quả.</p>
-    <div class="row">${examSelect('pv-code', S.pvCode || (S.exams[0] && S.exams[0].code))}${S.exams.length ? `<button class="btn primary" data-act="pv-start">Bắt đầu làm thử</button>` : ''}</div>
-  </section>
-  <section class="block"><h2>Xem trang của một học sinh</h2>
-    <p class="hint" style="margin-bottom:12px">Nhập họ tên để xem đúng những gì em đó thấy ở mục “Bài đã làm và luyện tập”: điểm, nhận xét và các câu sai. Luyện tập ở đây chỉ để xem, không làm thay đổi tiến độ của học sinh.</p>
-    <label class="field" for="h-name">Họ tên học sinh</label>
-    <div class="row nowrap" style="margin-top:6px"><input class="input" id="h-name" autocomplete="off" value="${esc(S.h.preview ? S.h.name || '' : '')}"><button class="btn" data-act="h-load">Xem như học sinh</button></div>
-    <div id="h-area">${S.h.preview ? mineHTML() : ''}</div>
+  const ds = S.simNames;
+  return `<section class="block"><h2>Giả lập trang học sinh</h2>
+    <p class="hint" style="margin-bottom:14px">Bấm tên một em để vào đúng trang em đó đang thấy: đề cần làm, vào thi, nộp bài, xem điểm, video, luyện câu sai. Thoát lúc nào cũng được, kể cả đang làm dở. Không lưu gì, không tính lượt thi, không ghi vi phạm, vào được cả đề chưa mở hoặc đã đóng.</p>
+    ${ds ? `<div class="sim-names">${ds.map(n => `<button class="btn primary" data-act="sim-open" data-name="${esc(n)}">${esc(n)}</button>`).join('')}<button class="btn" data-act="sim-open" data-name="">Học sinh mới (chưa nhập tên)</button></div>` : '<p class="hint" role="status">Đang tải tên học sinh…</p>'}
   </section>`;
 }
-async function startPreview(){
-  const code = $('#pv-code') && $('#pv-code').value; if (!code) return;
-  S.pvCode = code;
-  let E = null; try { E = await S.be.get('exams', code); } catch(e){}
-  if (!E){ toast('Không tải được đề này.', 'err'); return; }
-  const now = Date.now();
-  enterExam(E, { subId: 'preview', code, name: 'Giáo viên (xem thử)', cls: '', startedAt: now, endAt: now + E.duration * 60000, answers: {}, violations: 0, idx: 0, status: 'doing', preview: true });
+async function loadSimNames(){
+  const by = new Map();
+  try { (await S.be.list('subs')).sort((a, b) => (a.startedAt || 0) - (b.startedAt || 0)).forEach(x => { const k = x.nameKey || normName(x.name); if (k) by.set(k, x.name); }); } catch(e){ toast('Không tải được tên từ các bài đã nộp.', 'err'); }
+  const r = await loadRoster(true); r.students.forEach(x => by.set(x.key, x.name));
+  S.simNames = (rosterOn() ? r.students.map(x => x.name) : [...by.values()]).sort((a, b) => a.localeCompare(b, 'vi'));
+  if (S.view === 'teacher' && S.ttab === 'preview') $('#tpanel').innerHTML = previewTab();
+}
+/* khung giả lập, phía trang thầy */
+function simOpen(name){
+  simClose();
+  const el = document.createElement('div'); el.className = 'sim' + (S.simPhone ? ' phone' : ''); el.id = 'sim'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Giả lập trang học sinh');
+  const exams = [...S.exams].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  el.innerHTML = `<div class="sim-bar"><strong>Đang giả lập</strong>
+      <select class="input" id="sim-name" aria-label="Học sinh">${(S.simNames || []).map(n => `<option value="${esc(n)}" ${n === name ? 'selected' : ''}>${esc(n)}</option>`).join('')}<option value="" ${name ? '' : 'selected'}>Học sinh mới</option></select>
+      <select class="input" id="sim-exam" aria-label="Vào thẳng một đề"><option value="">Vào thẳng một đề…</option>${exams.map(E => `<option value="${esc(E.code)}">${esc(E.title)}</option>`).join('')}</select>
+      <button class="btn small" data-act="sim-home">Về trang học sinh</button>
+      <span class="sim-seg"><button class="btn small" data-act="sim-size" data-v="" aria-pressed="${!S.simPhone}">Máy tính</button><button class="btn small" data-act="sim-size" data-v="1" aria-pressed="${!!S.simPhone}">Điện thoại</button></span>
+      <button class="btn small sim-out" data-act="sim-close">Thoát giả lập</button></div><div class="sim-body"></div>`;
+  document.body.appendChild(el); document.body.style.overflow = 'hidden';
+  simFrame(name);
+}
+function simFrame(name){   // đổi em thì mở khung mới, dữ liệu thử của khung cũ bỏ hết
+  const f = document.createElement('iframe'), u = new URL(location.href);
+  u.search = '?gialap=1'; u.hash = 'ten=' + encodeURIComponent(name);
+  f.title = 'Trang học sinh'; f.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture'; f.src = u.href;
+  $('#sim .sim-body').replaceChildren(f);
+}
+function simClose(){ const el = $('#sim'); if (!el) return; el.remove(); document.body.style.overflow = ''; }
+const simSend = msg => { const f = $('#sim iframe'); if (f) f.contentWindow.postMessage({ mtSim: msg }, location.origin); };
+document.addEventListener('change', e => {
+  if (e.target.id === 'sim-name') simFrame(e.target.value);
+  else if (e.target.id === 'sim-exam' && e.target.value){ simSend({ code: e.target.value }); e.target.value = ''; }
+});
+/* phía trong khung */
+function simLeave(){   // bỏ ngang bài đang làm, không nộp
+  const x = S.x;
+  if (x){ x.submitting = true; clearTimeout(x.syncT); if (x.unwatch) x.unwatch(); LS.del('ttdd_sess_' + x.exam.code); }
+  clearInterval(S.xTick); clearInterval(S.pTick); LS.del('ttdd_active');
+  S.x = null; S.p = null; S.done = null; S.role = 'student'; closeModals();
+}
+async function simExam(code){
+  const E = await S.be.get('exams', code).catch(() => null); if (!E){ toast('Không tải được đề này.', 'err'); return; }
+  simLeave();
+  const now = Date.now(), name = S.h.name || SIM.name || 'Học sinh thử', r = rosterOf(name);
+  const sess = { subId: code + '_' + rid(10), code, name, cls: (r && r.cls) || '', startedAt: now, endAt: now + E.duration * 60000, answers: {}, violations: 0, idx: 0, status: 'doing', device: deviceId() };
+  S.st = { code, exam: E }; saveSess(sess);
+  await S.be.set('subs', sess.subId, subDoc(sess, E));
+  enterExam(E, sess);
+}
+if (SIM) window.addEventListener('message', e => {
+  const m = e.origin === location.origin && e.source === window.parent && e.data && e.data.mtSim; if (!m) return;
+  if (!SIM.ready){ SIM.code = m.code || ''; return; }
+  if (m.code) simExam(m.code); else { simLeave(); S.st = { code: '', exam: null }; go('student'); }
+});
+async function simBoot(){
+  const cfg = await S.be.get('config', 'teacher').catch(() => null);
+  if (!cfg || !cfg.hash || SS.get('ttdd_teacher_ok') !== cfg.hash){ S.fatal = 'Trang giả lập chỉ mở được từ trang Giáo viên.'; S.view = 'fatal'; render(); return; }
+  S.be = simBackend(S.be);
+  const r = await loadRoster(); r.students.forEach(x => LS.set('ttdd_pin_' + x.key, x.pin));
+  if (SIM.name) LS.setJSON('ttdd_student', { name: SIM.name, cls: (rosterOf(SIM.name) || {}).cls || '' });
+  SIM.ready = true; S.role = 'student'; go('student');
+  if (SIM.code) simExam(SIM.code);
 }
 function viewSub(id){
   const R = S.res, sub = R.subs && R.subs.find(x => x.id === id); if (!sub || !R.exam) return;
@@ -939,7 +1039,7 @@ function pinField(id, entry){
   return `<label class="field" style="${wide ? '' : 'flex:0 0 120px'}">Mã cá nhân<input class="input" id="${id}" inputmode="numeric" maxlength="4" autocomplete="off" value="${esc(saved)}" placeholder="4 số">${wide ? '<span class="hint">Mã 4 số thầy cô cấp riêng cho em.</span>' : ''}</label>`;
 }
 function pinErr(entry, nameId){
-  if (!pinOn()) return '';
+  if (SIM || !pinOn()) return '';
   if (!entry) return 'Tên này chưa có trong danh sách lớp.';
   const el = $('#' + String(nameId).replace('-name', '-pin'));
   const v = (el ? el.value : '').trim();
@@ -1631,6 +1731,7 @@ async function enterSetByCode(id){
   finally { if (btn.isConnected){ btn.disabled = false; btn.textContent = 'Vào làm bài luyện tập'; } }
 }
 function gate(E){
+  if (SIM) return '';
   const now = Date.now();
   if (E.openAt && now < E.openAt) return `Đề chưa mở. Giờ mở đề: ${fmtDate(E.openAt)}.`;
   if (E.closeAt && now > E.closeAt) return `Đề đã đóng lúc ${fmtDate(E.closeAt)}.`;
@@ -1692,7 +1793,7 @@ async function begin(){
   const cls = inList && inList.cls ? inList.cls : ($('#st-cls') ? $('#st-cls').value.trim() : '');
   let fresh = E;
   try { fresh = await S.be.get('exams', E.code) || E; } catch(e){}
-  if (fresh.only && fresh.only !== normName(name)){ err.textContent = 'Đề này thầy cô soạn riêng cho bạn khác. Kiểm tra lại họ tên hoặc mã đề.'; return; }
+  if (!SIM && fresh.only && fresh.only !== normName(name)){ err.textContent = 'Đề này thầy cô soạn riêng cho bạn khác. Kiểm tra lại họ tên hoặc mã đề.'; return; }
   const g = gate(fresh); if (g){ err.textContent = g; return; }
   if (!await modal({ title: 'Bắt đầu làm bài?', body: `${name}${cls ? ', lớp ' + cls : ''}. Thời gian ${fresh.duration} phút, tính từ lúc bấm Bắt đầu.`, ok: 'Bắt đầu' })) return;
   bumpLogin(fresh);
@@ -1891,7 +1992,7 @@ function vlogHTML(log){
 function vioText(){ return `Vi phạm: ${S.x.sess.violations}`; }
 function updateVio(){ const v = $('#xvio'); if (v){ v.textContent = vioText(); v.classList.toggle('bad', S.x.sess.violations > 0); } }
 function logV(type){
-  const x = S.x; if (S.view !== 'exam' || !x || x.submitting) return null;
+  const x = S.x; if (SIM || S.view !== 'exam' || !x || x.submitting) return null;
   if (x.sess.preview){ if (type !== 'away') toast(`Xem thử: với học sinh, “${VIO[type].label}” sẽ được ghi vào nhật ký vi phạm.`); return null; }
   const s = x.sess, now = Date.now(); s.vlog = s.vlog || [];
   const last = s.vlog[s.vlog.length - 1];
@@ -1908,7 +2009,7 @@ function logV(type){
 function limitNote(){ return ' Bài không bị nộp vì lý do này, nhưng giáo viên thấy được giờ và thời gian vi phạm.'; }
 function warnVio(text){ if (S.x && !S.x.submitting && !$('.modal-bg')) modal({ title: 'Cảnh báo vi phạm', body: `${text} Số lần vi phạm: ${S.x.sess.violations}.${limitNote()}`, ok: 'Tiếp tục làm bài', cancel: '' }); }
 function onAway(){
-  const x = S.x; if (S.view !== 'exam' || !x || x.away || x.submitting || x.sess.preview) return;
+  const x = S.x; if (SIM || S.view !== 'exam' || !x || x.away || x.submitting || x.sess.preview) return;
   x.away = true; x.awayAt = Date.now();
   x.awayEntry = logV(picking() ? 'cam' : 'away');
 }
@@ -1927,7 +2028,7 @@ function onBack(){
 /* toàn màn hình */
 const fsOK = () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
 const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
-const needFS = () => { const x = S.x; return !!(x && x.exam.fullscreen && !x.fsBroken && fsOK()); };
+const needFS = () => { const x = S.x; return !!(!SIM && x && x.exam.fullscreen && !x.fsBroken && fsOK()); };
 function paintFS(){
   const o = $('#fs-gate'); if (!o) return;
   const show = S.view === 'exam' && needFS() && !fsEl() && !S.x.submitting;
@@ -1956,7 +2057,7 @@ function onFS(){
   paintFS();
 }
 function checkScreens(){
-  const x = S.x; if (!x || x.sess.preview || x.submitting || S.view !== 'exam') return;
+  const x = S.x; if (SIM || !x || x.sess.preview || x.submitting || S.view !== 'exam') return;
   let ext = false; try { ext = window.screen && window.screen.isExtended === true; } catch(e){}
   const s = x.sess; s.flags = s.flags || {};
   if (ext && !s.flags.multiOn){ s.flags.multi = true; s.flags.multiOn = true; logV('multi'); }
@@ -2464,7 +2565,7 @@ function pMove(i){
 
 /* ---------------- bài luyện tập được giao ---------------- */
 function setEnd(st, pr){ const d = +st.duration || 0; return d && pr && pr.startedAt ? pr.startedAt + d * 60000 : null; }
-const setState = (st, now = Date.now()) => st.openAt && now < st.openAt ? 'wait' : st.closeAt && now > st.closeAt ? 'closed' : 'open';
+const setState = (st, now = Date.now()) => !SIM && st.openAt && now < st.openAt ? 'wait' : st.closeAt && now > st.closeAt ? 'closed' : 'open';
 function pickIds(st){
   const latest = new Map((S.h.items || []).map(it => [it.exam.code, it]));
   return (st.items || []).filter(id => {
@@ -2507,7 +2608,7 @@ function setsHTML(){
     const total = setCount(st), pr = H.prog[st.id];
     const ok = setDoneCount(st, total), started = !!pr || ok > 0;
     const wait = setState(st, now) === 'wait';
-    const end = setEnd(st, pr), over = end && Date.now() > end;
+    const end = setEnd(st, pr), over = !SIM && end && Date.now() > end;
     const when = wait ? `Mở lúc ${fmtDate(st.openAt)}` : `Đang mở${st.closeAt ? `, đóng lúc ${fmtDate(st.closeAt)}` : ''}${+st.duration ? `. Thời gian làm bài ${st.duration} phút${end ? (over ? ', đã hết giờ' : `, còn ${fmtClock((end - Date.now()) / 1000)}`) : ''}` : ''}`;
     const btn = wait ? '<span class="hint">Chưa đến giờ</span>' : over ? '<span class="hint">Đã hết giờ làm bài</span>' : !total ? '<span class="hint">Không có câu nào</span>'
       : `<button class="btn primary small" data-act="ps-start" data-id="${esc(st.id)}">${started && ok >= total ? 'Làm lại từ đầu' : ok > 0 ? 'Làm tiếp' : 'Bắt đầu'}</button>`;
@@ -2554,6 +2655,7 @@ async function startSet(id){
   const pr = S.h.prog[st.id] || (S.h.prog[st.id] = { setId: st.id, items: {}, round: 1 });
   const dur = +st.duration || 0;
   if (dur){
+    if (SIM && pr.startedAt && Date.now() > pr.startedAt + dur * 60000) pr.startedAt = 0;
     if (pr.startedAt && Date.now() > pr.startedAt + dur * 60000){ toast('Bài luyện tập này đã hết giờ làm bài.', 'err'); paintMine(); return; }
     if (!pr.startedAt){ pr.startedAt = Date.now(); if (!S.h.preview) saveSetProg(st.id); }
   }
@@ -2767,6 +2869,7 @@ const XEM = (() => {
   let ds = [], dem = 0;
   const maVideo = m => ('hieu_' + m.key + '_' + m.nguon + '_' + m.de + '_' + (m.cau || '')).replace(/[^A-Za-z0-9_-]+/g, '-').slice(-300);
   function luu(c){
+    if (SIM) return;
     c.gui = Date.now();
     const f = { loai: { stringValue: 'xem' } };
     ['key', 'nguon', 'de', 'cau', 'ten'].forEach(k => f[k] = { stringValue: String(c[k] || '') });
@@ -2798,7 +2901,7 @@ const XEM = (() => {
       if (!c.frame.isConnected || !c.frame.getClientRects().length) return dong(c);
       /* YouTube: chỉ tính lúc đang phát. Drive hay link khác không báo trạng thái: tính lúc khung đang hiện, tối đa 60 phút */
       const uoc = !c.nghe && (!laYT(c.frame.src) || now - c.mo > 12000);
-      if (hien() && (c.nghe ? c.state === 1 : uoc && now - c.mo < 3600000)){ c.sec += dt; c.last = now; try { const k = maVideo(c); localStorage.setItem(k + '_nghe', (+localStorage.getItem(k + '_nghe') || 0) + dt); } catch(e){} if (now - c.gui > 15000) luu(c); }
+      if (hien() && (c.nghe ? c.state === 1 : uoc && now - c.mo < 3600000)){ c.sec += dt; c.last = now; try { const k = maVideo(c); LS.set(k + '_nghe', (+LS.get(k + '_nghe') || 0) + dt); } catch(e){} if (now - c.gui > 15000) luu(c); }
     });
   }
   window.addEventListener('message', ev => {
@@ -2807,7 +2910,7 @@ const XEM = (() => {
     const i = d && d.info; if (!i || typeof i !== 'object') return;
     c.nghe = true;
     if (typeof i.playerState === 'number'){ const cu = c.state; c.state = i.playerState; if (cu === 1 && c.state !== 1) luu(c); }
-    if (i.duration > 0){ c.dur = i.duration; try { localStorage.setItem(maVideo(c) + '_dai', i.duration); } catch(e){} }
+    if (i.duration > 0){ c.dur = i.duration; try { LS.set(maVideo(c) + '_dai', i.duration); } catch(e){} }
     if (typeof i.currentTime === 'number' && c.dur && c.state === 1) c.pct = Math.max(c.pct, Math.min(100, i.currentTime / c.dur * 100));
   });
   setInterval(nhip, 1000);
@@ -2816,8 +2919,7 @@ const XEM = (() => {
   window.addEventListener('pagehide', het);
   /* sau video: em báo đã hiểu hay chưa, và hỏi chỗ chưa hiểu. Mỗi video một dòng, gửi lại thì ghi đè.
      Chỉ gửi được câu hỏi khi đã nghe đủ: nửa video, tối đa 5 phút (không biết độ dài thì 60 giây). */
-  const doc = k => { try { return localStorage.getItem(k); } catch(e){ return null; } };
-  const ghi = (k, v) => { try { localStorage.setItem(k, v); } catch(e){} };
+  const doc = k => LS.get(k), ghi = (k, v) => LS.set(k, v);
   function hoi(meta, cho){
     if (!cho) return;
     const thu = !meta || !meta.key;          // thầy xem / xem thử: vẫn hiện nút, không ghi gì
@@ -2829,13 +2931,13 @@ const XEM = (() => {
     const say = hang.querySelector('[role="status"]'), o = hang.querySelector('.xv-o'), chu = o.querySelector('textarea'), gui = o.querySelector('[data-gui]'), con = o.querySelector('[data-con]');
     chu.value = doc(id + '_hoi') || '';
     const nghe = () => +doc(id + '_nghe') || 0;
-    const thieu = () => { const d = +doc(id + '_dai') || 0; return Math.ceil((d ? Math.min(d / 2, 300) : 60) - nghe()); };
+    const thieu = () => { if (SIM) return 0; const d = +doc(id + '_dai') || 0; return Math.ceil((d ? Math.min(d / 2, 300) : 60) - nghe()); };
     const khoa = () => { const t = thieu(); gui.disabled = t > 0; con.textContent = t > 0 ? '🔒 Em nghe thêm ' + (t >= 60 ? Math.ceil(t / 60) + ' phút' : t + ' giây') + ' nữa thì gửi được (xem ngay trên trang này).' : ''; };
     const ve = v => { hang.querySelectorAll('[data-h]').forEach(b => { const on = b.dataset.h === v; b.setAttribute('aria-pressed', on); b.style.outline = on ? '3px solid currentColor' : ''; }); o.hidden = v !== '0'; khoa(); };
     async function day(v, cau){
       const f = { loai: { stringValue: 'hieu' }, hieu: { booleanValue: v === '1' }, start: { integerValue: String(Date.now()) }, hoi: { stringValue: cau }, nghe: { integerValue: String(Math.round(nghe())) } };
       ['key', 'nguon', 'de', 'cau', 'ten'].forEach(k => f[k] = { stringValue: String(meta[k] || '') });
-      const r = await fetch(URL0 + encodeURIComponent(id) + '?key=' + KEY, { method: 'PATCH', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: f }) });
+      const r = SIM ? { ok: true } : await fetch(URL0 + encodeURIComponent(id) + '?key=' + KEY, { method: 'PATCH', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: f }) });
       if (!r.ok) throw 0;
       ghi(id, v); ghi(id + '_hoi', cau);
     }
@@ -3195,7 +3297,7 @@ function todoHTML(){
   const { open, wait, again } = tdLists(), sets = setsHTML();
   const go = x => `<button class="btn primary" data-act="td-go" data-code="${esc(x.E.code)}">${x.doing ? 'Làm tiếp' : 'Vào thi'}</button>`;
   const need = open.map(x => tdRow(esc(x.E.title), `${x.doing ? 'Em đang làm dở. ' : ''}${+x.E.duration ? x.E.duration + ' phút' : ''}${x.E.closeAt ? ` · đóng lúc ${fmtDate(x.E.closeAt)}` : ''}`, go(x)))
-    .concat(wait.map(E => tdRow(esc(E.title), `Mở lúc ${fmtDate(E.openAt)}`, '<span class="chip wait">Chưa đến giờ</span>')));
+    .concat(wait.map(E => tdRow(esc(E.title), `Mở lúc ${fmtDate(E.openAt)}`, `<span class="chip wait">Chưa đến giờ</span>${SIM ? `<button class="btn small" data-act="td-go" data-code="${esc(E.code)}">Vào xem</button>` : ''}`)));
   const rv = again.map(x => tdRow(esc(x.exam.title), x.exam.showScore ? `Điểm ${fmtNum(x.sub.score)}` : 'Đã nộp',
     `${x.videos ? `<button class="btn small primary" data-act="h-view" data-code="${esc(x.exam.code)}">▶ Video cần xem (${x.videos})</button>` : ''}${x.wrong ? `<button class="btn small" data-act="td-practice" data-code="${esc(x.exam.code)}">Luyện ${x.wrong} câu sai</button>` : ''}`));
   return `<div class="row between"><h1 style="margin:0">Đề của em</h1><button class="btn small" data-act="td-reload">Tải lại</button></div>
@@ -3210,7 +3312,7 @@ function paintTodo(){
   const h = todoHTML();
   if (el._h !== h){ el.innerHTML = h; el._h = h; }
   el.dataset.has = tdSeen() ? '1' : '';
-  if (tdSeen() && window.parent !== window) window.parent.postMessage({ mtTodo: tdLists().open.length }, location.origin);
+  if (!SIM && tdSeen() && window.parent !== window) window.parent.postMessage({ mtTodo: tdLists().open.length }, location.origin);
 }
 async function myAuto(){
   if (S.view !== 'student' || S.h.preview || S.tdBusy) return;
@@ -3219,12 +3321,12 @@ async function myAuto(){
     const luot = S.hTurn;
     await loadRoster();
     if (S.hTurn !== luot) return;   // em vừa tự bấm xem tên khác
-    const name = S.h.loaded ? S.h.name : (LS.getJSON('tt_student') || {}).name;
+    const name = S.h.loaded ? S.h.name : (LS.getJSON('ttdd_student') || LS.getJSON('tt_student') || {}).name;
     if (!name || S.view !== 'student') return;
     if (!S.h.loaded){   // tự mở đúng như khi em tự bấm: tên phải có trong lớp, đúng mã cá nhân đã lưu
       const r = rosterOf(name);
       if (rosterOn() && !r) return;
-      if (pinOn() && LS.get('tt_pin_' + r.key) !== String(r.pin)) return;
+      if (pinOn() && ![LS.get('ttdd_pin_' + r.key), LS.get('tt_pin_' + r.key)].includes(String(r.pin))) return;
     }
     S.tdAt = Date.now();
     await loadMine(name);
@@ -4128,11 +4230,11 @@ document.addEventListener('click', async e => {
   const x = S.x;
   switch (A){
     case 'home': if (S.view === 'exam') return; S.role = null; if (S.h.preview) S.h = { name: '' }; go('home'); break;
-    case 'role-teacher': openTeacher(); break;
+    case 'role-teacher': if (SIM){ toast('Đang giả lập học sinh. Bấm “Thoát giả lập” ở trên để về trang giáo viên.'); break; } openTeacher(); break;
     case 'role-student': loadRoster().then(() => { if (S.view === 'student') render(); }); S.role = 'student'; if (S.h.preview) S.h = { name: '' }; go('student'); break;
     case 'ig-reload': loadIG(); break;
     case 'ig-res': S.ttab = 'results'; render(); loadResults(el.dataset.code); break;
-    case 'ttab': stopLive(); S.ttab = el.dataset.k; render(); if (S.ttab !== 'create') loadExams(); if (S.ttab === 'psets') loadPsets(); if (S.ttab === 'bank') loadBank(); if (S.ttab === 'video') loadVid(); if (S.ttab === 'roster') loadRoster(true); if (S.ttab === 'groups') loadIG(); break;
+    case 'ttab': stopLive(); S.ttab = el.dataset.k; render(); if (S.ttab !== 'create') loadExams(); if (S.ttab === 'psets') loadPsets(); if (S.ttab === 'bank') loadBank(); if (S.ttab === 'video') loadVid(); if (S.ttab === 'roster') loadRoster(true); if (S.ttab === 'preview') loadSimNames(); if (S.ttab === 'groups') loadIG(); break;
     case 'import': doImport(); break;
     case 'q-add': addQ(); break;
     case 'qb-open': toggleQBank(); break;
@@ -4176,7 +4278,10 @@ document.addEventListener('click', async e => {
     case 'exam-key': exportKey(el.dataset.code); break;
     case 'add-time': addTime(el.dataset.id); break;
     case 'reset-login': resetLogin(el.dataset.id); break;
-    case 'pv-start': startPreview(); break;
+    case 'sim-open': simOpen(el.dataset.name); break;
+    case 'sim-close': simClose(); break;
+    case 'sim-home': simSend({}); break;
+    case 'sim-size': S.simPhone = !!el.dataset.v; $('#sim').classList.toggle('phone', S.simPhone); $$('[data-act="sim-size"]').forEach(b => b.setAttribute('aria-pressed', String(!!b.dataset.v === S.simPhone))); break;
     case 'pv-exit': if (S.x && S.x.sess.preview && await modal({ title: 'Thoát xem thử?', body: 'Bài làm thử sẽ bị bỏ, không lưu lại.', ok: 'Thoát xem thử' })){ clearInterval(S.xTick); S.x = null; go('teacher'); } break;
     case 'export-all': exportAll(el); break;
     case 'h-load': loadMine(); break;
@@ -4290,7 +4395,7 @@ window.addEventListener('blur', onAway);
 document.addEventListener('fullscreenchange', onFS);
 document.addEventListener('webkitfullscreenchange', onFS);
 try { if (window.screen && typeof window.screen.addEventListener === 'function') window.screen.addEventListener('change', checkScreens); } catch(e){}
-const inExam = () => S.view === 'exam' && S.x && !S.x.submitting;
+const inExam = () => !SIM && S.view === 'exam' && S.x && !S.x.submitting;
 let copyAt = 0;
 function blockCopy(e){
   if (!inExam()) return;
@@ -4313,13 +4418,14 @@ document.addEventListener('keydown', onShotKey, true);
 document.addEventListener('keyup', e => { if ((e.key || '').toLowerCase() === 'printscreen' || e.code === 'PrintScreen') onShotKey(e); }, true);
 window.addEventListener('beforeprint', () => { if (inExam() && logV('print')) setTimeout(() => warnVio('Không được in bài thi.'), 300); });
 window.addEventListener('focus', onBack);
-window.addEventListener('beforeunload', e => { if (S.view === 'exam' && S.x && !S.x.submitting && !S.x.sess.preview){ e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('beforeunload', e => { if (!SIM && S.view === 'exam' && S.x && !S.x.submitting && !S.x.sess.preview){ e.preventDefault(); e.returnValue = ''; } });
 
 /* ---------------- khởi động ---------------- */
 (async () => {
   render();
   try { S.be = await initBackend(); }
   catch(e){ S.fatal = (e && e.message) || String(e); S.view = 'fatal'; render(); return; }
+  if (SIM) return simBoot();
   const active = LS.get('ttdd_active');
   if (active){
     let E = null; try { E = await S.be.get('exams', active); } catch(e){}
