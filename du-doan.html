@@ -1078,8 +1078,6 @@ function createTab(){
       <label class="field">Nhóm ý tưởng<input class="input" data-d="group" value="${esc(d.group || '')}" list="ig-list" placeholder="VD: Nhóm 1 – Cực trị thực tế"><datalist id="ig-list">${igNames().map(g => `<option value="${esc(g)}">`).join('')}</datalist><span class="hint">Các đề cùng nhóm được thống kê chung ở mục Theo nhóm ý tưởng. Để trống nếu chưa xếp.</span></label>
       <label class="field">Thời gian làm bài (phút)<input class="input" type="number" min="1" max="600" data-d="duration" value="${esc(d.duration)}"></label>
       <label class="field">Số lần vào thi tối đa mỗi thiết bị<input class="input" type="number" min="0" max="99" data-d="maxLogins" value="${esc(d.maxLogins)}"><span class="hint">Nhập 0 nếu không giới hạn.</span></label>
-      <label class="field">Thời gian mở đề (tuỳ chọn)<input class="input" type="datetime-local" data-d="openAt" value="${esc(d.openAt)}"><span class="hint">Học sinh không vào được trước giờ này.</span></label>
-      <label class="field">Thời gian đóng đề (tuỳ chọn)<input class="input" type="datetime-local" data-d="closeAt" value="${esc(d.closeAt)}"><span class="hint">Sau giờ này không nhận lượt vào mới. Học sinh đang làm vẫn làm tiếp.</span></label>
       <label class="field">Thêm phút để chụp và nộp ảnh tự luận<input class="input" type="number" min="0" max="60" data-d="photoMin" value="${esc(d.photoMin)}"><span class="hint">Chỉ dùng khi đề có câu tự luận. Hết giờ làm bài, học sinh chỉ còn được nộp ảnh.</span></label>
     </div>
     <div class="checks">
@@ -1110,9 +1108,13 @@ function createTab(){
     <div id="qbank">${qbHTML()}</div>
   </section>
   <section class="block">
-    <div class="row between"><h2 style="margin:0">Danh sách câu hỏi<span class="count-badge" id="q-count">${d.questions.length}</span></h2><div class="row"><button class="btn" data-act="q-xls">Tải Excel đáp án</button><button class="btn primary" data-act="qb-auto">Tạo câu hỏi từ kho</button></div></div>
+    <div class="row between"><h2 style="margin:0">Danh sách câu hỏi<span class="count-badge" id="q-count">${d.questions.length}</span></h2><div class="row"><button class="btn primary" data-act="qb-auto">Tạo câu hỏi từ kho</button></div></div>
     <p class="hint" id="q-mix" style="margin-top:6px">${qMix()}</p>
     <div id="qlist" style="margin-top:14px">${qlistHTML()}</div>
+    <div class="form-grid" style="margin-top:16px">
+      <label class="field">Thời gian mở đề (tuỳ chọn)<input class="input" type="datetime-local" data-d="openAt" value="${esc(d.openAt)}"><span class="hint">Học sinh không vào được trước giờ này.</span></label>
+      <label class="field">Thời gian đóng đề (tuỳ chọn)<input class="input" type="datetime-local" data-d="closeAt" value="${esc(d.closeAt)}"><span class="hint">Sau giờ này không nhận lượt vào mới. Học sinh đang làm vẫn làm tiếp.</span></label>
+    </div>
     <div class="row publish-row"><button class="btn primary big" data-act="publish">Tạo đề</button><span id="publish-msg" class="hint" role="status"></span></div>
   </section>`;
 }
