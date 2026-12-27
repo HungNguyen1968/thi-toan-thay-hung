@@ -1729,6 +1729,9 @@ async function safeDelImages(refs, code){
 /* Kho câu sai sống lâu hơn đề làm lại: trước khi xoá đề, ghi lại từng em đúng/sai câu nào vào config/cau_sai.
    { tên: { n: họ tên, k: { ảnh đề: { r: lần đúng cuối, w: lần sai cuối, a: đáp án đã chọn khi sai } } } } */
 const qKey = (E, q) => (q.q && q.q[0]) || E.code + '_' + q.n;
+/* đề làm lại nhận ra nhờ câu hỏi: câu đã có trong một đề cũ hơn thì ở đề này là câu làm lại, dù tạo đề bằng cách nào */
+const oldestAt = exams => { const m = new Map(); exams.forEach(E => (E.questions || []).forEach(q => { const k = qKey(E, q), t = E.createdAt || 0; if (!m.has(k) || t < m.get(k)) m.set(k, t); })); return m; };
+const isCopyQ = (E, q, old) => old.has(qKey(E, q)) && old.get(qKey(E, q)) < (E.createdAt || 0);
 const recParse = d => { try { return (d && JSON.parse(d.items)) || {}; } catch(e){ return {}; } };
 const recGet = async () => recParse(await S.be.get('config', 'cau_sai'));
 const recSet = rec => S.be.set('config', 'cau_sai', { items: JSON.stringify(rec), at: Date.now() });
@@ -1736,7 +1739,7 @@ const recOf = (rec, nk, k) => (rec && rec[nk] && rec[nk].k && rec[nk].k[k]) || {
 async function recKeep(codes){
   const gone = new Set(codes);
   const [exams, prac, rec] = await Promise.all([S.be.list('exams'), S.be.list('practice'), recGet()]);
-  const live = new Set(); exams.forEach(E => { if (!gone.has(E.code)) (E.questions || []).forEach(q => live.add(qKey(E, q))); });
+  const old = oldestAt(exams.filter(E => !gone.has(E.code))), live = new Set(old.keys());
   const at = (nk, name, k) => { const p = rec[nk] || (rec[nk] = { n: name, k: {} }); return p.k[k] || (p.k[k] = {}); };
   for (const E of exams.filter(x => gone.has(x.code))){
     const subs = await S.be.list('subs', 'code', E.code);
@@ -1745,7 +1748,7 @@ async function recKeep(codes){
       subs.forEach(s => {
         const nk = s.nameKey || normName(s.name), ok = s.perQ && s.perQ[i], t = s.submittedAt || 0; if (s.status !== 'done' || !nk) return;
         if (ok === 1){ const x = at(nk, s.name, k); x.r = Math.max(x.r || 0, t); }
-        else if (ok === 0 && isRetake(E)){ const x = at(nk, s.name, k); if (t > (x.w || 0)){ x.w = t; x.a = s.answers ? s.answers[q.n] : undefined; } }
+        else if (ok === 0 && (isRetake(E) || isCopyQ(E, q, old))){ const x = at(nk, s.name, k); if (t > (x.w || 0)){ x.w = t; x.a = s.answers ? s.answers[q.n] : undefined; } }
       });
       prac.forEach(p => { const t = (p.mastered || {})[E.code + '_' + q.n]; if (t){ const x = at(p.nameKey || p.id, p.name, k); x.r = Math.max(x.r || 0, t); } });
     });
@@ -1784,7 +1787,7 @@ async function deleteExam(code){
   let subs = [];
   try { if (!E) E = await S.be.get('exams', code); subs = await S.be.list('subs', 'code', code); } catch(e){}
   if (!E){ toast('Không tìm thấy đề ' + code + '.', 'err'); return; }
-  const redo = isRetake(E), doing = subs.filter(x => x.status === 'doing').length;
+  const old = oldestAt(S.exams.filter(x => x.code !== code)), redo = isRetake(E) || (E.questions || []).some(q => isCopyQ(E, q, old)), doing = subs.filter(x => x.status === 'doing').length;
   if (!await modal({ title: redo ? 'Xoá đề làm lại?' : 'Xoá đề?', body: `${doing ? `Còn ${doing} em đang làm, chưa nộp bài. ` : ''}${redo ? 'Câu các em làm đúng vẫn ra khỏi kho câu sai, câu còn sai vẫn ở lại kho. ' : ''}Xoá đề “${E.title}” (mã ${code}) và ${subs.length} bài nộp. Ảnh dùng chung với đề khác vẫn được giữ. Không khôi phục được. Nên bấm “Sao lưu tất cả kết quả” ở mục Kết quả trước khi xoá.`, ok: 'Xoá đề', kind: 'danger' })) return;
   toast('Đang xoá đề…');
   try {
@@ -3810,7 +3813,7 @@ const isRetake = E => !!(E && (E.redo || E.group === 'Câu sai'));
 function retakeStat(exams, subs, nk, key, since){
   let times = 0, again = 0;
   exams.forEach(E => {
-    if (!isRetake(E) || (E.only && E.only !== nk) || (E.createdAt || 0) < since) return;
+    if ((E.only && E.only !== nk) || (E.createdAt || 0) < since) return;   // có câu này và tạo sau lần sai đầu: là đề làm lại
     const i = E.questions.findIndex(q => ((q.q && q.q[0]) || E.code + '_' + q.n) === key); if (i < 0) return;
     times++;
     if (subs.some(s => s.code === E.code && s.status === 'done' && s.perQ && s.perQ[i] === 0 && (s.nameKey || normName(s.name)) === nk)) again++;
@@ -4031,13 +4034,13 @@ async function loadQBank(){
   try {
     const [exams, keys] = await Promise.all([S.be.list('exams'), S.be.list('keys')]);
     const keyBy = new Map(keys.map(k => [k.code || k.id, k]));
-    const items = [];
+    const items = [], old = oldestAt(exams);
     exams.sort((a, b) => b.createdAt - a.createdAt).forEach(E => {
       const K = keyBy.get(E.code);
       E.questions.forEach((q, i) => {
         const ans = K && K.answers ? K.answers[q.n] : undefined;
         if (ans == null || ans === '') return;
-        items.push({ i, id: E.code + '_' + q.n, code: E.code, title: E.title, n: q.n, type: q.type, ans, qRefs: q.q || [], sRefs: (K.sol && K.sol[q.n]) || [], retake: !!(q.prev || E.redo || E.group === 'Câu sai'), at: E.createdAt || 0, only: E.only || '', closeAt: E.closeAt || 0 });
+        items.push({ i, id: E.code + '_' + q.n, code: E.code, title: E.title, n: q.n, type: q.type, ans, qRefs: q.q || [], sRefs: (K.sol && K.sol[q.n]) || [], retake: isRetake(E) || isCopyQ(E, q, old), at: E.createdAt || 0, only: E.only || '', closeAt: E.closeAt || 0 });
       });
     });
     Q.items = items; Q.exams = exams.filter(E => items.some(i => i.code === E.code)); Q.loaded = true; Q.error = '';
