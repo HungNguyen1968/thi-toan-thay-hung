@@ -1224,7 +1224,7 @@ function createTab(){
     <div id="qbank">${qbHTML()}</div>
   </section>
   <section class="block">
-    <div class="row between"><h2 style="margin:0">Danh sách câu hỏi<span class="count-badge" id="q-count">${d.questions.length}</span></h2><div class="row"><button class="btn primary" data-act="qb-auto">Tạo câu hỏi từ kho</button></div></div>
+    <div class="row between"><h2 style="margin:0">Danh sách câu hỏi<span class="count-badge" id="q-count">${d.questions.length}</span></h2><div class="row"><button class="btn primary" data-act="qb-auto">Tạo câu hỏi từ kho</button><button class="btn" data-act="qb-topup">Lấy ngẫu nhiên câu còn thiếu từ kho</button></div></div>
     <p class="hint" id="q-mix" style="margin-top:6px">${qMix()}</p>
     <div id="qlist" style="margin-top:14px">${qlistHTML()}</div>
     <div class="form-grid" style="margin-top:16px">
@@ -1303,9 +1303,9 @@ async function doImport(){
 }
 
 // tự bù ngẫu nhiên từ kho cho đủ số câu từng phần khi bấm Tạo đề
-async function qbTopUp(){
+async function qbTopUp(force){
   const d = S.draft;
-  if (!d.questions.some(q => q.src)) return;   // chỉ với đề lấy từ kho, không đụng đề nhập từ Excel
+  if (!force && !d.questions.some(q => q.src)) return;   // chỉ với đề lấy từ kho, không đụng đề nhập từ Excel
   S.qb = S.qb || { open: false, targets: { ...QB_TARGET }, sel: new Set(), code: 'all', renumber: true };
   if (!S.qb.loaded) await loadQBank();
   if (!S.qb.loaded) return;
@@ -1320,7 +1320,7 @@ async function qbTopUp(){
     got.forEach(it => { pick.push(it.id); have.add(it.code + '_' + it.n); if (it.qRefs[0]) have.add(it.qRefs[0]); });
     if (got.length < need) short.push(`${need - got.length} ${TYPE_LABEL[t].toLowerCase()}`);
   });
-  if (!pick.length){ if (short.length) toast('Kho không đủ câu để bù: thiếu ' + short.join(', ') + '.', 'err'); return; }
+  if (!pick.length){ if (short.length) toast('Kho không đủ câu để bù: thiếu ' + short.join(', ') + '.', 'err'); else if (force) toast('Danh sách đã đủ số câu từng phần.'); return; }
   S.qb.sel = new Set(pick); S.qb.wrong = false; S.qb.fill = new Set();
   await qbAdd();
   toast(`Đã tự lấy ${pick.length} câu từ kho cho đủ ${qbTotal()} câu.` + (short.length ? ' Kho còn thiếu: ' + short.join(', ') + '.' : ''), short.length ? 'err' : '');
@@ -4162,6 +4162,7 @@ document.addEventListener('click', async e => {
     case 'qb-clear': S.qb.sel = new Set(); qbSync(); break;
     case 'qb-add': qbAdd(); break;
     case 'qb-oneshot': qbOneShot(); break;
+    case 'qb-topup': qbTopUp(true); break;
     case 'qb-view': qbView(el.dataset.id); break;
     case 'q-del': delQ(+el.dataset.i); break;
     case 'publish': publish(); break;
