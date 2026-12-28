@@ -83,6 +83,7 @@ a{color:inherit}
 .big{border-top:6px solid var(--c);padding:16px 16px 18px}
 .chip{display:inline-block;font-weight:800;font-size:13px;color:#fff;background:var(--c,var(--ac));padding:3px 12px;border-radius:99px;margin-bottom:10px}
 .chip.sm{font-size:12.5px}
+.chip.kho{background:#FEF3C7;color:#92400E;margin-left:6px}
 .q{margin-top:4px}
 .q.mini{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;margin-top:12px;box-shadow:var(--shadow)}
 .de{font-size:16.5px}
@@ -302,7 +303,7 @@ const SECTIONS = [
 ];
 const TOPICS = [
   { k: 'dd', s: 'gt', ten: 'Tính đơn điệu' }, { k: 'ct', s: 'gt', ten: 'Cực trị' }, { k: 'gt', s: 'gt', ten: 'GTLN – GTNN' }, { k: 'tc', s: 'gt', ten: 'Tiệm cận' },
-  { k: 'ks', s: 'gt', ten: 'Đồ thị hàm số' }, { k: 'nh', s: 'gt', ten: 'Nguyên hàm' }, { k: 'tp', s: 'gt', ten: 'Tích phân' }, { k: 'ud', s: 'gt', ten: 'Ứng dụng tích phân' },
+  { k: 'ks', s: 'gt', ten: 'Đồ thị hàm số' }, { k: 'nh', s: 'gt', ten: 'Nguyên hàm' }, { k: 'tp', s: 'gt', ten: 'Tích phân' }, { k: 'ud', s: 'gt', ten: 'Ứng dụng tích phân' }, { k: 'ml', s: 'gt', ten: 'Mũ – logarit' },
   { k: 'oxv', s: 'ox', ten: 'Tọa độ và vectơ' }, { k: 'oxp', s: 'ox', ten: 'Mặt phẳng, khoảng cách' }, { k: 'oxs', s: 'ox', ten: 'Đường thẳng, mặt cầu' },
   { k: 'cdv', s: 'cd', ten: 'Thể tích khối đa diện' }, { k: 'cdg', s: 'cd', ten: 'Góc' }, { k: 'cdk', s: 'cd', ten: 'Khoảng cách' },
   { k: 'to', s: 'tt', ten: 'Tối ưu trong thực tế' }, { k: 'tv', s: 'tt', ten: 'Tốc độ thay đổi, tích phân' }, { k: 'tth', s: 'tt', ten: 'Đếm, tổ hợp trong thực tế' }
@@ -524,10 +525,10 @@ T({ id: 'tc3', tp: 'tc', ten: 'Chia đa thức sai khi tìm tiệm cận xiên',
 }});
 
 /* ---------- 5. ĐỒ THỊ ---------- */
-T({ id: 'ks1', tp: 'ks', ten: 'Xác định sai dấu hệ số từ đồ thị', gen(r){
-  const sa = r.pick([1, -1]); let x1, x2;
-  do { x1 = r.int(-3, 2); x2 = x1 + r.int(1, 3); } while (x1 === 0 || x2 === 0 || x1 + x2 === 0 || x2 > 3);
-  const d = r.nz(-3, 3), A = sa * 3 / ((x2 - x1) ** 3), B = -1.5 * A * (x1 + x2), Cc = 3 * A * x1 * x2;
+T({ id: 'ks1', tp: 'ks', kho: 1, ten: 'Xác định sai dấu hệ số từ đồ thị', gen(r){
+  const sa = r.goc ? -1 : r.pick([1, -1]); let x1, x2;
+  if (r.goc){ x1 = -1; x2 = 2; } else do { x1 = r.int(-3, 2); x2 = x1 + r.int(1, 3); } while (x1 === 0 || x2 === 0 || x1 + x2 === 0 || x2 > 3);
+  const d = r.goc ? -1 : r.nz(-3, 3), A = sa * 3 / ((x2 - x1) ** 3), B = -1.5 * A * (x1 + x2), Cc = 3 * A * x1 * x2;
   const f = x => A * x ** 3 + B * x * x + Cc * x + d, ys = [f(x1), f(x2), d];
   const xmin = Math.min(x1, 0) - 1.4, xmax = Math.max(x2, 0) + 1.4, ymin = Math.min(...ys) - 2.2, ymax = Math.max(...ys) + 2.2;
   const S = v => v > 0 ? '>0' : '<0', sb = Math.sign(B), sc = Math.sign(Cc), sd = Math.sign(d);
@@ -1095,6 +1096,231 @@ T({ id: 'tt6', tp: 'tth', ten: 'Đếm trùng tam giác có hai cạnh nằm tr�
     chk: { n, ans } };
 }});
 
+/* ---------- BẪY LẤY TỪ KHO CÂU SAI (câu Nghi, Minh cùng làm sai) ---------- */
+/* trục số m: chấm xanh là nhận, dấu x đỏ là loại */
+function trucSo(lo, hi, nhan, loai, nhan2){
+  const W = 340, x0 = 22, x1 = W - 22, X = v => x0 + (x1 - x0) * (v - lo) / (hi - lo);
+  let s = `<line x1="${x0 - 8}" y1="60" x2="${x1 + 10}" y2="60" stroke="currentColor" stroke-width="1.6"/><text x="${x1 + 8}" y="48" class="lb vx">m</text>`;
+  for (let v = lo; v <= hi; v++){
+    const xv = X(v).toFixed(1);
+    if (loai.includes(v)) s += `<path d="M${xv - 5} 55 l10 10 m0 -10 l-10 10" stroke="${C.red}" stroke-width="2.4"/>`;
+    else if (nhan(v)) s += `<circle cx="${xv}" cy="60" r="4.6" fill="${C.green}"/>`;
+    else s += `<circle cx="${xv}" cy="60" r="2.4" fill="currentColor" fill-opacity=".35"/>`;
+    if (v === lo || v === hi || loai.includes(v) || (nhan2 || []).includes(v)) s += `<text x="${xv}" y="84" class="lb" text-anchor="middle" style="font-size:11.5px">${um(v)}</text>`;
+  }
+  s += `<circle cx="40" cy="108" r="4.6" fill="${C.green}"/><text x="50" y="112" class="lb" style="font-size:12px">nhận</text><path d="M110 103 l10 10 m0 -10 l-10 10" stroke="${C.red}" stroke-width="2.4"/><text x="128" y="112" class="lb" style="font-size:12px">loại (tử cũng bằng 0)</text>`;
+  return `<svg class="fig" viewBox="0 0 ${W} 124" role="img" aria-label="Trục số các giá trị m">${s}</svg>`;
+}
+
+T({ id: 'tc4', tp: 'tc', kho: 1, ten: 'Quên loại m làm tử và mẫu cùng bằng 0', gen(r){
+  let rr, p, K;
+  if (r.goc){ rr = 2; p = 2; K = 10; } else { [rr, p] = r.pick([[1, 1], [1, 2], [2, 2], [3, 2], [1, 3], [2, 3], [3, 3]]); K = r.pick([10, 12, 15]); }
+  const e1 = p * p, e2 = rr + p * p, bad = [e1, e2].filter(v => v >= rr && v <= K), ans = K - rr + 1 - bad.length;
+  const figA = trucSo(rr - 5, K, v => v >= rr && !bad.includes(v), bad, [rr]);
+  return {
+    de: `Cho hàm số $y=\\dfrac{\\sqrt{x+m}-${p}}{x^2+${rr === 1 ? '' : rr}x}$ ($m$ là tham số). Có bao nhiêu giá trị nguyên của $m$ thuộc đoạn $[-${K};${K}]$ để đồ thị hàm số có đúng hai đường tiệm cận đứng?`, figA,
+    opts: [
+      { t: `$${ans}$`, ok: 1 },
+      { t: `$${K - rr + 1}$`, why: `Mới có điều kiện $m\\ge ${rr}$. Còn phải loại $m=${e1}$ (tử bằng $0$ tại $x=0$) và $m=${e2}$ (tử bằng $0$ tại $x=-${rr}$): khi đó rút gọn được nên mất một tiệm cận đứng.` },
+      { t: `$${K - rr}$`, why: `Mới loại một giá trị. Có <b>hai</b> giá trị làm tử bằng $0$ tại nghiệm của mẫu: $m=${e1}$ (tại $x=0$) và $m=${e2}$ (tại $x=-${rr}$).` },
+      { t: `$${2 * K + 1 - bad.length}$`, why: `Quên điều kiện xác định $x\\ge -m$. Khi $m<${rr}$ thì hàm không xác định gần $x=-${rr}$, nên $x=-${rr}$ không thể là tiệm cận đứng.` }],
+    giai: [`Mẫu bằng $0$ khi $x=0$ hoặc $x=-${rr}$. Điều kiện xác định: $x\\ge -m$, $x\\ne 0$, $x\\ne -${rr}$.`,
+      `Để cả $x=0$ và $x=-${rr}$ đều là tiệm cận đứng, hàm phải xác định gần cả hai điểm: $-${rr}\\ge -m\\iff m\\ge ${rr}$.`,
+      `Tử bằng $0$ tại $x=0$ khi $\\sqrt m=${p}\\iff m=${e1}$; tại $x=-${rr}$ khi $\\sqrt{m-${rr}}=${p}\\iff m=${e2}$. Khi đó rút gọn được, giới hạn hữu hạn, mất một tiệm cận đứng: loại hai giá trị này.`,
+      `Vậy $m\\in\\{${rr};${rr + 1};\\dots;${K}\\}\\setminus\\{${bad.join(';')}\\}$: có $${K - rr + 1}-${bad.length}=${ans}$ giá trị.`],
+    meo: 'Tiệm cận đứng của hàm có căn: kiểm tra đủ <b>hai việc</b>: hàm có xác định gần điểm đó không, và tử có bằng $0$ tại đó không (nếu bằng thì rút gọn rồi xét lại).',
+    chk: { r: rr, p, K, ans }, ok: bad.length === 2 && new Set([ans, K - rr + 1, K - rr, 2 * K + 1 - bad.length]).size === 4 };
+}});
+
+T({ id: 'ks4', tp: 'ks', kho: 1, ten: 'Đếm cả tiếp tuyến trùng với trục hoành', gen(r){
+  let a, s, c;
+  if (r.goc){ a = 1; s = 1; c = 0; } else { a = r.pick([1, 1, 2]); s = r.pick([1, -1]); c = r.pick([0, s * a ** 4]); }
+  const A4 = a ** 4, y0 = c, y1 = c - s * A4, f = x => s * (x ** 4 - 2 * a * a * x * x) + c;
+  const ans = (y0 !== 0) + (y1 !== 0);
+  const fx = (s > 0 ? '' : '-') + 'x^4' + (s > 0 ? '-' : '+') + (2 * a * a) + 'x^2' + (c ? (c > 0 ? '+' : '-') + Math.abs(c) : '');
+  const lo = Math.min(y0, y1), hi = Math.max(y0, y1), pad = (hi - lo) * 0.6 + 1;
+  const figA = plot({ xmin: -a - 1.1, xmax: a + 1.1, ymin: lo - pad, ymax: hi + pad, ystep: A4 > 4 ? 4 : 1, curves: [{ f, c: C.blue }, { f: () => y0, c: y0 === 0 ? C.red : C.green, w: 2, dash: 1 }, { f: () => y1, c: y1 === 0 ? C.red : C.green, w: 2, dash: 1 }],
+    pts: [{ x: 0, y: y0, c: y0 === 0 ? C.red : C.green }, { x: -a, y: y1, c: y1 === 0 ? C.red : C.green }, { x: a, y: y1, c: y1 === 0 ? C.red : C.green }],
+    texts: [[a + 0.95, (y0 === 0 ? y1 : y0) + pad * 0.18, 'y = ' + um(y0 === 0 ? y1 : y0), 'end', C.green], [-a - 1, 0 + pad * 0.18, 'trùng Ox', 'start', C.red]], alt: 'Các tiếp tuyến nằm ngang' });
+  const why = v => {
+    if (v === 2) return `Có hai đường nằm ngang $y=${y0}$ và $y=${y1}$, nhưng đường $y=0$ <b>trùng</b> với trục hoành chứ không song song. Phải loại đường đó.`;
+    if (v === 3) return `$y'=0$ có $3$ nghiệm, nhưng hai điểm $x=\\pm${a}$ cho <b>cùng một</b> đường thẳng $y=${y1}$. Số tiếp tuyến không bằng số tiếp điểm.`;
+    return `Vẫn còn đường $y=${y0 === 0 ? y1 : y0}$ nằm ngang và khác trục hoành, nên có tiếp tuyến song song với $Ox$.`;
+  };
+  return {
+    de: `Cho hàm số $y=${fx}$ có đồ thị $(C)$. Có bao nhiêu tiếp tuyến với đồ thị $(C)$ biết tiếp tuyến song song với trục hoành?`, figA,
+    opts: [0, 1, 2, 3].map(v => v === ans ? { t: `$${v}$`, ok: 1 } : { t: `$${v}$`, why: why(v) }),
+    giai: [`Tiếp tuyến song song với $Ox$ có hệ số góc $0$: $y'=${s > 0 ? '' : '-'}4x^3${s > 0 ? '-' : '+'}${4 * a * a}x=0\\iff x=0$ hoặc $x=\\pm${a}$.`,
+      `Tại $x=0$: tiếp tuyến $y=${y0}$. Tại $x=\\pm${a}$: cùng một tiếp tuyến $y=${y1}$.`,
+      `Đường $y=0$ trùng trục hoành, không tính là song song. Vậy có $${ans}$ tiếp tuyến.`],
+    meo: 'Song song với trục hoành là đường $y=k$ với $k\\ne 0$. Đếm <b>đường thẳng</b>, không đếm tiếp điểm, và loại đường trùng $Ox$.',
+    chk: { a, s, c, ans } };
+}});
+
+T({ id: 'nh4', tp: 'nh', kho: 1, ten: 'Sai dấu khi tìm hằng số C', gen(r){
+  const k = r.goc ? 2 : r.pick([2, 3, 4]), t = r.goc ? 2 : r.pick([2, 3]);
+  const ans = F(t ** 3, t * t + k - 1), sai1 = F(t ** 3, t * t - k + 1), sai2 = F(k * t ** 3, k * t * t - k + 1);
+  const f = x => x ** 3 / (x * x + k - 1);
+  const figA = plot({ xmin: -0.3, xmax: t + 0.8, ymin: -0.3, ymax: f(t + 0.8) + 0.5, ystep: 1, curves: [{ f, a: 0.02, b: t + 0.8, c: C.blue, lab: [t + 0.1, f(t + 0.8) + 0.15, 'y = f(x)'] }],
+    pts: [{ x: 1, y: 1 / k, c: C.amber, t: `f(1) = 1/${k}`, dx: 8, dy: -6 }, { x: t, y: val(ans), c: C.green, t: `f(${t})`, dx: -8, dy: -8, an: 'end' }], guides: [[t, 0, t, val(ans)]], xl: [[1, 1], [t, t]], alt: 'Đồ thị hàm f tìm được' });
+  return {
+    de: `Cho hàm số $f(x)$ liên tục và dương trên $(0;+\\infty)$, thỏa mãn $3xf(x)=x^2f'(x)+2f^2(x)$ với mọi $x>0$ và $f(1)=\\dfrac1{${k}}$. Giá trị $f(${t})$ bằng`, figA,
+    opts: [
+      { t: `$${ft(ans)}$`, ok: 1 },
+      { t: `$${ft(sai1)}$`, why: `Sai dấu khi tìm $C$: từ $x^3g(x)=x^2+C$ và $g(1)=${k}$ ta có $${k}=1+C\\Rightarrow C=${k - 1}$, không phải $C=${1 - k}$.` },
+      { t: `$${ft(sai2)}$`, why: `Em thay $g(1)=\\dfrac1{${k}}$. Nhưng $g=\\dfrac1f$ nên $g(1)=\\dfrac{1}{f(1)}=${k}$.` },
+      { t: `$${t}$`, why: 'Quên hằng số $C$ (lấy $C=0$). Phải dùng $f(1)$ để tìm $C$.' }],
+    giai: [`Chia hai vế cho $f^2(x)>0$: $\\dfrac{3x}{f}-\\dfrac{x^2f'}{f^2}=2$. Đặt $g=\\dfrac1f\\Rightarrow g'=-\\dfrac{f'}{f^2}$, được $3xg+x^2g'=2$.`,
+      `Nhân hai vế với $x$: $3x^2g+x^3g'=2x\\iff\\left(x^3g\\right)'=2x\\Rightarrow x^3g(x)=x^2+C$.`,
+      `$g(1)=\\dfrac{1}{f(1)}=${k}\\Rightarrow ${k}=1+C\\Rightarrow C=${k - 1}$. Vậy $g(x)=\\dfrac{x^2+${k - 1}}{x^3}$, $f(x)=\\dfrac{x^3}{x^2+${k - 1}}$.`,
+      `$f(${t})=\\dfrac{${t ** 3}}{${t * t}+${k - 1}}=${ft(ans)}$.`],
+    meo: 'Đổi biến $g=\\dfrac1f$ thì điều kiện ban đầu cũng phải đổi: $g(1)=\\dfrac{1}{f(1)}$. Tìm $C$ xong <b>thay lại</b> $x=1$ để kiểm tra.',
+    chk: { k, t, ans: [ans.n, ans.d] }, ok: new Set([val(ans), val(sai1), val(sai2), t]).size === 4 };
+}});
+
+T({ id: 'ml1', tp: 'ml', kho: 1, ten: 'Quên điều kiện x > −1 khi đặt ẩn phụ', gen(r){
+  let c, K;
+  if (r.goc){ c = 8; K = 25; } else { c = r.pick([3, 8, 15]); K = r.pick([20, 25, 30]); }
+  const t0 = 1 + Math.sqrt(1 + c), mn = 2 * t0, L = -(1 + 9 * c) / 6;
+  const cnt = (lo, hi) => Math.max(0, hi - lo + 1);
+  const n1 = cnt(-K, Math.ceil(L) - 1), n2 = cnt(mn, K), ans = n1 + n2, sai0 = cnt(-K, -c - 1) + n2;
+  const fT = t => (t * t + c) / (t - 1);
+  const figA = plot({ xmin: -1.4, xmax: t0 + 1.2, ymin: L - 6, ymax: mn * 2.4, ystep: Math.max(2, Math.round(mn / 2)), grid: false, xn: 't', yn: 'm',
+    curves: [{ f: fT, a: 1 / 3, b: 0.995, c: C.blue }, { f: fT, a: 1.005, b: t0 + 3, c: C.blue }, { f: fT, a: 0, b: 1 / 3, c: C.red, dash: 1, w: 1.6 }],
+    guides: [[1 / 3, -mn * 2.2, 1 / 3, mn * 2.2], [1, -mn * 2.2, 1, mn * 2.2]], pts: [{ x: t0, y: mn, c: C.green, t: 'min = ' + mn, an: 'middle', dx: 0, dy: 18 }, { x: 0, y: -c, c: C.red, t: 't = 0 (loại)', dx: -7, dy: 4, an: 'end' }],
+    extra: (X, Y) => `<circle cx="${X(1 / 3)}" cy="${Y(L)}" r="5" fill="var(--surface,#fff)" stroke="${C.blue}" stroke-width="2.2"/><text x="${X(1 / 3) + 9}" y="${Y(L) + 5}" class="lb" style="fill:${C.blue}">t = 1/3</text>`, alt: 'Đồ thị m theo t' });
+  return {
+    de: `Có bao nhiêu giá trị nguyên của tham số $m$ thuộc đoạn $[-${K};${K}]$ để hệ phương trình $\\begin{cases}\\log_3\\dfrac{x+1}{y+1}=y-x\\\\9^x-m\\cdot3^y+m+${c}=0\\end{cases}$ có nghiệm $(x;y)$?`, figA,
+    opts: [
+      { t: `$${ans}$`, ok: 1 },
+      { t: `$${sai0}$`, why: `Quên điều kiện $x>-1$ (để $\\log_3$ có nghĩa). Khi đó $t=3^x>\\dfrac13$, không phải $t>0$. Nhánh $t\\in\\left(\\tfrac13;1\\right)$ cho $m<${ft(F(-(1 + 9 * c), 6))}$, không phải $m<-${c}$.` },
+      { t: `$${n2}$`, why: `Mới xét nhánh $t>1$. Nhánh $\\tfrac13<t<1$ cũng cho nghiệm, với $m<${ft(F(-(1 + 9 * c), 6))}$.` },
+      { t: `$${ans - 1}$`, why: `$m=${mn}$ vẫn nhận: giá trị nhỏ nhất $${mn}$ đạt được tại $t=${t0}$, nên lấy $m\\ge ${mn}$ (có dấu bằng).` }],
+    giai: [`Điều kiện $x>-1$, $y>-1$. Phương trình đầu: $\\log_3(x+1)+(x+1)=\\log_3(y+1)+(y+1)$. Hàm $u\\mapsto\\log_3u+u$ đồng biến nên $x=y$.`,
+      `Thay vào: $9^x-m\\cdot3^x+m+${c}=0$. Đặt $t=3^x$, vì $x>-1$ nên $t>\\dfrac13$: $t^2+${c}=m(t-1)$. $t=1$ không thỏa, nên $m=\\dfrac{t^2+${c}}{t-1}$ với $t>\\dfrac13$, $t\\ne1$.`,
+      `$f(t)=\\dfrac{t^2+${c}}{t-1}$, $f'(t)=\\dfrac{t^2-2t-${c}}{(t-1)^2}=0\\iff t=${t0}$. Trên $\\left(\\tfrac13;1\\right)$: $f$ giảm từ $${ft(F(-(1 + 9 * c), 6))}$ xuống $-\\infty$. Trên $(1;+\\infty)$: $f\\ge f(${t0})=${mn}$.`,
+      `Hệ có nghiệm $\\iff m<${ft(F(-(1 + 9 * c), 6))}$ hoặc $m\\ge ${mn}$. Với $m\\in[-${K};${K}]$ nguyên: $${n1}+${n2}=${ans}$ giá trị.`],
+    meo: 'Đặt $t=a^x$ thì <b>chuyển điều kiện của $x$ sang $t$</b> ($x>-1\\Rightarrow t>\\tfrac13$), không mặc định $t>0$.',
+    chk: { c, K, ans }, ok: new Set([ans, sai0, n2, ans - 1]).size === 4 && n1 > 0 };
+}});
+
+/* hình chóp S.ABCD có mặt SAB vuông góc đáy, S nằm trên trung điểm H của AB */
+function chopH(o = {}){
+  /* AB ở phía trước, S nằm trên trung điểm H của AB; D khuất nên SD, AD, CD nét đứt */
+  const w = o.k ? Math.min(1.3, 0.75 + 0.25 * o.k) : 1;
+  const P = { A: [30, 196], B: [190, 196], D: [30 + 130 * w, 196 - 62 * w], C: [190 + 130 * w, 196 - 62 * w] };
+  P.H = [(P.A[0] + P.B[0]) / 2, 196]; P.S = [P.H[0], 26];
+  const mid = (a, b) => [(P[a][0] + P[b][0]) / 2, (P[a][1] + P[b][1]) / 2]; P.M = mid('S', 'C'); P.N = mid('S', 'D');
+  const L = (a, b, dash, col) => `<line x1="${P[a][0].toFixed(1)}" y1="${P[a][1].toFixed(1)}" x2="${P[b][0].toFixed(1)}" y2="${P[b][1].toFixed(1)}" stroke="${col || 'currentColor'}" stroke-width="${col ? 2.4 : 1.7}" ${dash ? 'stroke-dasharray="6 4"' : ''} stroke-linecap="round"/>`;
+  let s = `<svg class="fig" viewBox="0 0 ${Math.round(220 + 130 * w)} 222" role="img" aria-label="Hình chóp S.ABCD">`;
+  s += `<polygon points="${['S', 'A', 'B', 'C'].map(k => P[k].map(v => v.toFixed(1)).join(',')).join(' ')}" fill="${C.violet}" fill-opacity=".07"/>`;
+  s += L('S', 'D', 1) + L('A', 'D', 1) + L('C', 'D', 1) + L('S', 'A') + L('S', 'B') + L('S', 'C') + L('A', 'B') + L('B', 'C') + L('S', 'H');
+  s += `<path d="M${P.H[0] + 10} 196 v-10 h-10" fill="none" stroke="currentColor" stroke-width="1"/>`;
+  if (o.ve) s += L('B', 'M', 0, C.red) + L('A', 'N', 1, C.blue);
+  const lab = { S: [0, -7, 'middle'], A: [-6, 16, 'end'], B: [4, 16, 'start'], C: [8, 4, 'start'], D: [-4, -8, 'end'], H: [0, 17, 'middle'], M: [8, -4, 'start'], N: [-8, -2, 'end'] };
+  for (const k of Object.keys(P)) s += (k === 'M' || k === 'N' ? `<circle cx="${P[k][0].toFixed(1)}" cy="${P[k][1].toFixed(1)}" r="3" fill="currentColor"/>` : '') + `<text x="${(P[k][0] + lab[k][0]).toFixed(1)}" y="${(P[k][1] + lab[k][1]).toFixed(1)}" class="lb vx" text-anchor="${lab[k][2]}">${k}</text>`;
+  return s + '</svg>';
+}
+const KHH = [[1, 1], [2, 1], [3, 1], [1, 2], [3, 2]];   // AD = (p/q)·AB
+T({ id: 'cd6', tp: 'cdg', kho: 1, ten: 'Quên chia độ dài khi tính côsin góc', gen(r){
+  const [p, q] = r.goc ? [1, 1] : r.pick(KHH), k2 = F(p * p, q * q);
+  const cs = F(q * q + 2 * p * p, 2 * (q * q + p * p)), dotv = F(q * q + 2 * p * p, 8 * q * q);
+  const sin2 = F(cs.d * cs.d - cs.n * cs.n, cs.d * cs.d), sinv = rq(sin2.n * sin2.d, sin2.d);
+  const AD = p === q ? 'a' : (q === 1 ? p + 'a' : `\\dfrac{${p}a}{${q}}`), rect = p === q ? 'hình vuông cạnh $a$' : `hình chữ nhật, $AB=a$, $AD=${AD}$`;
+  return {
+    de: `Cho hình chóp $S.ABCD$ có đáy $ABCD$ là ${rect}, tam giác $SAB$ đều và nằm trong mặt phẳng vuông góc với mặt phẳng đáy. Gọi $M,N$ lần lượt là trung điểm của $SC$ và $SD$. Côsin của góc giữa hai đường thẳng $BM$ và $AN$ bằng`, fig: chopH({ k: p / q }), figA: chopH({ k: p / q, ve: 1 }),
+    opts: [
+      { t: `$${ft(cs)}$`, ok: 1 },
+      { t: `$${ft(dotv)}$`, why: `Đây mới là tích vô hướng $\\overrightarrow{BM}\\cdot\\overrightarrow{AN}$ (tính theo $a^2$). Còn phải chia cho $|\\overrightarrow{BM}|\\cdot|\\overrightarrow{AN}|$.` },
+      { t: `$${ft(F(-cs.n, cs.d))}$`, why: 'Em lấy $\\overrightarrow{MB}$ (ngược chiều) nên ra số âm. Côsin của góc giữa hai <b>đường thẳng</b> luôn không âm: lấy trị tuyệt đối.' },
+      { t: `$${texR(sinv)}$`, why: 'Đây là sin của góc, không phải côsin.' }],
+    giai: [`Gọi $H$ là trung điểm $AB$ thì $SH\\perp(ABCD)$. Chọn hệ trục: $A(0;0;0)$, $B(a;0;0)$, $D(0;${AD};0)$, $S\\left(\\tfrac a2;0;\\tfrac{a\\sqrt3}{2}\\right)$.`,
+      `$M\\left(\\tfrac{3a}4;\\tfrac{AD}{2};\\tfrac{a\\sqrt3}4\\right)$, $N\\left(\\tfrac a4;\\tfrac{AD}{2};\\tfrac{a\\sqrt3}4\\right)$, nên $\\overrightarrow{BM}=\\left(-\\tfrac a4;\\tfrac{AD}{2};\\tfrac{a\\sqrt3}4\\right)$, $\\overrightarrow{AN}=\\left(\\tfrac a4;\\tfrac{AD}{2};\\tfrac{a\\sqrt3}4\\right)$.`,
+      `$\\overrightarrow{BM}\\cdot\\overrightarrow{AN}=\\dfrac{a^2}{8}+\\dfrac{AD^2}{4}=${ft(dotv)}a^2$, $|\\overrightarrow{BM}|^2=|\\overrightarrow{AN}|^2=\\dfrac{a^2+AD^2}{4}=${ft(F(q * q + p * p, 4 * q * q))}a^2$.`,
+      `$\\cos(BM,AN)=\\dfrac{|\\overrightarrow{BM}\\cdot\\overrightarrow{AN}|}{|\\overrightarrow{BM}|\\cdot|\\overrightarrow{AN}|}=${ft(cs)}$.`],
+    meo: '$\\cos=\\dfrac{|\\vec u\\cdot\\vec v|}{|\\vec u|\\,|\\vec v|}$: đủ <b>ba phần</b>: tích vô hướng, trị tuyệt đối, chia tích độ dài.',
+    chk: { p, q, ans: [cs.n, cs.d] } };
+}});
+
+function langMNP(ve){
+  const P = { A: [58, 176], B: [130, 208], C: [252, 176], A2: [58, 46], B2: [130, 78], C2: [252, 46] };
+  const mid = (a, b) => [(P[a][0] + P[b][0]) / 2, (P[a][1] + P[b][1]) / 2]; P.M = mid('A2', 'B2'); P.N = mid('B2', 'C2'); P.P = mid('C2', 'A2');
+  const L = (a, b, dash, col, w) => `<line x1="${P[a][0]}" y1="${P[a][1]}" x2="${P[b][0]}" y2="${P[b][1]}" stroke="${col || 'currentColor'}" stroke-width="${w || 1.7}" ${dash ? 'stroke-dasharray="6 4"' : ''}/>`;
+  let s = `<svg class="fig" viewBox="0 0 310 230" role="img" aria-label="Lăng trụ đều và khối ABCMNP">`;
+  if (ve) s += `<polygon points="${[P.A, P.B, P.C, P.N, P.M].map(p => p.join(',')).join(' ')}" fill="${C.teal}" fill-opacity=".14"/><polygon points="${[P.M, P.N, P.P].map(p => p.join(',')).join(' ')}" fill="${C.teal}" fill-opacity=".3"/>`;
+  s += L('A', 'C', 1) + L('A', 'B') + L('B', 'C') + L('A2', 'B2') + L('B2', 'C2') + L('A2', 'C2') + L('A', 'A2') + L('B', 'B2') + L('C', 'C2');
+  const c = ve ? C.red : null, w = ve ? 2.4 : 1.4;
+  s += L('M', 'N', 0, c, w) + L('N', 'P', 0, c, w) + L('P', 'M', 0, c, w) + L('A', 'M', 0, c, w) + L('B', 'M', 0, c, w) + L('B', 'N', 0, c, w) + L('C', 'N', 0, c, w) + L('A', 'P', 1, c, w) + L('C', 'P', 1, c, w);
+  const lab = { A: [-8, 4, 'end', 'A'], B: [0, 18, 'middle', 'B'], C: [9, 5, 'start', 'C'], A2: [-8, 0, 'end', "A'"], B2: [12, 16, 'start', "B'"], C2: [9, 0, 'start', "C'"], M: [-6, 16, 'end', 'M'], N: [6, 16, 'start', 'N'], P: [0, -7, 'middle', 'P'] };
+  for (const k in P) s += (['M', 'N', 'P'].includes(k) ? `<circle cx="${P[k][0]}" cy="${P[k][1]}" r="3" fill="currentColor"/>` : '') + `<text x="${P[k][0] + lab[k][0]}" y="${P[k][1] + lab[k][1]}" class="lb vx" text-anchor="${lab[k][2]}">${lab[k][3]}</text>`;
+  return s + '</svg>';
+}
+T({ id: 'cd7', tp: 'cdv', kho: 1, ten: 'Quên trừ 3 khối chóp ở 3 góc', gen(r){
+  const p = r.goc ? 2 : r.pick([2, 4]), h = r.goc ? 2 : r.pick([2, 3, 4, 6]);
+  const Sh = F(p * p * h, 4), V = q => texR({ c: F(Sh.n * q[0], Sh.d * q[1]), r: 3 });
+  const canh = p === h ? `có tất cả các cạnh bằng $${p}$` : `có cạnh đáy bằng $${p}$ và cạnh bên bằng $${h}$`;
+  return {
+    de: `Cho lăng trụ đều $ABC.A'B'C'$ ${canh}. Gọi $M$, $N$, $P$ lần lượt là trung điểm của $A'B'$, $B'C'$, $C'A'$. Thể tích của khối đa diện lồi có các đỉnh $A,B,C,M,N,P$ bằng`, fig: langMNP(0), figA: langMNP(1),
+    opts: [
+      { t: `$${V([3, 4])}$`, ok: 1 },
+      { t: `$${V([1, 1])}$`, why: 'Đây là thể tích cả lăng trụ. Khối $ABCMNP$ đã bị cắt bỏ $3$ khối chóp nhỏ ở ba góc $A\', B\', C\'$.' },
+      { t: `$${V([1, 4])}$`, why: 'Em coi mỗi phần bị cắt ở góc là một lăng trụ nhỏ (không có $\\tfrac13$). Mỗi phần là <b>khối chóp</b>, ví dụ $A.A\'MP$, nên thể tích có $\\tfrac13$.' },
+      { t: `$${V([1, 2])}$`, why: 'Đáy của mỗi khối chóp góc là tam giác $A\'MP$, có diện tích bằng $\\tfrac14$ đáy (cạnh bằng một nửa), không phải $\\tfrac12$.' }],
+    giai: [`Diện tích đáy $S=\\dfrac{${p}^2\\sqrt3}{4}=${texR({ c: F(p * p, 4), r: 3 })}$, thể tích lăng trụ $V=S\\cdot h=${V([1, 1])}$.`,
+      `Khối $ABCMNP$ bằng lăng trụ bỏ đi $3$ khối chóp $A.A'MP$, $B.B'MN$, $C.C'NP$.`,
+      `Tam giác $A'MP$ có cạnh bằng nửa cạnh đáy nên $S_{A'MP}=\\dfrac S4$, do đó $V_{A.A'MP}=\\dfrac13\\cdot\\dfrac S4\\cdot h=\\dfrac{V}{12}$.`,
+      `$V_{ABCMNP}=V-3\\cdot\\dfrac V{12}=\\dfrac34V=${V([3, 4])}$.`],
+    meo: 'Khối đa diện lạ: lấy khối quen (lăng trụ, chóp) <b>trừ đi</b> các phần thừa, và xác định đúng mỗi phần thừa là chóp hay lăng trụ.',
+    chk: { p, h, ans: [Sh.n * 3, Sh.d * 4] } };
+}});
+
+T({ id: 'tt7', tp: 'tth', kho: 1, ten: 'Quên thứ tự khi chọn chức vụ', gen(r){
+  const a = r.goc ? 8 : r.int(5, 15), b = r.goc ? 10 : r.int(5, 15), N = a + b;
+  const figA = `<div class="sodo"><div class="sd">Chọn tổ trưởng: $${N}$ cách</div><div class="sa"><span>⬇ rồi</span></div><div class="sd">Chọn tổ phó trong $${N - 1}$ bạn còn lại: $${N - 1}$ cách</div><div class="sa"><span>⬇ nhân lại</span></div><div class="sd">$${N}\\cdot${N - 1}=A_{${N}}^2=${N * (N - 1)}$</div></div>`;
+  return {
+    de: `Có bao nhiêu cách chọn $2$ học sinh từ một tổ gồm $${a}$ học sinh nam và $${b}$ học sinh nữ để một học sinh làm tổ trưởng và một học sinh làm tổ phó?`, figA,
+    opts: [
+      { t: `$A_{${N}}^2$`, ok: 1 },
+      { t: `$C_{${N}}^2$`, why: 'Tổ trưởng và tổ phó là hai chức <b>khác nhau</b>: An làm trưởng, Bình làm phó khác với Bình làm trưởng, An làm phó. Có thứ tự nên dùng chỉnh hợp $A$, không dùng tổ hợp $C$.' },
+      { t: `$C_{${a}}^1\\cdot C_{${b}}^1$`, why: 'Đề không bắt phải có một nam và một nữ. Hai bạn có thể cùng là nam hoặc cùng là nữ.' },
+      { t: `$${N}!$`, why: `$${N}!$ là số cách xếp cả $${N}$ bạn thành một hàng. Ở đây chỉ chọn $2$ bạn.` }],
+    giai: [`Chọn tổ trưởng trong $${N}$ học sinh: $${N}$ cách. Chọn tổ phó trong $${N - 1}$ bạn còn lại: $${N - 1}$ cách.`,
+      `Số cách là $${N}\\cdot${N - 1}=A_{${N}}^2=${N * (N - 1)}$.`],
+    meo: 'Hỏi: đổi chỗ hai bạn có ra cách khác không? <b>Có</b> (hai chức vụ khác nhau) thì dùng $A$; <b>không</b> thì dùng $C$.',
+    chk: { a, b, ans: N * (N - 1) } };
+}});
+
+T({ id: 'tt8', tp: 'to', kho: 1, ten: 'Đọc "trên 130 người" thành "từ 130 người"', gen(r){
+  let nA, nB, pa, pb, ga, gb, P, G, ca, cb;   // ga, gb, G tính theo tạ (0,1 tấn) để khỏi lẻ
+  if (r.goc){ nA = 10; nB = 9; pa = 20; pb = 10; ga = 5; gb = 10; P = 130; G = 90; ca = 3; cb = 2; }
+  else { nA = r.int(8, 12); nB = r.int(7, 11); pa = r.pick([20, 25, 30]); pb = r.pick([10, 15]); ga = r.pick([5, 10]); gb = r.pick([10, 15, 20]); ca = r.pick([3, 4, 5]); cb = r.pick([2, 3]);
+    const x = r.int(2, nA - 3), y = r.int(3, nB - 1); P = pa * x + pb * y; G = ga * x + gb * y - r.pick([0, 5, 10]); }
+  const best = strict => { let m = null, at = null, all = [];
+    for (let x = 0; x <= nA; x++) for (let y = 0; y <= nB; y++){
+      const ok = strict ? (pa * x + pb * y > P && ga * x + gb * y > G) : (pa * x + pb * y >= P && ga * x + gb * y >= G);
+      if (ok){ const c = ca * x + cb * y; all.push(c); if (m === null || c < m){ m = c; at = [x, y]; } } }
+    return { m, at, all }; };
+  const S = best(true), NS = best(false);
+  if (S.m === null) return { ok: false, opts: [] };
+  const second = [...new Set(S.all)].sort((u, v) => u - v)[1];
+  const tan = v => (v / 10).toString().replace('.', ','), hs = v => v === 10 ? '' : tan(v);
+  const yP = x => (P - pa * x) / pb, yG = x => (G - ga * x) / gb;
+  const figA = plot({ xmin: -0.8, xmax: nA + 1.2, ymin: -0.8, ymax: nB + 1.6, ystep: 1, curves: [{ f: yP, c: C.blue, lab: [(P - pb * 2) / pa + 0.3, 2, 'người'] }, { f: yG, c: C.amber, lab: [nA - 1.2, yG(nA - 1.2) + 0.6, 'hàng'] }],
+    guides: [[nA, 0, nA, nB], [0, nB, nA, nB]], pts: [{ x: S.at[0], y: S.at[1], c: C.green, t: `rẻ nhất (${S.at[0]}; ${S.at[1]})`, dx: 9, dy: 17 }, { x: NS.at[0], y: NS.at[1], c: C.red, t: 'trên biên (loại)', dx: 8, dy: -8 }], xn: 'A', yn: 'B', alt: 'Miền nghiệm' });
+  return {
+    de: `Cửa hàng $X$ cần thuê xe để chở <b>trên</b> $${P}$ người và <b>trên</b> $${tan(G)}$ tấn hàng. Nơi thuê chỉ có hai loại xe $A$ và $B$, trong đó có $${nA}$ chiếc xe loại $A$ và $${nB}$ chiếc xe loại $B$. Giá thuê một chiếc xe loại $A$ là $${ca}$ triệu đồng, loại $B$ là $${cb}$ triệu đồng. Xe $A$ chở tối đa $${pa}$ người và $${tan(ga)}$ tấn hàng; xe $B$ chở tối đa $${pb}$ người và $${tan(gb)}$ tấn hàng. Chi phí thấp nhất cửa hàng phải bỏ ra là bao nhiêu triệu đồng?`, figA,
+    opts: [
+      { t: `$${S.m}$`, ok: 1 },
+      { t: `$${NS.m}$`, why: `Phương án $${NS.at[0]}$ xe $A$, $${NS.at[1]}$ xe $B$ chở <b>đúng</b> giới hạn (người hoặc hàng), không "trên" giới hạn. "Trên $${P}$ người" là lớn hơn $${P}$, không có dấu bằng.` },
+      { t: `$${second}$`, why: 'Đây là một phương án chở được nhưng chưa rẻ nhất. Phải thử hết các điểm nguyên trong miền nghiệm gần đỉnh.' },
+      { t: `$${S.m + ca + cb}$`, why: 'Em thuê thêm xe cho chắc. Chở "trên" giới hạn chỉ cần vượt một chút, phương án rẻ nhất đã đủ.' }],
+    giai: [`Gọi $x$, $y$ là số xe $A$, $B$ ($0\\le x\\le ${nA}$, $0\\le y\\le ${nB}$, nguyên). Điều kiện: $${pa}x+${pb}y>${P}$ và $${hs(ga)}x+${hs(gb)}y>${tan(G)}$ (dấu <b>lớn hơn</b> vì "trên").`,
+      `Chi phí $T=${ca}x+${cb}y$. Xét các điểm nguyên trong miền nghiệm, nhỏ nhất tại $x=${S.at[0]}$, $y=${S.at[1]}$: $T=${S.m}$ triệu đồng.`,
+      `Điểm $(${NS.at[0]};${NS.at[1]})$ cho $T=${NS.m}$ nhưng chỉ chở <b>đúng bằng</b> giới hạn, không thỏa "trên".`],
+    meo: 'Đọc kỹ chữ "trên", "ít nhất", "không quá": <b>trên</b> là $>$, <b>ít nhất</b> là $\\ge$. Điểm nằm trên đường biên chỉ được nhận khi có dấu bằng.',
+    chk: { nA, nB, pa, pb, ga, gb, P, G, ca, cb, ans: S.m }, ok: NS.m < S.m && new Set([S.m, NS.m, second, S.m + ca + cb]).size === 4 };
+}});
+
 /* ---------- hình minh họa cho từng bẫy (cột Hình). FX[id](chk) -> SVG/HTML ---------- */
 const hl = (x1, y1, x2, y2) => [x1, y1, x2, y2];
 function signTable(xs, sg, kl){
@@ -1295,7 +1521,7 @@ function section(sk){
   for (const tp of TOPICS.filter(x => x.s === sk)){
     const ts = TRAPS.filter(t => t.tp === tp.k); if (!ts.length) continue;
     h += `<section class="topic" style="--c:${S.c}"><h3>${tp.ten}</h3>${ts.map((t, i) => { const d = diem(t.id), q = qua(t.id), p = P[t.id];
-      return `<a class="trap" href="#b=${t.id}"><span class="no">${i + 1}</span><span class="tt">${p ? esc(t.ten) : 'Dạng ' + (i + 1) + ': ' + esc(tp.ten.toLowerCase())}<small>${p ? 'Đúng ' + d + '/4 câu' : 'Chưa làm'}</small></span><span class="st ${q ? 'ok' : p ? 'mid' : ''}">${q ? '✓' : p ? d + '/4' : '›'}</span></a>`; }).join('')}</section>`;
+      return `<a class="trap" href="#b=${t.id}"><span class="no">${i + 1}</span><span class="tt">${t.kho ? '📌 ' : ''}${p ? esc(t.ten) : 'Dạng ' + (i + 1) + ': ' + esc(tp.ten.toLowerCase())}<small>${p ? 'Đúng ' + d + '/4 câu' : 'Chưa làm'}</small></span><span class="st ${q ? 'ok' : p ? 'mid' : ''}">${q ? '✓' : p ? d + '/4' : '›'}</span></a>`; }).join('')}</section>`;
   }
   app.innerHTML = h; scrollTo(0, 0);
 }
@@ -1306,7 +1532,7 @@ function trap(id){
   const S = secOf(t), tp = topicOf(t), list = trapsOf(S.k), k = list.indexOf(t);
   const q = make(t, hash(t.id) % 100000 + 1, true);
   app.innerHTML = `<nav class="crumb"><a href="#p=${S.k}">← ${S.ten}</a><span>${tp.ten}</span></nav>
-    <article class="card big" style="--c:${S.c}"><div class="chip">Câu gốc · ${k + 1}/${list.length}</div><div id="q0"></div>
+    <article class="card big" style="--c:${S.c}"><div class="chip">Câu gốc · ${k + 1}/${list.length}</div>${t.kho ? '<div class="chip kho">📌 Từ kho câu sai</div>' : ''}<div id="q0"></div>
     <div id="more" hidden><button class="btn primary wide" id="b3">🔁 Luyện 3 câu tương tự (đổi số)</button></div><div id="vs"></div>
     <div class="nav2">${k > 0 ? `<a class="btn" href="#b=${list[k - 1].id}">← Bẫy trước</a>` : '<span></span>'}${k < list.length - 1 ? `<a class="btn" href="#b=${list[k + 1].id}">Bẫy tiếp →</a>` : `<a class="btn" href="#p=${S.k}">Về ${S.ten}</a>`}</div></article>`;
   $('#q0').appendChild(qBlock(q, { ten: t.ten, on: ok => { rec(id, p => { p.n++; if (ok) p.o = 1; }); $('#more').hidden = false; } }));
