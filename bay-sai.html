@@ -298,14 +298,14 @@ const SECTIONS = [
   { k: 'gt', ten: 'Giải tích', ic: '📈', mo: 'Đơn điệu, cực trị, GTLN – GTNN, tiệm cận, đồ thị, nguyên hàm, tích phân và ứng dụng', c: '#2563EB' },
   { k: 'ox', ten: 'Hình học Oxyz', ic: '🧭', mo: 'Tọa độ, vectơ, góc, khoảng cách, mặt phẳng, đường thẳng, mặt cầu', c: '#16A34A' },
   { k: 'cd', ten: 'Hình học cổ điển', ic: '🔺', mo: 'Thể tích khối đa diện, góc, khoảng cách trong không gian', c: '#7C3AED' },
-  { k: 'tt', ten: 'Toán thực tế', ic: '🏗️', mo: 'Tối ưu, chi phí, tốc độ thay đổi, quãng đường, lượng nước', c: '#EA580C' }
+  { k: 'tt', ten: 'Toán thực tế', ic: '🏗️', mo: 'Tối ưu, chi phí, tốc độ thay đổi, quãng đường, lượng nước, đếm tổ hợp', c: '#EA580C' }
 ];
 const TOPICS = [
   { k: 'dd', s: 'gt', ten: 'Tính đơn điệu' }, { k: 'ct', s: 'gt', ten: 'Cực trị' }, { k: 'gt', s: 'gt', ten: 'GTLN – GTNN' }, { k: 'tc', s: 'gt', ten: 'Tiệm cận' },
   { k: 'ks', s: 'gt', ten: 'Đồ thị hàm số' }, { k: 'nh', s: 'gt', ten: 'Nguyên hàm' }, { k: 'tp', s: 'gt', ten: 'Tích phân' }, { k: 'ud', s: 'gt', ten: 'Ứng dụng tích phân' },
   { k: 'oxv', s: 'ox', ten: 'Tọa độ và vectơ' }, { k: 'oxp', s: 'ox', ten: 'Mặt phẳng, khoảng cách' }, { k: 'oxs', s: 'ox', ten: 'Đường thẳng, mặt cầu' },
   { k: 'cdv', s: 'cd', ten: 'Thể tích khối đa diện' }, { k: 'cdg', s: 'cd', ten: 'Góc' }, { k: 'cdk', s: 'cd', ten: 'Khoảng cách' },
-  { k: 'to', s: 'tt', ten: 'Tối ưu trong thực tế' }, { k: 'tv', s: 'tt', ten: 'Tốc độ thay đổi, tích phân' }
+  { k: 'to', s: 'tt', ten: 'Tối ưu trong thực tế' }, { k: 'tv', s: 'tt', ten: 'Tốc độ thay đổi, tích phân' }, { k: 'tth', s: 'tt', ten: 'Đếm, tổ hợp trong thực tế' }
 ];
 
 const TRAPS = [];
@@ -1055,6 +1055,46 @@ T({ id: 'tt5', tp: 'tv', ten: 'Quên lượng ban đầu khi tích phân tốc �
     chk: { a, b, T: T_, V0, ans } };
 }});
 
+/* ---------- tổ hợp trong thực tế ---------- */
+function dagiac(n, o = {}){
+  const W = o.W || 340, H = o.H || 240, cx = o.cx || W / 2, cy = o.cy || H / 2, R = o.r || Math.min(W, H) / 2 - 16;
+  const P = k => [cx + R * Math.cos(-Math.PI / 2 + 2 * Math.PI * k / n), cy + R * Math.sin(-Math.PI / 2 + 2 * Math.PI * k / n)];
+  const f = v => v.toFixed(1);
+  let s = `<polygon points="${[...Array(n).keys()].map(k => P(k).map(f).join(',')).join(' ')}" fill="${C.amber}" fill-opacity=".10" stroke="currentColor" stroke-width="${o.sw || 2}" stroke-linejoin="round"/>`;
+  for (const [tri, col] of (o.tris || [])){
+    s += `<polygon points="${tri.map(k => P(k).map(f).join(',')).join(' ')}" fill="${col}" fill-opacity=".18" stroke="${col}" stroke-width="${o.tw || 2.4}" stroke-linejoin="round"/>`;
+    for (let i = 0; i < 3; i++){ const a = tri[i], b = tri[(i + 1) % 3], d = Math.min((a - b + n) % n, (b - a + n) % n);
+      if (d === 1){ const [x1, y1] = P(a), [x2, y2] = P(b); s += `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke="${C.red}" stroke-width="${(o.tw || 2.4) + 2.4}" stroke-linecap="round"/>`; } }
+  }
+  for (let k = 0; k < n; k++){ const [x, y] = P(k); s += `<circle cx="${f(x)}" cy="${f(y)}" r="${o.dr || 4.2}" fill="currentColor"/>`; }
+  return s;
+}
+T({ id: 'tt6', tp: 'tth', ten: 'Đếm trùng tam giác có hai cạnh nằm trên mép', gen(r){
+  const n = r.goc ? 14 : r.int(9, 20), tong = n * (n - 1) * (n - 2) / 6, mot = n * (n - 4), hai = n, ans = tong - mot - hai;
+  const a = Math.round(n / 3), b = Math.round(2 * n / 3) + 1;
+  const fig = `<svg class="fig" viewBox="0 0 340 250" role="img" aria-label="Sân khấu đa giác đều ${n} cạnh">${dagiac(n, { H: 250, tris: [[[0, a, b], C.blue]] })}</svg>`;
+  const cap = (x, t1, t2, col) => `<text x="${x}" y="152" class="lb" text-anchor="middle" style="fill:${col};font-size:11.5px"><tspan x="${x}">${t1}</tspan><tspan x="${x}" dy="16">${t2}</tspan></text>`;
+  const figA = `<svg class="fig" viewBox="0 0 340 192" role="img" aria-label="Ba loại tam giác">`
+    + `<g>${dagiac(n, { cx: 58, cy: 68, r: 50, sw: 1.4, tw: 1.8, dr: 2.4, tris: [[[0, 1, 2], C.red]] })}</g>`
+    + `<g>${dagiac(n, { cx: 170, cy: 68, r: 50, sw: 1.4, tw: 1.8, dr: 2.4, tris: [[[0, 1, Math.round(n / 2)], C.amber]] })}</g>`
+    + `<g>${dagiac(n, { cx: 282, cy: 68, r: 50, sw: 1.4, tw: 1.8, dr: 2.4, tris: [[[0, a, b], C.green]] })}</g>`
+    + cap(58, '2 cạnh ở mép', n + ' tam giác', C.red) + cap(170, 'đúng 1 cạnh ở mép', `${n}·${n - 4} = ${mot}`, '#C2410C') + cap(282, 'không cạnh nào', '(cần đếm)', C.green) + '</svg>';
+  return {
+    de: `Một sân khấu ngoài trời có dạng đa giác đều $${n}$ cạnh, mỗi đỉnh có một cột đèn. Người ta chọn $3$ cột đèn và căng dây nối chúng thành một tam giác để treo đèn trang trí, yêu cầu tam giác <b>không có cạnh nào</b> nằm trên mép sân khấu. Có bao nhiêu cách chọn $3$ cột đèn?`, fig, figA,
+    opts: [
+      { t: `$${ans}$`, ok: 1 },
+      { t: `$${tong - n * (n - 2)}$`, why: `Em lấy mỗi cạnh của đa giác ghép với $${n - 2}$ đỉnh còn lại, được $${n}\\cdot${n - 2}=${n * (n - 2)}$ tam giác "có cạnh trên mép". Nhưng tam giác có <b>2 cạnh</b> trên mép (3 đỉnh liền nhau) bị đếm <b>2 lần</b>.` },
+      { t: `$${tong - mot}$`, why: `Mới trừ $${mot}$ tam giác có đúng 1 cạnh trên mép, còn thiếu $${n}$ tam giác có 2 cạnh trên mép (3 đỉnh liền nhau).` },
+      { t: `$${tong - hai}$`, why: `Mới trừ $${n}$ tam giác có 2 cạnh trên mép. Còn $${mot}$ tam giác có đúng 1 cạnh trên mép cũng phải loại.` }],
+    giai: [`Mỗi cách chọn $3$ cột đèn cho một tam giác: có $C_{${n}}^3=${tong}$ tam giác.`,
+      `Tam giác có <b>2 cạnh</b> trên mép: $3$ đỉnh liền nhau, có $${n}$ tam giác (mỗi đỉnh làm đỉnh giữa một lần).`,
+      `Tam giác có <b>đúng 1 cạnh</b> trên mép: chọn cạnh đó ($${n}$ cách), đỉnh thứ ba không được kề hai đầu cạnh nên còn $${n}-4=${n - 4}$ cách. Có $${n}\\cdot${n - 4}=${mot}$ tam giác.`,
+      `Số cách cần tìm: $${tong}-${hai}-${mot}=${ans}$.`,
+      `Kiểm tra bằng công thức: $\\dfrac{n(n-4)(n-5)}{6}=\\dfrac{${n}\\cdot${n - 4}\\cdot${n - 5}}{6}=${ans}$.`],
+    meo: 'Đếm phần bù thì <b>chia thành các nhóm không chồng nhau</b> (đúng 1 cạnh, đúng 2 cạnh) rồi mới trừ. Đếm "ít nhất 1 cạnh" theo từng cạnh sẽ bị trùng.',
+    chk: { n, ans } };
+}});
+
 /* ---------- hình minh họa cho từng bẫy (cột Hình). FX[id](chk) -> SVG/HTML ---------- */
 const hl = (x1, y1, x2, y2) => [x1, y1, x2, y2];
 function signTable(xs, sg, kl){
@@ -1153,9 +1193,9 @@ const FX = {
 };
 
 /* ---------- tạo câu: kiểm đủ 4 đáp án khác nhau rồi trộn ---------- */
-function make(trap, seed){
+function make(trap, seed, goc){
   for (let k = 0; k < 60; k++){
-    const r = rng(seed + k * 7919), q = trap.gen(r);
+    const r = rng(seed + k * 7919); r.goc = goc && k === 0; const q = trap.gen(r);
     if (q.ok === false) continue;
     const keys = q.opts.map(o => o.t.replace(/\s+/g, ''));
     if (new Set(keys).size !== keys.length) continue;
@@ -1264,7 +1304,7 @@ function section(sk){
 function trap(id){
   const t = TRAPS.find(x => x.id === id); if (!t) return home();
   const S = secOf(t), tp = topicOf(t), list = trapsOf(S.k), k = list.indexOf(t);
-  const q = make(t, hash(t.id) % 100000 + 1);
+  const q = make(t, hash(t.id) % 100000 + 1, true);
   app.innerHTML = `<nav class="crumb"><a href="#p=${S.k}">← ${S.ten}</a><span>${tp.ten}</span></nav>
     <article class="card big" style="--c:${S.c}"><div class="chip">Câu gốc · ${k + 1}/${list.length}</div><div id="q0"></div>
     <div id="more" hidden><button class="btn primary wide" id="b3">🔁 Luyện 3 câu tương tự (đổi số)</button></div><div id="vs"></div>
