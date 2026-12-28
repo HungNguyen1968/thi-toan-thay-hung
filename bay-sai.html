@@ -1,0 +1,1353 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#16A34A">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Bẫy sai Toán 12</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<style id="giao-dien-2026">
+/* Giao diện chung (bản 12/2026): font Be Vietnam Pro, nền giấy kẻ ô, thẻ bo tròn. Màu riêng trang Bẫy sai: xanh lá. */
+:root{
+  --paper:#F5F7FF; --grid:rgba(22,163,74,.07); --surface:#FFFFFF; --ink:#1B1F3B; --muted:#5B6385; --line:#DCE1F0;
+  --ac:#16A34A; --ac-soft:#E7F7EC; --acg:linear-gradient(135deg,#22C55E 0%,#16A34A 50%,#0F766E 100%);
+  --ok:#16A34A; --ok-soft:#E7F7EC; --no:#E11D48; --no-soft:#FFE8EC; --tip:#F59E0B; --tip-soft:#FFF5DB;
+  --shadow:0 8px 24px rgba(39,45,110,.09); --shadow-lg:0 16px 36px rgba(39,45,110,.16);
+  --font:"Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --paper:#0E1222; --grid:rgba(134,239,172,.05); --surface:#171C30; --ink:#E7EAF6; --muted:#A1A9C6; --line:#2A3150;
+    --ac:#4ADE80; --ac-soft:#14301F; --ok:#4ADE80; --ok-soft:#14301F; --no:#FB7185; --no-soft:#3A1520; --tip:#FBBF24; --tip-soft:#33280F;
+    --shadow:0 8px 24px rgba(0,0,0,.35); --shadow-lg:0 16px 36px rgba(0,0,0,.5); color-scheme:dark; }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--font);color:var(--ink);background-color:var(--paper);line-height:1.55;-webkit-tap-highlight-color:transparent;
+  background-image:radial-gradient(600px 400px at 0% 0%,rgba(34,197,94,.14),transparent 70%),radial-gradient(600px 420px at 100% 8%,rgba(15,118,110,.10),transparent 70%),
+  linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:auto,auto,26px 26px,26px 26px;background-attachment:fixed;min-height:100vh}
+button,input{font:inherit;color:inherit}
+a{color:inherit}
+#app{max-width:760px;margin:0 auto;padding:16px 14px 56px}
+.hero{position:relative;overflow:hidden;border-radius:24px;padding:22px 20px 20px;color:#fff;background:var(--acg);box-shadow:var(--shadow-lg)}
+.hero::after{content:"⚠";position:absolute;right:-4px;bottom:-40px;font-size:160px;line-height:1;opacity:.12;pointer-events:none}
+.hero .home{position:relative;display:inline-block;margin-bottom:10px;color:#fff;text-decoration:none;font-weight:700;font-size:14px;background:rgba(255,255,255,.2);padding:5px 12px;border-radius:99px}
+.hi{position:relative;display:block;width:fit-content;font-weight:700;font-size:14px;background:rgba(255,255,255,.22);padding:4px 12px;border-radius:99px}
+.hero h1{position:relative;font-size:clamp(30px,8vw,44px);line-height:1.1;margin:8px 0;font-weight:800;letter-spacing:-.02em}
+.hero h1 span{color:#FEF08A}
+.lede{position:relative;margin:0;font-size:15.5px;opacity:.96;max-width:560px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px;margin-top:14px;box-shadow:var(--shadow)}
+.me{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.me>div:first-child{flex:1 1 260px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 16px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);cursor:pointer;font-weight:700;font-size:15px;text-decoration:none;transition:transform .1s,filter .15s,border-color .15s}
+.btn:hover{border-color:var(--ac)}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--acg);color:#fff;border-color:transparent;box-shadow:0 8px 20px rgba(22,163,74,.25)}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--muted)}
+.btn.wide{display:flex;width:100%;margin-top:14px;min-height:50px;font-size:16px}
+.bar{display:block;height:9px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--c,var(--ac));transition:width .4s}
+.secs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.sec{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:5px;text-align:left;padding:16px;border-radius:20px;border:2px solid var(--c);background:var(--surface);cursor:pointer;box-shadow:var(--shadow);transition:transform .15s,box-shadow .15s}
+.sec:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg)}
+.sec .ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:24px;background:color-mix(in srgb,var(--c) 14%,transparent)}
+.sec>b{font-size:19px;color:var(--c)}
+.sec .mo{color:var(--muted);font-size:13.5px;line-height:1.4}
+.sec .cnt{font-size:14px}
+.sec .bar{width:100%}
+.foot{text-align:center;color:var(--muted);font-size:13.5px;margin-top:18px}
+.crumb{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 12px;font-size:14.5px}
+.crumb a{font-weight:700;text-decoration:none;background:var(--surface);border:1px solid var(--line);padding:6px 12px;border-radius:99px}
+.crumb span{color:var(--muted);font-weight:600}
+.shead{display:flex;gap:14px;align-items:center;padding:16px;border-radius:20px;background:var(--surface);border:2px solid var(--c);box-shadow:var(--shadow)}
+.shead .ic{width:52px;height:52px;flex:none;border-radius:16px;display:grid;place-items:center;font-size:28px;background:color-mix(in srgb,var(--c) 14%,transparent)}
+.shead h2{margin:0;font-size:22px;color:var(--c)}
+.shead p{margin:2px 0 0;color:var(--muted);font-size:14px}
+.topic{margin-top:18px}
+.topic h3{margin:0 0 8px;font-size:17px;display:flex;align-items:center;gap:8px}
+.topic h3::before{content:"";width:6px;height:20px;border-radius:9px;background:var(--c)}
+.trap{display:flex;align-items:center;gap:12px;padding:12px 14px;margin-top:8px;border-radius:16px;background:var(--surface);border:1px solid var(--line);text-decoration:none;box-shadow:var(--shadow);transition:transform .12s,border-color .15s}
+.trap:hover{border-color:var(--c);transform:translateY(-1px)}
+.trap .no{width:34px;height:34px;flex:none;border-radius:11px;display:grid;place-items:center;font-weight:800;color:#fff;background:var(--c)}
+.trap .tt{flex:1;font-weight:700;font-size:15px;line-height:1.35}
+.trap small{display:block;color:var(--muted);font-weight:500;font-size:13px;margin-top:2px}
+.trap .st{flex:none;min-width:34px;text-align:center;font-weight:800;color:var(--muted)}
+.trap .st.ok{color:#fff;background:var(--ok);border-radius:99px;padding:3px 0}
+.trap .st.mid{color:var(--tip)}
+.big{border-top:6px solid var(--c);padding:16px 16px 18px}
+.chip{display:inline-block;font-weight:800;font-size:13px;color:#fff;background:var(--c,var(--ac));padding:3px 12px;border-radius:99px;margin-bottom:10px}
+.chip.sm{font-size:12.5px}
+.q{margin-top:4px}
+.q.mini{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;margin-top:12px;box-shadow:var(--shadow)}
+.de{font-size:16.5px}
+.hinh{margin:12px 0 4px;display:flex;justify-content:center}
+.fig{width:100%;max-width:400px;height:auto;color:var(--ink);background:color-mix(in srgb,var(--surface) 70%,var(--paper));border:1px solid var(--line);border-radius:14px;padding:4px}
+.fig .lb{font:600 13px var(--font);fill:currentColor}
+.fig .ax{font:italic 700 14px var(--font);fill:currentColor}
+.fig .vx{font:italic 700 15px var(--font)}
+.fig .sg{font-size:19px;font-weight:800}
+.fig.bbt{max-width:420px}
+.opts{display:grid;gap:9px;margin-top:12px}
+.opt{display:flex;align-items:center;gap:10px;text-align:left;min-height:52px;padding:9px 12px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);cursor:pointer;font-size:15.5px;transition:border-color .15s,background .15s,transform .1s}
+.opt:hover:not([disabled]){border-color:var(--ac);transform:translateY(-1px)}
+.opt>.lt{flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:var(--ac-soft);color:var(--ac);font-weight:800}
+.opt>span{min-width:0;max-width:100%;padding:4px 0}
+.opt[disabled]{cursor:default}
+.opt.right{border-color:var(--ok);background:var(--ok-soft)}
+.opt.right>.lt{background:var(--ok);color:#fff}
+.opt.wrong{border-color:var(--no);background:var(--no-soft)}
+.opt.wrong>.lt{background:var(--no);color:#fff}
+@media (max-width:560px){ .secs{grid-template-columns:1fr} }
+.fb:empty{display:none}
+.fb{margin-top:12px;display:grid;gap:10px}
+.tenbay{font-weight:800;font-size:14.5px;color:var(--c,var(--ac))}
+.verdict{font-weight:800;font-size:17px;padding:10px 14px;border-radius:14px}
+.verdict.ok{background:var(--ok-soft);color:var(--ok)}
+.verdict.no{background:var(--no-soft);color:var(--no)}
+.why,.giai,.meo,.bay{border-radius:14px;padding:12px 14px;border:1px solid var(--line)}
+.why{border-left:5px solid var(--no)}
+.giai{border-left:5px solid var(--ac)}
+.meo{background:var(--tip-soft);border-color:transparent;border-left:5px solid var(--tip)}
+.why h4,.giai h4,.meo h4{margin:0 0 6px;font-size:15px}
+.why p,.meo p{margin:0}
+.giai ol{margin:0;padding-left:22px;display:grid;gap:6px}
+.giai li .fig{margin-top:8px}
+details summary{cursor:pointer;font-weight:700;color:var(--ac)}
+.bay ul{margin:8px 0 0;padding-left:20px;display:grid;gap:6px}
+.xg[open] summary{margin-bottom:8px}
+.xg .giai+.meo{margin-top:10px}
+.vh{margin:22px 0 0;font-size:18px}
+.score{margin-top:14px;padding:12px 14px;border-radius:14px;font-weight:700}
+.score.ok{background:var(--ok-soft);color:var(--ok)}
+.score.no{background:var(--tip-soft);color:var(--ink)}
+.nav2{display:flex;justify-content:space-between;gap:10px;margin-top:18px}
+.katex{font-size:1.06em}
+.de .katex-display,.giai .katex-display{overflow-x:auto;overflow-y:hidden}
+.giai .katex,.why .katex{white-space:normal}
+.dlg{border:0;border-radius:20px;padding:18px;width:min(520px,92vw);background:var(--surface);color:var(--ink);box-shadow:var(--shadow-lg)}
+.dlg::backdrop{background:rgba(10,14,30,.45)}
+.dlg h3{margin:0 0 12px}
+.dlg table{width:100%;border-collapse:collapse;font-size:14.5px}
+.dlg td{padding:8px 4px;border-bottom:1px solid var(--line)}
+.dlg ul{padding-left:20px}
+.hint{color:var(--muted);font-size:13.5px}
+.input{display:block;width:100%;min-height:48px;margin:4px 0 14px;padding:10px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);font-size:17px}
+.input:focus{outline:none;border-color:var(--ac);box-shadow:0 0 0 4px var(--ac-soft)}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+/* ---- bố cục 3 cột: đề | hình | lời giải; hàng cuối: 3 bẫy ---- */
+body.wide #app{max-width:1300px}
+.q{display:grid;gap:14px;align-items:start}
+.q>div{min-width:0}
+.ct{font-size:12.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--c,var(--ac));margin-bottom:8px}
+.c1 .ct{display:none}
+.opts{grid-template-columns:1fr}
+.c2 .hinh{margin:0 0 10px}
+.wait{border:1.5px dashed var(--line);border-radius:14px;padding:16px 14px;color:var(--muted);font-size:14px;text-align:center}
+.vd:empty{display:none}
+.vd{margin-top:12px;display:grid;gap:8px}
+.giai{margin:0;padding-left:22px;display:grid;gap:7px;border:0}
+.c3 .meo{margin-top:12px;background:var(--tip-soft);border-radius:14px;padding:10px 14px;border-left:5px solid var(--tip)}
+.c3 .meo p{margin:4px 0 0}
+.c4{border-top:2px dashed var(--line);padding-top:12px}
+.traps{display:grid;gap:10px;grid-template-columns:1fr}
+.tb{border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--surface)}
+.tb .th{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:700;margin-bottom:6px}
+.tb .lt{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--no-soft);color:var(--no);font-weight:800}
+.tb em{font-style:normal;font-size:12px;font-weight:800;color:#fff;background:var(--no);padding:1px 8px;border-radius:99px}
+.tb p{margin:0;font-size:14.5px}
+.tb.me{border-color:var(--no);background:var(--no-soft)}
+.tb.me .lt{background:var(--no);color:#fff}
+.sodo{display:grid;gap:8px;justify-items:center;text-align:center;padding:12px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--surface) 70%,var(--paper))}
+.sodo .sd{padding:10px 14px;border-radius:12px;background:var(--ac-soft);font-size:15px;max-width:100%;overflow-x:auto}
+.sodo .sa{display:flex;gap:18px;font-weight:700;font-size:13px;color:var(--muted)}
+@media (min-width:760px){ .traps{grid-template-columns:repeat(3,minmax(0,1fr))} }
+@media (min-width:980px){
+  .q{grid-template-columns:minmax(0,1.1fr) minmax(0,.95fr) minmax(0,1.15fr);grid-template-areas:"c1 c2 c3" "c4 c4 c4";gap:0 18px}
+  .c1{grid-area:c1}.c2{grid-area:c2}.c3{grid-area:c3}.c4{grid-area:c4;margin-top:14px}
+  .c2,.c3{border-left:1px solid var(--line);padding-left:18px;min-height:100%}
+  .c1 .ct{display:block}
+}
+/* trước khi chọn: chỉ câu hỏi bẫy ở giữa; chọn xong mới hiện 3 cột */
+.q:not(.done){display:block;max-width:760px;margin-left:auto;margin-right:auto}
+.q:not(.done) .c2,.q:not(.done) .c3{display:none}
+.q:not(.done) .c1 .ct{display:none}
+.q.done .qfig{display:none}
+.q:not(.done) .opts{grid-template-columns:1fr 1fr}
+@media (max-width:560px){ .q:not(.done) .opts{grid-template-columns:1fr} }
+.q:not(.done) .de{font-size:17.5px}
+/* hàng bẫy: chữ đỏ nổi bật */
+.c4{border-top:2px dashed color-mix(in srgb,var(--no) 45%,transparent)}
+.ct.bh{color:var(--no);font-size:16px;letter-spacing:.03em}
+.tb{border-color:color-mix(in srgb,var(--no) 45%,var(--line));border-left:5px solid var(--no)}
+.tb p{color:var(--bay)}
+.tb .th{color:var(--no)}
+.tb.me{box-shadow:0 0 0 3px color-mix(in srgb,var(--no) 25%,transparent)}
+:root{--bay:#B91C1C}
+@media (prefers-color-scheme: dark){ :root{--bay:#FDA4AF} }
+@media (prefers-reduced-motion: reduce){ *{transition:none!important;scroll-behavior:auto!important} }
+</style>
+</head>
+<body>
+<main id="app"><p style="text-align:center;margin-top:40px">Đang tải…</p></main>
+<script defer>
+/* ===== Bẫy sai Giải tích 12: phần lõi (sinh câu, vẽ hình). Không dùng DOM để chạy được cả khi tự kiểm. ===== */
+const BS = (function(){
+'use strict';
+function rng(seed){
+  let a = seed >>> 0;
+  const f = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const int = (lo, hi) => lo + Math.floor(f() * (hi - lo + 1));
+  return { f, int, pick: a => a[Math.floor(f() * a.length)], nz: (lo, hi) => { let v; do v = int(lo, hi); while (v === 0); return v; },
+    shuffle: arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(f() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; } };
+}
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a || 1; };
+function F(n, d = 1){ if (d < 0){ n = -n; d = -d; } const g = gcd(n, d); return { n: n / g, d: d / g }; }
+const val = x => typeof x === 'number' ? x : x.n / x.d;
+/* số -> TeX (phân số dùng \dfrac, dấu trừ đưa ra ngoài) */
+function ft(x){ if (typeof x === 'number') x = F(x); if (x.d === 1) return String(x.n); return (x.n < 0 ? '-' : '') + '\\dfrac{' + Math.abs(x.n) + '}{' + x.d + '}'; }
+/* đa thức: [[hệ số, 'x^2'], ...] */
+function poly(terms){
+  let s = '';
+  for (const [c0, m] of terms){
+    const c = typeof c0 === 'number' ? F(c0) : c0; if (c.n === 0) continue;
+    const neg = c.n < 0, ab = { n: Math.abs(c.n), d: c.d };
+    const body = (m && ab.n === 1 && ab.d === 1) ? m : ft(ab) + m;
+    s += s === '' ? (neg ? '-' : '') + body : (neg ? ' - ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (a, v = 'x') => poly([[1, v], [-a, '']]);          // x - a
+const fac = (a, v = 'x') => a === 0 ? v : '(' + lin(a, v) + ')'; // (x - a), riêng a = 0 viết x
+const iv = (l, r) => `\\left(${l};\\,${r}\\right)`;
+const um = s => String(s).replace(/-/g, '−');                    // dấu trừ đẹp trong hình
+const piT = c => { c = typeof c === 'number' ? F(c) : c; if (c.d === 1) return (c.n === 1 ? '' : c.n === -1 ? '-' : c.n) + '\\pi'; return (c.n < 0 ? '-' : '') + '\\dfrac{' + (Math.abs(c.n) === 1 ? '' : Math.abs(c.n)) + '\\pi}{' + c.d + '}'; };
+const eT = k => k === 0 ? 'e' : k + ' + e';
+
+/* ---------- vẽ hình (SVG) ---------- */
+let uid = 0;
+const C = { blue: '#2563EB', red: '#E11D48', green: '#16A34A', amber: '#F59E0B', violet: '#7C3AED', teal: '#0D9488' };
+function plot(o){
+  const W = o.W || 340, H = o.H || 230, p = 16, id = 'k' + (++uid);
+  const X = x => p + (x - o.xmin) / (o.xmax - o.xmin) * (W - 2 * p), Y = y => H - p - (y - o.ymin) / (o.ymax - o.ymin) * (H - 2 * p);
+  const r1 = v => Math.round(v * 10) / 10;
+  let s = `<svg class="fig" viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.alt || 'Hình vẽ'}"><defs><clipPath id="${id}c"><rect x="${p}" y="${p - 6}" width="${W - 2 * p}" height="${H - 2 * p + 12}"/></clipPath>` +
+    `<marker id="${id}a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 10 5 0 9z" fill="currentColor"/></marker></defs>`;
+  if (o.grid !== false){
+    s += '<g stroke="currentColor" stroke-opacity=".09" stroke-width="1">';
+    for (let x = Math.ceil(o.xmin); x <= o.xmax; x++) s += `<line x1="${r1(X(x))}" y1="${p}" x2="${r1(X(x))}" y2="${H - p}"/>`;
+    const ys = o.ystep || 1; for (let y = Math.ceil(o.ymin / ys) * ys; y <= o.ymax; y += ys) s += `<line x1="${p}" y1="${r1(Y(y))}" x2="${W - p}" y2="${r1(Y(y))}"/>`;
+    s += '</g>';
+  }
+  for (const f of (o.fills || [])){
+    const n = 80, pts = [];
+    for (let i = 0; i <= n; i++){ const x = f.a + (f.b - f.a) * i / n; pts.push(r1(X(x)) + ',' + r1(Y(f.f(x)))); }
+    for (let i = n; i >= 0; i--){ const x = f.a + (f.b - f.a) * i / n; pts.push(r1(X(x)) + ',' + r1(Y(f.g ? f.g(x) : 0))); }
+    s += `<polygon points="${pts.join(' ')}" fill="${f.c || C.green}" fill-opacity="${f.op || .28}" clip-path="url(#${id}c)"/>`;
+  }
+  // trục
+  const y0 = Y(0), x0 = X(0);
+  if (o.ymin <= 0 && o.ymax >= 0) s += `<line x1="${p - 6}" y1="${r1(y0)}" x2="${W - 4}" y2="${r1(y0)}" stroke="currentColor" stroke-width="1.4" marker-end="url(#${id}a)"/><text x="${W - 10}" y="${r1(y0) - 7}" class="ax">${o.xn || 'x'}</text>`;
+  if (o.xmin <= 0 && o.xmax >= 0) s += `<line x1="${r1(x0)}" y1="${H - p + 6}" x2="${r1(x0)}" y2="4" stroke="currentColor" stroke-width="1.4" marker-end="url(#${id}a)"/><text x="${r1(x0) + 7}" y="14" class="ax">${o.yn || 'y'}</text>`;
+  if (o.xmin <= 0 && o.xmax >= 0 && o.ymin <= 0 && o.ymax >= 0 && o.O !== false) s += `<text x="${r1(x0) - 12}" y="${r1(y0) + 15}" class="lb">O</text>`;
+  for (const g of (o.guides || [])) s += `<line x1="${r1(X(g[0]))}" y1="${r1(Y(g[1]))}" x2="${r1(X(g[2]))}" y2="${r1(Y(g[3]))}" stroke="currentColor" stroke-opacity=".55" stroke-width="1.1" stroke-dasharray="4 3"/>`;
+  for (const cv of (o.curves || [])){
+    const n = 260, a = cv.a ?? o.xmin, b = cv.b ?? o.xmax; let d = '';
+    let pen = false;
+    for (let i = 0; i <= n; i++){ const x = a + (b - a) * i / n, y = cv.f(x); const yy = Y(y);
+      if (!isFinite(y) || yy < -H || yy > 2 * H){ pen = false; continue; }
+      d += (pen ? 'L' : 'M') + r1(X(x)) + ' ' + r1(yy); pen = true; }
+    s += `<path d="${d}" fill="none" stroke="${cv.c || C.blue}" stroke-width="${cv.w || 2.6}" stroke-linecap="round" stroke-linejoin="round" ${cv.dash ? 'stroke-dasharray="6 4"' : ''} clip-path="url(#${id}c)"/>`;
+    if (cv.lab) s += `<text x="${r1(X(cv.lab[0]))}" y="${r1(Y(cv.lab[1]))}" class="lb" fill="${cv.c || C.blue}" style="fill:${cv.c || C.blue}">${cv.lab[2]}</text>`;
+  }
+  for (const t of (o.xl || [])) s += `<line x1="${r1(X(t[0]))}" y1="${r1(y0) - 3}" x2="${r1(X(t[0]))}" y2="${r1(y0) + 3}" stroke="currentColor"/><text x="${r1(X(t[0]))}" y="${r1(y0) + (t[2] || 16)}" class="lb" text-anchor="middle">${um(t[1])}</text>`;
+  for (const t of (o.yl || [])) s += `<line x1="${r1(x0) - 3}" y1="${r1(Y(t[0]))}" x2="${r1(x0) + 3}" y2="${r1(Y(t[0]))}" stroke="currentColor"/><text x="${r1(x0) - 6}" y="${r1(Y(t[0])) + 4}" class="lb" text-anchor="end">${um(t[1])}</text>`;
+  for (const q of (o.pts || [])) s += `<circle cx="${r1(X(q.x))}" cy="${r1(Y(q.y))}" r="4" fill="${q.c || C.red}" stroke="#fff" stroke-width="1.5"/>` + (q.t ? `<text x="${r1(X(q.x) + (q.dx || 6))}" y="${r1(Y(q.y) + (q.dy || -8))}" class="lb" text-anchor="${q.an || 'start'}">${um(q.t)}</text>` : '');
+  for (const t of (o.texts || [])) s += `<text x="${r1(X(t[0]))}" y="${r1(Y(t[1]))}" class="lb" text-anchor="${t[3] || 'middle'}" ${t[4] ? `style="fill:${t[4]}"` : ''}>${t[2]}</text>`;
+  if (o.extra) s += o.extra(X, Y);
+  return s + '</svg>';
+}
+/* bảng biến thiên: xs = các mốc x, sg = dấu y' giữa hai mốc, ys = [{t, p:'t'|'b'}] */
+function bbt(o){
+  const W = 340, L = 54, H1 = 34, H2 = 34, H3 = 78, H = H1 + H2 + H3, n = o.xs.length, id = 'b' + (++uid);
+  const cx = i => L + 22 + i * (W - L - 44) / (n - 1);
+  let s = `<svg class="fig bbt" viewBox="0 0 ${W} ${H + 2}" role="img" aria-label="Bảng biến thiên"><defs><marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 10 5 0 9z" fill="${C.blue}"/></marker></defs>`;
+  s += `<rect x="1" y="1" width="${W - 2}" height="${H}" rx="10" fill="none" stroke="currentColor" stroke-opacity=".45"/>`;
+  s += `<line x1="1" y1="${H1}" x2="${W - 1}" y2="${H1}" stroke="currentColor" stroke-opacity=".45"/><line x1="1" y1="${H1 + H2}" x2="${W - 1}" y2="${H1 + H2}" stroke="currentColor" stroke-opacity=".45"/><line x1="${L}" y1="1" x2="${L}" y2="${H}" stroke="currentColor" stroke-opacity=".45"/>`;
+  s += `<text x="${L / 2}" y="${H1 / 2 + 5}" class="lb" text-anchor="middle" font-style="italic">x</text><text x="${L / 2}" y="${H1 + H2 / 2 + 5}" class="lb" text-anchor="middle" font-style="italic">${o.d || "y'"}</text><text x="${L / 2}" y="${H1 + H2 + H3 / 2 + 5}" class="lb" text-anchor="middle" font-style="italic">${o.f || 'y'}</text>`;
+  o.xs.forEach((x, i) => { s += `<text x="${cx(i)}" y="${H1 / 2 + 5}" class="lb" text-anchor="middle">${um(x)}</text>`; if (i > 0 && i < n - 1) s += `<text x="${cx(i)}" y="${H1 + H2 / 2 + 5}" class="lb" text-anchor="middle">0</text>`; });
+  o.sg.forEach((g, i) => s += `<text x="${(cx(i) + cx(i + 1)) / 2}" y="${H1 + H2 / 2 + 6}" class="lb sg" text-anchor="middle" style="fill:${g === '+' ? C.green : C.red}">${g === '-' ? '−' : g}</text>`);
+  const yt = H1 + H2 + 20, yb = H1 + H2 + H3 - 10, py = q => q.p === 't' ? yt : yb;
+  o.ys.forEach((q, i) => s += `<text x="${cx(i)}" y="${py(q)}" class="lb" text-anchor="middle" font-weight="700">${um(q.t)}</text>`);
+  for (let i = 0; i < n - 1; i++){
+    const a = o.ys[i], b = o.ys[i + 1], x1 = cx(i) + 16, x2 = cx(i + 1) - 16, y1 = py(a) + (a.p === 't' ? 6 : -16), y2 = py(b) + (b.p === 't' ? 6 : -16);
+    s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${C.blue}" stroke-width="2" marker-end="url(#${id})"/>`;
+  }
+  return s + '</svg>';
+}
+/* bảng biến thiên hàm bậc ba a > 0 */
+const bbt3 = (x1, x2, y1, y2) => bbt({ xs: ['-∞', x1, x2, '+∞'], sg: ['+', '-', '+'], ys: [{ t: '-∞', p: 'b' }, { t: y1, p: 't' }, { t: y2, p: 'b' }, { t: '+∞', p: 't' }] });
+
+/* ================= CÁC CHỦ ĐỀ ================= */
+const SECTIONS = [
+  { k: 'gt', ten: 'Giải tích', ic: '📈', mo: 'Đơn điệu, cực trị, GTLN – GTNN, tiệm cận, đồ thị, nguyên hàm, tích phân và ứng dụng', c: '#2563EB' },
+  { k: 'ox', ten: 'Hình học Oxyz', ic: '🧭', mo: 'Tọa độ, vectơ, góc, khoảng cách, mặt phẳng, đường thẳng, mặt cầu', c: '#16A34A' },
+  { k: 'cd', ten: 'Hình học cổ điển', ic: '🔺', mo: 'Thể tích khối đa diện, góc, khoảng cách trong không gian', c: '#7C3AED' },
+  { k: 'tt', ten: 'Toán thực tế', ic: '🏗️', mo: 'Tối ưu, chi phí, tốc độ thay đổi, quãng đường, lượng nước', c: '#EA580C' }
+];
+const TOPICS = [
+  { k: 'dd', s: 'gt', ten: 'Tính đơn điệu' }, { k: 'ct', s: 'gt', ten: 'Cực trị' }, { k: 'gt', s: 'gt', ten: 'GTLN – GTNN' }, { k: 'tc', s: 'gt', ten: 'Tiệm cận' },
+  { k: 'ks', s: 'gt', ten: 'Đồ thị hàm số' }, { k: 'nh', s: 'gt', ten: 'Nguyên hàm' }, { k: 'tp', s: 'gt', ten: 'Tích phân' }, { k: 'ud', s: 'gt', ten: 'Ứng dụng tích phân' },
+  { k: 'oxv', s: 'ox', ten: 'Tọa độ và vectơ' }, { k: 'oxp', s: 'ox', ten: 'Mặt phẳng, khoảng cách' }, { k: 'oxs', s: 'ox', ten: 'Đường thẳng, mặt cầu' },
+  { k: 'cdv', s: 'cd', ten: 'Thể tích khối đa diện' }, { k: 'cdg', s: 'cd', ten: 'Góc' }, { k: 'cdk', s: 'cd', ten: 'Khoảng cách' },
+  { k: 'to', s: 'tt', ten: 'Tối ưu trong thực tế' }, { k: 'tv', s: 'tt', ten: 'Tốc độ thay đổi, tích phân' }
+];
+
+const TRAPS = [];
+const T = t => TRAPS.push(t);
+
+/* ---------- 1. ĐƠN ĐIỆU ---------- */
+T({ id: 'dd1', tp: 'dd', ten: 'Ghi khoảng giá trị của y thay cho khoảng của x', gen(r){
+  const a = r.int(-3, 1), b = a + 2 * r.int(1, 2), c = r.int(-3, 3);
+  const B = -3 * (a + b) / 2, Cc = 3 * a * b, f = x => x ** 3 + B * x * x + Cc * x + c, fa = f(a), fb = f(b);
+  return {
+    de: `Hàm số $y=${poly([[1, 'x^3'], [B, 'x^2'], [Cc, 'x'], [c, '']])}$ nghịch biến trên khoảng nào dưới đây?`,
+    opts: [
+      { t: `$${iv(a, b)}$`, ok: 1 },
+      { t: `$${iv('-\\infty', a)}$`, why: `Trên $${iv('-\\infty', a)}$ thì $y'>0$ nên hàm số <b>đồng biến</b>. Em đã nhầm dấu của $y'$.` },
+      { t: `$${iv(fb, fa)}$`, why: `$${fb}$ và $${fa}$ là giá trị của $y$ tại hai điểm cực trị. Khoảng đơn điệu luôn ghi theo biến $x$.` },
+      { t: `$${iv(a, '+\\infty')}$`, why: `Khoảng này chứa cả phần $x>${b}$, ở đó $y'>0$ nên hàm số đồng biến. Phải dừng ở nghiệm thứ hai $x=${b}$.` }],
+    giai: [`$y'=${poly([[3, 'x^2'], [2 * B, 'x'], [Cc, '']])}=3${fac(a)}${fac(b)}$.`,
+      `$y'=0\\iff x=${a}$ hoặc $x=${b}$.`,
+      'Bảng biến thiên:' + bbt3(a, b, fa, fb),
+      `$y'<0\\iff ${a}<x<${b}$. Vậy hàm số nghịch biến trên $${iv(a, b)}$.`],
+    meo: 'Xét dấu $y\'$ theo $x$. Khoảng đơn điệu ghi bằng giá trị của $x$ (hàng trên cùng của bảng), không lấy số ở hàng $y$.',
+    chk: { a, b, c, ans: [a, b] } };
+}});
+T({ id: 'dd2', tp: 'dd', ten: 'Đọc đồ thị f′ như đồ thị f', gen(r){
+  const a = r.int(-3, 0), b = a + 2 * r.int(1, 2), m = (a + b) / 2, yv = -(((b - a) / 2) ** 2);
+  const g = x => (x - a) * (x - b);
+  const fig = plot({ xmin: a - 1.7, xmax: b + 1.7, ymin: yv - 1, ymax: 3.6, ystep: 1, curves: [{ f: g, c: C.blue, lab: [a - 1.6, 3.2, "y = f′(x)"] }],
+    xl: [[a, a, a < 0 && a !== 0 ? -6 : 16], [b, b, -6]].filter(t => t[0] !== 0), yl: [[yv, yv]], guides: [[m, 0, m, yv], [0, yv, m, yv]], pts: [{ x: m, y: yv, c: C.blue }], alt: 'Đồ thị hàm số y = f′(x)' });
+  return {
+    de: `Cho hàm số $y=f(x)$ có đạo hàm trên $\\mathbb R$. Đồ thị của hàm số $y=f'(x)$ như hình bên. Hàm số $y=f(x)$ nghịch biến trên khoảng nào?`, fig,
+    opts: [
+      { t: `$${iv(a, b)}$`, ok: 1 },
+      { t: `$${iv('-\\infty', m)}$`, why: `Trên $${iv('-\\infty', m)}$ đồ thị $f'$ <b>đi xuống</b>, nghĩa là $f'$ giảm, chưa phải $f$ giảm. Hàm $f$ giảm khi $f'(x)<0$, tức đồ thị $f'$ nằm <b>dưới</b> trục $Ox$.` },
+      { t: `$${iv(b, '+\\infty')}$`, why: `Trên khoảng này đồ thị $f'$ nằm trên trục $Ox$ nên $f'(x)>0$: hàm $f$ đồng biến.` },
+      { t: `$${iv(yv, 0)}$`, why: `Đây là khoảng trên trục tung (giá trị của $f'$), không phải khoảng của $x$.` }],
+    giai: [`$f$ nghịch biến $\\iff f'(x)<0\\iff$ đồ thị $y=f'(x)$ nằm phía dưới trục $Ox$.`,
+      `Trên hình, đồ thị $f'$ nằm dưới $Ox$ khi $${a}<x<${b}$ (giữa hai giao điểm với $Ox$).`,
+      `Vậy $f$ nghịch biến trên $${iv(a, b)}$.`],
+    meo: 'Với đồ thị của $f\'$: chỉ nhìn phần nằm <b>trên</b> hay <b>dưới</b> trục $Ox$, không nhìn đồ thị đi lên hay đi xuống.',
+    chk: { a, b, ans: [a, b] } };
+}});
+T({ id: 'dd3', tp: 'dd', ten: 'Quên dấu bằng khi Δ′ ≤ 0', gen(r){
+  const p = r.pick([-2, -1, 1, 2]), K = Math.abs(p) === 2 ? r.pick([15, 20]) : r.pick([10, 15, 20]), q = 3 * p * p, ans = K - q + 1;
+  return {
+    de: `Có bao nhiêu giá trị nguyên của tham số $m\\in[-${K};${K}]$ để hàm số $y=${poly([[1, 'x^3'], [3 * p, 'x^2']])} + mx + 2$ đồng biến trên $\\mathbb R$?`,
+    opts: [
+      { t: `$${ans}$`, ok: 1 },
+      { t: `$${ans - 1}$`, why: `Em lấy $m>${q}$. Với $m=${q}$ thì $y'=3${fac(-p)}^2\\ge 0$, chỉ bằng $0$ tại một điểm, nên hàm số vẫn đồng biến trên $\\mathbb R$. Phải lấy $m\\ge ${q}$.` },
+      { t: `$${q + K + 1}$`, why: `Em lấy $m\\le ${q}$: nhầm chiều bất đẳng thức. Cần $\\Delta'\\le 0\\iff ${9 * p * p}-3m\\le 0\\iff m\\ge ${q}$.` },
+      { t: `$${2 * K + 1}$`, why: 'Hệ số của $x^3$ dương chưa đủ để hàm bậc ba đồng biến trên $\\mathbb R$. Phải có $y\'\\ge 0$ với mọi $x$.' }],
+    giai: [`$y'=3x^2${p > 0 ? '+' : '-'}${Math.abs(6 * p)}x+m$.`,
+      `Hàm số đồng biến trên $\\mathbb R\\iff y'\\ge 0,\\ \\forall x\\in\\mathbb R\\iff \\Delta'=(${3 * p})^2-3m\\le 0\\iff m\\ge ${q}$.`,
+      `Kết hợp $m\\in[-${K};${K}]$, $m$ nguyên: $m\\in\\{${q};${q + 1};\\dots;${K}\\}$, có $${K}-${q}+1=${ans}$ giá trị.`],
+    meo: 'Đồng biến trên $\\mathbb R$ dùng $y\'\\ge 0$ (có dấu bằng), nên điều kiện là $\\Delta\'\\le 0$, không phải $\\Delta\'<0$.',
+    chk: { p, K, ans } };
+}});
+
+/* ---------- 2. CỰC TRỊ ---------- */
+T({ id: 'ct1', tp: 'ct', ten: 'Đếm cả nghiệm bội chẵn là điểm cực trị', gen(r){
+  const roots = r.shuffle([-3, -2, -1, 0, 1, 2, 3, 4]).slice(0, 3);
+  const ex = r.shuffle([r.pick([2, 4]), 3, r.pick([1, 2, 3])]);
+  const ans = ex.filter(e => e % 2).length, sum = ex.reduce((s, e) => s + e, 0), only1 = ex.filter(e => e === 1).length;
+  const facs = roots.map((x, i) => fac(x) + (ex[i] > 1 ? `^{${ex[i]}}` : '')).map(s => s === 'x' ? 'x' : s);
+  return {
+    de: `Cho hàm số $y=f(x)$ có đạo hàm $f'(x)=${facs.join('')}$ với mọi $x\\in\\mathbb R$. Hàm số $y=f(x)$ có bao nhiêu điểm cực trị?`,
+    opts: [
+      { t: `$${ans}$`, ok: 1 },
+      { t: '$3$', why: 'Không phải nghiệm nào của $f\'$ cũng là điểm cực trị. Qua nghiệm bội <b>chẵn</b>, $f\'$ không đổi dấu nên không có cực trị.' },
+      { t: `$${sum}$`, why: 'Em đã cộng các số mũ. Số mũ chỉ cho biết nghiệm bội mấy, mỗi nghiệm là một điểm.' },
+      { t: `$${only1}$`, why: 'Nghiệm bội lẻ (bội $1$, bội $3$, ...) đều làm $f\'$ đổi dấu, nên đều là điểm cực trị, kể cả nghiệm bội $3$.' }],
+    giai: [`$f'(x)=0$ có các nghiệm: ${roots.map((x, i) => `$x=${x}$ (bội $${ex[i]}$)`).join(', ')}.`,
+      `$f'$ đổi dấu khi $x$ đi qua nghiệm bội lẻ, không đổi dấu khi đi qua nghiệm bội chẵn.`,
+      `Các nghiệm bội lẻ: ${roots.filter((x, i) => ex[i] % 2).map(x => `$x=${x}$`).join(', ')}. Vậy hàm số có $${ans}$ điểm cực trị.`],
+    meo: 'Điểm cực trị là chỗ $f\'$ <b>đổi dấu</b>. Gạch bỏ nghiệm bội chẵn, đếm nghiệm bội lẻ.',
+    chk: { roots, ex, ans } };
+}});
+T({ id: 'ct2', tp: 'ct', ten: 'Nhầm điểm cực đại với giá trị cực đại', gen(r){
+  const p = r.int(1, 3), q = r.int(-4, 4), yd = 2 * p ** 3 + q, yt = q - 2 * p ** 3;
+  return {
+    de: `Giá trị cực đại của hàm số $y=${poly([[1, 'x^3'], [-3 * p * p, 'x'], [q, '']])}$ bằng`,
+    opts: [
+      { t: `$${yd}$`, ok: 1 },
+      { t: `$${-p}$`, why: `$x=${-p}$ là <b>điểm cực đại</b> của hàm số. Đề hỏi <b>giá trị cực đại</b>, tức $y_{CĐ}=y(${-p})$.` },
+      { t: `$${yt}$`, why: `Đây là giá trị cực tiểu (tại $x=${p}$). Hàm bậc ba có $a>0$ đi lên, xuống, rồi lên, nên cực đại ở nghiệm nhỏ hơn $x=${-p}$.` },
+      { t: `$(${-p};${yd})$`, why: 'Đây là điểm cực đại của <b>đồ thị</b> (một điểm có hai tọa độ). Giá trị cực đại chỉ là một số.' }],
+    giai: [`$y'=3x^2-${3 * p * p}=0\\iff x=\\pm ${p}$.`,
+      'Bảng biến thiên:' + bbt3(-p, p, yd, yt),
+      `Hàm số đạt cực đại tại $x=${-p}$, giá trị cực đại $y_{CĐ}=y(${-p})=${yd}$.`],
+    meo: 'Ba tên dễ lẫn: <b>điểm cực đại</b> của hàm số là $x_{CĐ}$; <b>giá trị cực đại</b> là $y_{CĐ}$; <b>điểm cực đại của đồ thị</b> là $(x_{CĐ};y_{CĐ})$.',
+    chk: { p, q, ans: yd } };
+}});
+T({ id: 'ct3', tp: 'ct', ten: 'Chỉ dùng y′(x₀) = 0, không thử lại', gen(r){
+  const x0 = r.int(-2, 3), m = x0 - 1;
+  return {
+    de: `Tìm tham số $m$ để hàm số $y=x^3-3mx^2+3(m^2-1)x+1$ đạt cực tiểu tại $x=${x0}$.`,
+    opts: [
+      { t: `$m=${m}$`, ok: 1 },
+      { t: `$m=${x0 + 1}$`, why: `Với $m=${x0 + 1}$ thì $y''(${x0})=6\\cdot${x0 < 0 ? '(' + x0 + ')' : x0}-6\\cdot${x0 + 1 < 0 ? '(' + (x0 + 1) + ')' : x0 + 1}=-6<0$: hàm số đạt <b>cực đại</b> tại $x=${x0}$.` },
+      { t: `$m=${m}$ hoặc $m=${x0 + 1}$`, why: `$y'(${x0})=0$ mới là điều kiện cần. Phải thử lại (bằng $y''$ hoặc bảng biến thiên) để loại giá trị làm hàm đạt cực đại.` },
+      { t: 'Không có giá trị nào của $m$', why: `Phương trình $y'(${x0})=0$ có hai nghiệm $m$, sau khi thử lại vẫn còn $m=${m}$ thỏa mãn.` }],
+    giai: [`$y'=3x^2-6mx+3(m^2-1)$, $y''=6x-6m$.`,
+      `$y'(${x0})=0\\iff ${x0 === 0 ? '' : `${x0 * x0 === 1 ? '' : x0 * x0}`}${x0 === 0 ? '' : ''}(${x0}-m)^2=1\\iff m=${m}$ hoặc $m=${x0 + 1}$.`.replace(/\\iff (\d*)\(/, '\\iff ('),
+      `Thử lại: $m=${m}\\Rightarrow y''(${x0})=6>0$ (cực tiểu, nhận); $m=${x0 + 1}\\Rightarrow y''(${x0})=-6<0$ (cực đại, loại).`,
+      `Vậy $m=${m}$.`],
+    meo: 'Bài "đạt cực tiểu/cực đại tại $x_0$": giải $y\'(x_0)=0$ xong <b>luôn thử lại</b>. Cực tiểu cần $y\'\'(x_0)>0$, cực đại cần $y\'\'(x_0)<0$.',
+    chk: { x0, ans: m } };
+}});
+
+/* ---------- 3. GTLN - GTNN ---------- */
+T({ id: 'gt1', tp: 'gt', ten: 'Lấy cả nghiệm nằm ngoài đoạn', gen(r){
+  const a = r.int(-3, 0), b = a + 2 * r.int(1, 2), c = r.int(-2, 4);
+  const B = -3 * (a + b) / 2, Cc = 3 * a * b, f = x => x ** 3 + B * x * x + Cc * x + c;
+  const l = r.int(a + 1, b - 1), rr = b + r.int(1, 2), fl = f(l), fr = f(rr), M = Math.max(fl, fr), mn = Math.min(fl, fr);
+  return {
+    de: `Giá trị lớn nhất của hàm số $y=${poly([[1, 'x^3'], [B, 'x^2'], [Cc, 'x'], [c, '']])}$ trên đoạn $[${l};${rr}]$ bằng`,
+    opts: [
+      { t: `$${M}$`, ok: 1 },
+      { t: `$${f(a)}$`, why: `$x=${a}$ là điểm cực đại nhưng <b>không thuộc</b> đoạn $[${l};${rr}]$, nên không được tính $y(${a})$.` },
+      { t: `$${f(b)}$`, why: `$y(${b})=${f(b)}$ là giá trị <b>nhỏ nhất</b> trên đoạn này (điểm cực tiểu), không phải lớn nhất.` },
+      { t: `$${mn}$`, why: 'Mới tính một đầu mút. Phải tính giá trị ở <b>cả hai</b> đầu mút và ở các nghiệm thuộc đoạn, rồi chọn số lớn nhất.' }],
+    giai: [`$y'=${poly([[3, 'x^2'], [2 * B, 'x'], [Cc, '']])}=3${fac(a)}${fac(b)}=0\\iff x=${a}\\notin[${l};${rr}]$ hoặc $x=${b}\\in[${l};${rr}]$.`,
+      `$y(${l})=${fl}$, $y(${b})=${f(b)}$, $y(${rr})=${fr}$.`,
+      `So sánh ba số: $\\max\\limits_{[${l};${rr}]}y=${M}$.`],
+    meo: 'Tìm GTLN, GTNN trên đoạn: <b>loại nghiệm ngoài đoạn trước</b>, rồi so sánh giá trị tại các nghiệm còn lại và hai đầu mút.',
+    chk: { a, b, c, l, r: rr, ans: M } };
+}});
+T({ id: 'gt2', tp: 'gt', ten: 'Dùng Cô-si khi dấu bằng không xảy ra', gen(r){
+  const n = r.int(3, 6), v = r.int(2, n - 1), mn = F(v * v + n * n, v);
+  const fig = plot({ xmin: -0.6, xmax: n + 1.5, ymin: -1, ymax: 1 + n * n + 2, ystep: 5, W: 340, H: 230,
+    curves: [{ f: x => x + n * n / x, a: 0.6, b: n + 1.5, c: C.blue }], fills: [], guides: [[1, 0, 1, 1 + n * n], [v, 0, v, val(mn)]],
+    pts: [{ x: 1, y: 1 + n * n, t: `${1 + n * n}`, c: C.red }, { x: v, y: val(mn), c: C.green }, { x: n, y: 2 * n, c: C.amber, t: 'x = ' + n, dx: 0, dy: -10, an: 'middle' }], xl: [[1, 1], [v, v], [n, n]], alt: 'Đồ thị hàm số trên đoạn' });
+  return {
+    de: `Giá trị nhỏ nhất của hàm số $y=x+\\dfrac{${n * n}}{x}$ trên đoạn $[1;${v}]$ bằng`,
+    opts: [
+      { t: `$${ft(mn)}$`, ok: 1 },
+      { t: `$${2 * n}$`, why: `Cô-si cho $x+\\dfrac{${n * n}}{x}\\ge ${2 * n}$, nhưng dấu bằng chỉ xảy ra khi $x=${n}$, mà $${n}\\notin[1;${v}]$. Vậy $${2 * n}$ không đạt được trên đoạn.` },
+      { t: `$${1 + n * n}$`, why: `$y(1)=${1 + n * n}$ là giá trị <b>lớn nhất</b>: trên đoạn này hàm số nghịch biến.` },
+      { t: `$${n}$`, why: `$x=${n}$ là nghiệm của $y'=0$ (một giá trị của $x$), không phải giá trị của hàm, và còn nằm ngoài đoạn.` }],
+    giai: [`$y'=1-\\dfrac{${n * n}}{x^2}=\\dfrac{x^2-${n * n}}{x^2}<0$ với mọi $x\\in[1;${v}]$ (vì $x^2\\le ${v * v}<${n * n}$).`,
+      `Hàm số nghịch biến trên $[1;${v}]$ nên $\\min\\limits_{[1;${v}]}y=y(${v})=${v}+\\dfrac{${n * n}}{${v}}=${ft(mn)}$ (xem hình).`], figA: fig,
+    meo: 'Dùng Cô-si phải kiểm tra <b>dấu bằng có xảy ra trong đoạn</b> không. Không chắc thì lập bảng biến thiên.',
+    chk: { n, v, ans: [mn.n, mn.d] } };
+}});
+T({ id: 'gt3', tp: 'to', ten: 'Không loại nghiệm theo điều kiện thực tế', gen(r){
+  const a = r.pick([12, 18, 24, 30, 36, 48, 60]), x = a / 6, Vm = 2 * a ** 3 / 27;
+  const k = 300 / a, s = 0.22 * a;
+  const fig = `<svg class="fig" viewBox="0 0 340 200" role="img" aria-label="Tấm tôn cắt bốn góc"><g transform="translate(20,15)"><rect x="0" y="0" width="160" height="160" fill="${C.amber}" fill-opacity=".18" stroke="currentColor" stroke-width="1.5"/>` +
+    [[0, 0], [160 - 160 / 6, 0], [0, 160 - 160 / 6], [160 - 160 / 6, 160 - 160 / 6]].map(([u, w]) => `<rect x="${u}" y="${w}" width="${160 / 6}" height="${160 / 6}" fill="${C.red}" fill-opacity=".35" stroke="${C.red}"/>`).join('') +
+    `<rect x="${160 / 6}" y="${160 / 6}" width="${160 * 2 / 3}" height="${160 * 2 / 3}" fill="none" stroke="currentColor" stroke-dasharray="5 4"/><text x="80" y="178" class="lb" text-anchor="middle">${a} cm</text><text x="13" y="14" class="lb" text-anchor="middle" style="font-size:12px">x</text></g>` +
+    `<g transform="translate(215,55)" stroke="currentColor" stroke-width="1.5" fill="none"><path d="M0 40 L70 40 L100 20 L30 20 Z" fill="${C.amber}" fill-opacity=".18"/><path d="M0 40 V95 H70 V40 M70 95 L100 75 V20"/><path d="M0 95 L30 75 L100 75 M30 75 V20" stroke-dasharray="4 3" stroke-opacity=".6"/><text x="-8" y="72" class="lb" stroke="none" fill="currentColor" text-anchor="end">x</text></g></svg>`;
+  return {
+    de: `Từ một tấm tôn hình vuông cạnh $${a}$ cm, người ta cắt bỏ ở bốn góc bốn hình vuông bằng nhau cạnh $x$ cm rồi gập lên thành một cái hộp không nắp. Để thể tích hộp lớn nhất thì $x$ bằng bao nhiêu xentimét?`, fig,
+    opts: [
+      { t: `$${x}$`, ok: 1 },
+      { t: `$${a / 2}$`, why: `Với $x=${a / 2}$ thì cạnh đáy $${a}-2x=0$: không còn cái hộp. Điều kiện $0<x<${a / 2}$ loại nghiệm này.` },
+      { t: `$${a / 3}$`, why: `Em lấy cạnh đáy là $${a}-x$. Mỗi cạnh tấm tôn bị cắt ở <b>cả hai đầu</b>, nên cạnh đáy là $${a}-2x$.` },
+      { t: `$${Vm}$`, why: `$${Vm}$ (cm³) là thể tích lớn nhất. Đề hỏi độ dài $x$.` }],
+    giai: [`Hộp có đáy là hình vuông cạnh $${a}-2x$, chiều cao $x$, với $0<x<${a / 2}$.`,
+      `$V(x)=x(${a}-2x)^2$, $V'(x)=(${a}-2x)(${a}-6x)$.`,
+      `$V'(x)=0\\iff x=${x}$ hoặc $x=${a / 2}$ (loại vì không thuộc $(0;${a / 2})$).`,
+      `$V'$ đổi dấu từ $+$ sang $-$ tại $x=${x}$, nên $V$ lớn nhất khi $x=${x}$ cm, khi đó $V=${Vm}$ cm³.`],
+    meo: 'Bài thực tế: viết <b>điều kiện của ẩn</b> trước khi tính đạo hàm, rồi loại nghiệm không thỏa mãn.',
+    chk: { a, ans: x } };
+}});
+
+/* ---------- 4. TIỆM CẬN ---------- */
+T({ id: 'tc1', tp: 'tc', ten: 'Đếm cả nghiệm mẫu trùng nghiệm tử', gen(r){
+  const k = r.int(1, 2), vs = r.shuffle([-3, -2, -1, 1, 2, 3, 4]).slice(0, k + 1), a = vs[0], others = vs.slice(1).sort((u, w) => u - w);
+  let den = [1]; for (const v of [a, ...others]){ const nd = new Array(den.length + 1).fill(0); den.forEach((c, i) => { nd[i] += c; nd[i + 1] -= c * v; }); den = nd; }
+  const deg = den.length - 1, mon = i => { const e = deg - i; return e === 0 ? '' : e === 1 ? 'x' : 'x^' + e; };
+  const denT = poly(den.map((c, i) => [c, mon(i)])), ods = others.map(v => `x=${v}`).join(',\\ ');
+  return {
+    de: `Đồ thị hàm số $y=\\dfrac{${lin(a)}}{${denT}}$ có các đường tiệm cận nào?`,
+    opts: [
+      { t: `TCĐ $${ods}$; TCN $y=0$`, ok: 1 },
+      { t: `TCĐ $x=${a},\\ ${ods}$; TCN $y=0$`, why: `Tại $x=${a}$ cả tử và mẫu đều bằng $0$. Rút gọn $x${a > 0 ? '-' : '+'}${Math.abs(a)}$ thì giới hạn khi $x\\to${a}$ là hữu hạn, nên $x=${a}$ <b>không</b> là tiệm cận đứng.` },
+      { t: `TCĐ $${ods}$`, why: 'Thiếu tiệm cận ngang. Bậc tử nhỏ hơn bậc mẫu nên $\\lim\\limits_{x\\to\\pm\\infty}y=0$: có tiệm cận ngang $y=0$.' },
+      { t: `TCĐ $${ods}$; TCN $y=1$`, why: '$y=1$ chỉ đúng khi bậc tử bằng bậc mẫu (lấy tỉ số hệ số cao nhất). Ở đây bậc tử nhỏ hơn nên tiệm cận ngang là $y=0$.' }],
+    giai: [`$y=\\dfrac{${lin(a)}}{${fac(a)}${others.map(v => fac(v)).join('')}}=\\dfrac{1}{${others.map(v => k === 1 ? lin(v) : fac(v)).join('')}}$ với $x\\ne ${a}$.`,
+      `$\\lim\\limits_{x\\to ${a}}y=${ft(F(1, others.reduce((s, v) => s * (a - v), 1)))}$ (hữu hạn) nên $x=${a}$ không là tiệm cận đứng.`,
+      `${others.map(v => `$\\lim\\limits_{x\\to ${v}}|y|=+\\infty$`).join(', ')}: tiệm cận đứng $${ods}$.`,
+      '$\\lim\\limits_{x\\to\\pm\\infty}y=0$: tiệm cận ngang $y=0$.'],
+    meo: 'Tìm tiệm cận đứng: <b>phân tích, rút gọn</b> nhân tử chung của tử và mẫu trước. Nghiệm mẫu bị rút gọn hết thì không phải tiệm cận đứng.',
+    chk: { a, others, ans: others } };
+}});
+T({ id: 'tc2', tp: 'tc', ten: 'Quên √(x²) = |x| khi x → −∞', gen(r){
+  const p = r.int(2, 4), k = r.int(1, 9), d = r.int(1, 4);
+  return {
+    de: `Đồ thị hàm số $y=\\dfrac{${p}x+\\sqrt{x^2+${k}}}{x+${d}}$ có các đường tiệm cận ngang là`,
+    opts: [
+      { t: `$y=${p + 1}$ và $y=${p - 1}$`, ok: 1 },
+      { t: `chỉ có $y=${p + 1}$`, why: `Mới xét $x\\to+\\infty$. Khi $x\\to-\\infty$ thì $\\sqrt{x^2}=|x|=-x$, cho thêm tiệm cận $y=${p - 1}$.` },
+      { t: `chỉ có $y=${p}$`, why: `$\\sqrt{x^2+${k}}$ cũng "bậc 1" như $x$, nó góp thêm $\\pm 1$ vào giới hạn. Không được bỏ phần căn.` },
+      { t: `$y=${p + 1}$ và $y=${-(p + 1)}$`, why: `Khi $x\\to-\\infty$ chỉ phần căn đổi dấu ($\\sqrt{x^2}=-x$), còn $${p}x$ giữ nguyên. Giới hạn là $${p}-1=${p - 1}$, không phải $${-(p + 1)}$.` }],
+    giai: [`$x\\to+\\infty$: $y=\\dfrac{${p}x+x\\sqrt{1+\\frac{${k}}{x^2}}}{x+${d}}=\\dfrac{${p}+\\sqrt{1+\\frac{${k}}{x^2}}}{1+\\frac{${d}}{x}}\\to ${p}+1=${p + 1}$.`,
+      `$x\\to-\\infty$: $\\sqrt{x^2+${k}}=|x|\\sqrt{1+\\frac{${k}}{x^2}}=-x\\sqrt{1+\\frac{${k}}{x^2}}$, nên $y=\\dfrac{${p}-\\sqrt{1+\\frac{${k}}{x^2}}}{1+\\frac{${d}}{x}}\\to ${p}-1=${p - 1}$.`,
+      `Vậy có hai tiệm cận ngang $y=${p + 1}$ và $y=${p - 1}$.`],
+    meo: 'Hàm có căn bậc hai: <b>tính riêng hai giới hạn</b> $x\\to+\\infty$ và $x\\to-\\infty$. Khi $x<0$ thì $\\sqrt{x^2}=-x$.',
+    chk: { p, k, d, ans: [p + 1, p - 1] } };
+}});
+T({ id: 'tc3', tp: 'tc', ten: 'Chia đa thức sai khi tìm tiệm cận xiên', gen(r){
+  const b = r.nz(-4, 5), d = r.nz(-3, 3), c = r.int(-5, 6), rem = d * d - b * d + c;
+  const q = b - d;
+  return {
+    de: `Đường tiệm cận xiên của đồ thị hàm số $y=\\dfrac{${poly([[1, 'x^2'], [b, 'x'], [c, '']])}}{${lin(-d)}}$ là`,
+    opts: [
+      { t: `$y=${poly([[1, 'x'], [q, '']])}$`, ok: 1 },
+      { t: `$y=${poly([[1, 'x'], [b, '']])}$`, why: `Em lấy luôn hệ số $${b}$ của tử. Chia $x^2${b > 0 ? '+' : '-'}${Math.abs(b) === 1 ? '' : Math.abs(b)}x$ cho $${lin(-d)}$ thì thương là $${poly([[1, 'x'], [q, '']])}$, phải trừ đi phần $${d}$.` },
+      { t: `$y=${poly([[1, 'x'], [b + d, '']])}$`, why: `Nhầm dấu khi chia. Kiểm tra: $${fac(-d)}${fac(-q) === 'x' ? 'x' : fac(-q)}$ khai triển phải ra $x^2${b > 0 ? '+' : '-'}${Math.abs(b) === 1 ? '' : Math.abs(b)}x+\\dots$` },
+      { t: '$y=x$', why: 'Em chỉ lấy $\\dfrac{x^2}{x}=x$, bỏ quên hạng tử hằng số của thương.' }],
+    giai: [`Chia đa thức: $${poly([[1, 'x^2'], [b, 'x'], [c, '']])}=${fac(-d)}${fac(-q)}${rem > 0 ? '+' : '-'}${Math.abs(rem)}$.`.replace('(x)', 'x'),
+      `Nên $y=${poly([[1, 'x'], [q, '']])}${rem > 0 ? '+' : '-'}\\dfrac{${Math.abs(rem)}}{${lin(-d)}}$.`,
+      `$\\lim\\limits_{x\\to\\pm\\infty}\\left[y-(${poly([[1, 'x'], [q, '']])})\\right]=0$ nên tiệm cận xiên là $y=${poly([[1, 'x'], [q, '']])}$.`],
+    meo: 'Chia xong, <b>nhân ngược lại</b> để kiểm tra: (thương)·(mẫu) + dư phải bằng tử.',
+    chk: { b, c, d, ans: q }, ok: rem !== 0 && q !== 0 && b + d !== 0 };
+}});
+
+/* ---------- 5. ĐỒ THỊ ---------- */
+T({ id: 'ks1', tp: 'ks', ten: 'Xác định sai dấu hệ số từ đồ thị', gen(r){
+  const sa = r.pick([1, -1]); let x1, x2;
+  do { x1 = r.int(-3, 2); x2 = x1 + r.int(1, 3); } while (x1 === 0 || x2 === 0 || x1 + x2 === 0 || x2 > 3);
+  const d = r.nz(-3, 3), A = sa * 3 / ((x2 - x1) ** 3), B = -1.5 * A * (x1 + x2), Cc = 3 * A * x1 * x2;
+  const f = x => A * x ** 3 + B * x * x + Cc * x + d, ys = [f(x1), f(x2), d];
+  const xmin = Math.min(x1, 0) - 1.4, xmax = Math.max(x2, 0) + 1.4, ymin = Math.min(...ys) - 2.2, ymax = Math.max(...ys) + 2.2;
+  const S = v => v > 0 ? '>0' : '<0', sb = Math.sign(B), sc = Math.sign(Cc), sd = Math.sign(d);
+  const op = (a1, b1, c1, d1) => `$a${S(a1)},\\ b${S(b1)},\\ c${S(c1)},\\ d${S(d1)}$`;
+  const fig = plot({ xmin, xmax, ymin, ymax, grid: false, curves: [{ f, c: C.blue }], pts: [{ x: x1, y: f(x1), c: C.red }, { x: x2, y: f(x2), c: C.red }, { x: 0, y: d, c: C.amber }],
+    guides: [[x1, 0, x1, f(x1)], [x2, 0, x2, f(x2)]], alt: 'Đồ thị hàm số bậc ba' });
+  return {
+    de: 'Hàm số $y=ax^3+bx^2+cx+d$ có đồ thị như hình bên. Mệnh đề nào dưới đây đúng?', fig,
+    opts: [
+      { t: op(sa, sb, sc, sd), ok: 1 },
+      { t: op(sa, -sb, sc, sd), why: `Sai dấu của $b$. Hai điểm cực trị có $x_1+x_2=-\\dfrac{2b}{3a}$. Trên hình $x_1+x_2${S(x1 + x2)}$, mà $a${S(sa)}$, nên $b${S(sb)}$.` },
+      { t: op(sa, sb, -sc, sd), why: `Sai dấu của $c$. $x_1x_2=\\dfrac{c}{3a}$. Trên hình hai điểm cực trị ${x1 * x2 > 0 ? 'cùng phía' : 'khác phía'} so với trục $Oy$ nên $x_1x_2${S(x1 * x2)}$, do đó $c${S(sc)}$.` },
+      { t: op(sa, sb, sc, -sd), why: `Sai dấu của $d$. $d=y(0)$ là tung độ giao điểm của đồ thị với trục $Oy$, điểm này nằm ${d > 0 ? 'trên' : 'dưới'} trục $Ox$.` }],
+    giai: [`Nhánh cuối đồ thị đi ${sa > 0 ? 'lên' : 'xuống'} nên $a${S(sa)}$.`,
+      `Giao với $Oy$ tại điểm ${d > 0 ? 'trên' : 'dưới'} $Ox$ nên $d=y(0)${S(d)}$.`,
+      `Hoành độ hai cực trị $x_1,x_2$ là nghiệm của $y'=3ax^2+2bx+c$: ${x1 * x2 > 0 ? 'cùng phía' : 'khác phía'} trục $Oy$ nên $x_1x_2=\\dfrac{c}{3a}${S(x1 * x2)}\\Rightarrow c${S(sc)}$.`,
+      `Trung điểm của hai cực trị nằm bên ${x1 + x2 > 0 ? 'phải' : 'trái'} $Oy$ nên $x_1+x_2=-\\dfrac{2b}{3a}${S(x1 + x2)}\\Rightarrow b${S(sb)}$.`],
+    meo: 'Thứ tự dễ nhất: $a$ (nhánh cuối), $d$ (cắt $Oy$), $c$ (tích hai hoành độ cực trị), $b$ (tổng hai hoành độ cực trị).',
+    chk: { sa, x1, x2, d, ans: [sa, sb, sc, sd] } };
+}});
+T({ id: 'ks2', tp: 'ks', ten: 'Quên chia hệ số khi đọc số nghiệm', gen(r){
+  const x1 = r.int(-2, 0), x2 = x1 + r.int(2, 3), yd = r.int(1, 4), yc = yd - r.int(3, 6);
+  const cs = r.pick(['mid', 'tan', 'out']);
+  const t = cs === 'mid' ? r.int(yc + 1, yd - 1) : cs === 'tan' ? r.pick([yc, yd]) : r.pick([yd + r.int(1, 2), yc - r.int(1, 2)]);
+  const cnt = v => v > yc && v < yd ? 3 : (v === yc || v === yd) ? 2 : 1, ans = cnt(t), forg = cnt(2 * t);
+  const why = v => {
+    if (v === forg) return `Em đếm nghiệm của $f(x)=${2 * t}$. Phương trình $2f(x)-${2 * t >= 0 ? 2 * t : '(' + 2 * t + ')'}=0$ phải chuyển thành $f(x)=${t}$ (chia cả hai vế cho $2$).`;
+    if (v === 0) return 'Hàm bậc ba đi từ $-\\infty$ lên $+\\infty$, nên mọi đường thẳng nằm ngang đều cắt đồ thị ít nhất một lần.';
+    if (ans === 3) return `Đường $y=${t}$ nằm giữa $${yc}$ và $${yd}$ nên cắt cả ba nhánh của đồ thị: $3$ nghiệm.`;
+    if (ans === 2) return v === 3 ? `Đường $y=${t}$ đi qua đúng điểm cực trị: tại đó chỉ <b>chạm</b> đồ thị (một nghiệm), cộng một giao điểm nữa là $2$.` : `Ngoài điểm chạm ở cực trị, đường $y=${t}$ còn cắt nhánh bên kia: $2$ nghiệm.`;
+    return `Chỉ khi $${yc}<m<${yd}$ mới có nhiều hơn một nghiệm. Ở đây $${t}$ nằm ngoài khoảng đó.`;
+  };
+  return {
+    de: `Cho hàm số bậc ba $y=f(x)$ có bảng biến thiên như hình. Phương trình $2f(x)${t >= 0 ? '-' : '+'}${Math.abs(2 * t)}=0$ có bao nhiêu nghiệm thực?`, fig: bbt3(x1, x2, yd, yc),
+    opts: [0, 1, 2, 3].map(v => v === ans ? { t: `$${v}$`, ok: 1 } : { t: `$${v}$`, why: why(v) }),
+    giai: [`$2f(x)${t >= 0 ? '-' : '+'}${Math.abs(2 * t)}=0\\iff f(x)=${t}$.`,
+      `Số nghiệm bằng số giao điểm của đồ thị $y=f(x)$ với đường thẳng nằm ngang $y=${t}$.`,
+      `Giá trị cực đại $${yd}$, giá trị cực tiểu $${yc}$. ${ans === 3 ? `Vì $${yc}<${t}<${yd}$` : ans === 2 ? `Vì $${t}$ bằng một giá trị cực trị` : `Vì $${t}$ nằm ngoài $[${yc};${yd}]$`} nên phương trình có $${ans}$ nghiệm.`],
+    meo: 'Đưa về dạng $f(x)=m$ (chia hết hệ số của $f$) <b>rồi mới</b> so $m$ với giá trị cực đại, cực tiểu.',
+    chk: { x1, x2, yd, yc, t, ans }, ok: forg !== ans };
+}});
+T({ id: 'ks3', tp: 'ks', ten: 'Viết "đồng biến trên ℝ ∖ {…}"', gen(r){
+  let p, q; do { p = r.int(-4, 4); q = r.int(-4, 4); } while (p === q || q === 0);
+  const up = q > p, w = up ? 'đồng biến' : 'nghịch biến', w2 = up ? 'nghịch biến' : 'đồng biến', mq = -q;
+  return {
+    de: `Mệnh đề nào dưới đây đúng về hàm số $y=\\dfrac{${lin(-p)}}{${lin(-q)}}$?`,
+    opts: [
+      { t: `Hàm số ${w} trên mỗi khoảng $${iv('-\\infty', mq)}$ và $${iv(mq, '+\\infty')}$`, ok: 1 },
+      { t: `Hàm số ${w} trên $\\mathbb R\\setminus\\{${mq}\\}$`, why: `Không được gộp hai khoảng. Chẳng hạn $x_1<${mq}<x_2$ thì chưa chắc $y(x_1)${up ? '<' : '>'}y(x_2)$. Chỉ nói "${w} trên <b>từng khoảng</b> xác định".` },
+      { t: `Hàm số ${w} trên $\\mathbb R$`, why: `Hàm số không xác định tại $x=${mq}$ nên không thể đơn điệu trên cả $\\mathbb R$.` },
+      { t: `Hàm số ${w2} trên mỗi khoảng $${iv('-\\infty', mq)}$ và $${iv(mq, '+\\infty')}$`, why: `Nhầm dấu đạo hàm. Với $y=\\dfrac{ax+b}{cx+d}$ thì $y'=\\dfrac{ad-bc}{(cx+d)^2}$; ở đây $ad-bc=1\\cdot(${q})-1\\cdot(${p})=${q - p}$.` }],
+    giai: [`Tập xác định $D=\\mathbb R\\setminus\\{${mq}\\}$.`,
+      `$y'=\\dfrac{1\\cdot(${q})-1\\cdot(${p})}{(${lin(-q)})^2}=\\dfrac{${q - p}}{(${lin(-q)})^2}${up ? '>' : '<'}0,\\ \\forall x\\ne ${mq}$.`,
+      `Vậy hàm số ${w} trên mỗi khoảng $${iv('-\\infty', mq)}$ và $${iv(mq, '+\\infty')}$.`],
+    meo: 'Hàm phân thức chỉ đơn điệu trên <b>từng khoảng</b> của tập xác định. Không viết dấu $\\cup$, không viết $\\mathbb R\\setminus\\{\\dots\\}$.',
+    chk: { p, q, ans: up ? 1 : -1 } };
+}});
+
+/* ---------- 6. NGUYÊN HÀM ---------- */
+T({ id: 'nh1', tp: 'nh', ten: 'Quên chia cho hệ số của x', gen(r){
+  const p = r.int(2, 5), q = r.nz(-5, 5), n = r.int(3, 6), u = `(${poly([[p, 'x'], [q, '']])})`;
+  const fr = (c, e) => { const k = typeof c === 'number' ? F(c) : c; const s = `${u}^{${e}}`; if (k.d === 1) return (k.n === 1 ? '' : k.n) + s; return `\\dfrac{${k.n === 1 ? '' : k.n}${s}}{${k.d}}`; };
+  return {
+    de: `Họ nguyên hàm của hàm số $f(x)=${u}^{${n}}$ là`,
+    opts: [
+      { t: `$${fr(F(1, p * (n + 1)), n + 1)}+C$`, ok: 1 },
+      { t: `$${fr(F(1, n + 1), n + 1)}+C$`, why: `Quên chia cho $${p}$. Đạo hàm của $${u}^{${n + 1}}$ là $${n + 1}\\cdot${p}\\cdot${u}^{${n}}$ (có thêm $${p}$ do đạo hàm của $${poly([[p, 'x'], [q, '']])}$).` },
+      { t: `$${fr(n * p, n - 1)}+C$`, why: `Đây là <b>đạo hàm</b> của $${u}^{${n}}$, không phải nguyên hàm.` },
+      { t: `$${fr(F(p, n + 1), n + 1)}+C$`, why: `Phải <b>chia</b> cho $${p}$, em lại nhân với $${p}$.` }],
+    giai: [`Áp dụng $\\displaystyle\\int (ax+b)^{\\alpha}dx=\\dfrac{1}{a}\\cdot\\dfrac{(ax+b)^{\\alpha+1}}{\\alpha+1}+C$ với $a=${p}$, $\\alpha=${n}$.`,
+      `$\\displaystyle\\int ${u}^{${n}}dx=\\dfrac{1}{${p}}\\cdot\\dfrac{${u}^{${n + 1}}}{${n + 1}}+C=${fr(F(1, p * (n + 1)), n + 1)}+C$.`,
+      `Kiểm tra: $\\left(${fr(F(1, p * (n + 1)), n + 1)}\\right)'=\\dfrac{${n + 1}\\cdot${p}}{${p * (n + 1)}}${u}^{${n}}=${u}^{${n}}$. Đúng.`],
+    meo: 'Làm xong nguyên hàm, <b>đạo hàm ngược lại</b> trong đầu để kiểm tra. Hàm hợp $ax+b$ luôn sinh thêm hệ số $a$.',
+    chk: { p, q, n } };
+}});
+T({ id: 'nh2', tp: 'nh', ten: 'Quên trị tuyệt đối hoặc quên 1/a trong ln', gen(r){
+  const p = r.int(2, 6), q = r.nz(-7, 7), L = poly([[p, 'x'], [q, '']]);
+  return {
+    de: `Họ nguyên hàm của hàm số $f(x)=\\dfrac{1}{${L}}$ là`,
+    opts: [
+      { t: `$\\dfrac{1}{${p}}\\ln|${L}|+C$`, ok: 1 },
+      { t: `$\\ln|${L}|+C$`, why: `Quên hệ số $\\dfrac{1}{${p}}$: $(\\ln|${L}|)'=\\dfrac{${p}}{${L}}$, gấp $${p}$ lần $f(x)$.` },
+      { t: `$\\dfrac{1}{${p}}\\ln(${L})+C$`, why: `Thiếu trị tuyệt đối. $\\ln(${L})$ chỉ xác định khi $${L}>0$; nguyên hàm phải đúng trên cả hai khoảng xác định nên viết $\\ln|${L}|$.` },
+      { t: `$-\\dfrac{${p}}{(${L})^2}+C$`, why: `Đây là <b>đạo hàm</b> của $\\dfrac{1}{${L}}$, không phải nguyên hàm.` }],
+    giai: [`Áp dụng $\\displaystyle\\int\\dfrac{dx}{ax+b}=\\dfrac{1}{a}\\ln|ax+b|+C$ với $a=${p}$, $b=${q}$.`,
+      `$\\displaystyle\\int\\dfrac{dx}{${L}}=\\dfrac{1}{${p}}\\ln|${L}|+C$.`],
+    meo: 'Nhớ đủ hai thứ: hệ số $\\dfrac{1}{a}$ và <b>trị tuyệt đối</b> trong $\\ln|ax+b|$.',
+    chk: { p, q } };
+}});
+T({ id: 'nh3', tp: 'nh', ten: 'Cho e⁰ = 0 hoặc quên hằng số C', gen(r){
+  const a = r.int(1, 3), b = r.nz(-3, 3), c = r.nz(-3, 5), K = a + b + c - 1;
+  return {
+    de: `Biết $F(x)$ là một nguyên hàm của $f(x)=${poly([[3 * a, 'x^2'], [2 * b, 'x']])}+e^x$ và $F(0)=${c}$. Giá trị $F(1)$ bằng`,
+    opts: [
+      { t: `$${eT(K)}$`, ok: 1 },
+      { t: `$${eT(K + 1)}$`, why: `$e^0=1$ chứ không phải $0$. Từ $F(0)=1+C=${c}$ suy ra $C=${c - 1}$.` },
+      { t: `$${eT(a + b)}$`, why: 'Quên hằng số $C$. Điều kiện $F(0)=' + c + '$ dùng để tìm $C$.' },
+      { t: `$${eT(3 * a + 2 * b)}$`, why: 'Đây là $f(1)$, không phải $F(1)$.' }],
+    giai: [`$F(x)=\\displaystyle\\int\\left(${poly([[3 * a, 'x^2'], [2 * b, 'x']])}+e^x\\right)dx=${poly([[a, 'x^3'], [b, 'x^2']])}+e^x+C$.`,
+      `$F(0)=0+0+e^0+C=1+C=${c}\\Rightarrow C=${c - 1}$.`,
+      `$F(1)=${a}${b > 0 ? '+' : ''}${b}+e${c - 1 >= 0 ? '+' : ''}${c - 1}=${eT(K)}$.`],
+    meo: 'Có điều kiện $F(x_0)=\\dots$ thì <b>luôn tìm $C$</b>. Nhớ $e^0=1$, $\\ln 1=0$, $\\cos 0=1$, $\\sin 0=0$.',
+    chk: { a, b, c, ans: K }, ok: new Set([K, K + 1, a + b, 3 * a + 2 * b]).size === 4 };
+}});
+
+/* ---------- 7. TÍCH PHÂN ---------- */
+T({ id: 'tp1', tp: 'tp', ten: 'Đưa trị tuyệt đối ra ngoài tích phân', gen(r){
+  const m = r.int(3, 8), p = r.int(1, m - 1), ans = F(p * p + (m - p) ** 2, 2), w = F(m * m - 2 * p * m, 2);
+  const fig = plot({ xmin: -0.8, xmax: m + 1, ymin: -0.8, ymax: Math.max(p, m - p) + 1.2, ystep: 1, curves: [{ f: x => Math.abs(x - p), c: C.blue, lab: [m + 0.3, m - p + 0.6, '|x − ' + p + '|'] }],
+    fills: [{ f: x => Math.abs(x - p), a: 0, b: p, c: C.amber }, { f: x => Math.abs(x - p), a: p, b: m, c: C.green }], xl: [[p, p], [m, m]], alt: 'Miền dưới đồ thị y = |x − p|' });
+  return {
+    de: `Tính $I=\\displaystyle\\int_0^{${m}}|x-${p}|\\,dx$.`,
+    opts: [
+      { t: `$${ft(ans)}$`, ok: 1 },
+      { t: `$${ft(F(Math.abs(m * m - 2 * p * m), 2))}$`, why: `Em tính $\\left|\\displaystyle\\int_0^{${m}}(x-${p})dx\\right|$. Nhưng $\\displaystyle\\int|f|\\ne\\left|\\int f\\right|$: phải tách tại $x=${p}$, nơi $x-${p}$ đổi dấu.` },
+      { t: `$${ft(w)}$`, why: `Em bỏ luôn dấu trị tuyệt đối. Trên $[0;${p}]$ thì $x-${p}<0$ nên $|x-${p}|=${p}-x$.` },
+      { t: `$${ft(F((m - p) ** 2, 2))}$`, why: `Mới tính đoạn $[${p};${m}]$. Còn đoạn $[0;${p}]$, ở đó $|x-${p}|=${p}-x$.` }],
+    giai: [`$x-${p}\\le 0$ trên $[0;${p}]$ và $x-${p}\\ge 0$ trên $[${p};${m}]$.`,
+      `$I=\\displaystyle\\int_0^{${p}}(${p}-x)dx+\\int_{${p}}^{${m}}(x-${p})dx=${ft(F(p * p, 2))}+${ft(F((m - p) ** 2, 2))}=${ft(ans)}$.`,
+      'Đây chính là tổng diện tích hai tam giác tô màu trên hình.'], figA: fig,
+    meo: 'Tích phân có trị tuyệt đối: tìm nghiệm bên trong, <b>tách cận</b> tại nghiệm, xét dấu trên từng đoạn.',
+    chk: { m, p, ans: [ans.n, ans.d] } };
+}});
+T({ id: 'tp2', tp: 'tp', ten: 'Tích phân hằng số quên nhân (b − a)', gen(r){
+  const a = r.int(1, 3), b = a + r.int(2, 4), P = r.nz(-5, 8), Q = r.nz(-5, 6), k = r.int(2, 5), s = r.int(1, 4);
+  const ans = k * P - 2 * Q + s * (b - a);
+  return {
+    de: `Cho $\\displaystyle\\int_{${a}}^{${b}}f(x)\\,dx=${P}$ và $\\displaystyle\\int_{${a}}^{${b}}g(x)\\,dx=${Q}$. Tính $\\displaystyle\\int_{${a}}^{${b}}\\left[${k}f(x)-2g(x)+${s}\\right]dx$.`,
+    opts: [
+      { t: `$${ans}$`, ok: 1 },
+      { t: `$${k * P - 2 * Q + s}$`, why: `$\\displaystyle\\int_{${a}}^{${b}}${s}\\,dx=${s}\\cdot(${b}-${a})=${s * (b - a)}$, không phải $${s}$.` },
+      { t: `$${k * P + 2 * Q + s * (b - a)}$`, why: `Nhầm dấu: $-2\\displaystyle\\int g=-2\\cdot(${Q})=${-2 * Q}$.` },
+      { t: `$${k * P - 2 * Q + s * b}$`, why: `$\\displaystyle\\int_{${a}}^{${b}}${s}\\,dx=${s}x\\Big|_{${a}}^{${b}}=${s}\\cdot${b}-${s}\\cdot${a}$. Em quên trừ $${s}\\cdot${a}$.` }],
+    giai: [`Tách: $${k}\\displaystyle\\int_{${a}}^{${b}}f(x)dx-2\\int_{${a}}^{${b}}g(x)dx+\\int_{${a}}^{${b}}${s}\\,dx$.`,
+      `$=${k}\\cdot${P < 0 ? '(' + P + ')' : P}-2\\cdot${Q < 0 ? '(' + Q + ')' : Q}+${s}\\cdot(${b}-${a})=${ans}$.`],
+    meo: 'Hằng số $c$ cũng phải tích phân: $\\displaystyle\\int_a^b c\\,dx=c(b-a)$.',
+    chk: { a, b, P, Q, k, s, ans }, ok: new Set([ans, k * P - 2 * Q + s, k * P + 2 * Q + s * (b - a), k * P - 2 * Q + s * b]).size === 4 };
+}});
+T({ id: 'tp3', tp: 'tp', ten: 'Đổi biến nhưng không đổi cận', gen(r){
+  const m = r.int(2, 4), N = m * m, P = r.nz(-6, 9), Q = r.nz(-6, 9), ans = F(P, 2);
+  return {
+    de: `Cho $\\displaystyle\\int_0^{${N}}f(t)\\,dt=${P}$ và $\\displaystyle\\int_0^{${m}}f(t)\\,dt=${Q}$. Tính $I=\\displaystyle\\int_0^{${m}}x\\,f(x^2)\\,dx$.`,
+    opts: [
+      { t: `$${ft(ans)}$`, ok: 1 },
+      { t: `$${ft(F(Q, 2))}$`, why: `Đổi biến $t=x^2$ thì <b>cận cũng đổi</b>: $x=${m}\\Rightarrow t=${N}$. Em giữ nguyên cận $0\\to${m}$.` },
+      { t: `$${P}$`, why: '$dt=2x\\,dx$ nên $x\\,dx=\\dfrac{dt}{2}$. Em quên hệ số $\\dfrac12$.' },
+      { t: `$${2 * P}$`, why: '$x\\,dx=\\dfrac{dt}{2}$: phải <b>chia</b> cho $2$, không phải nhân $2$.' }],
+    giai: [`Đặt $t=x^2\\Rightarrow dt=2x\\,dx\\Rightarrow x\\,dx=\\dfrac{dt}{2}$.`,
+      `Đổi cận: $x=0\\Rightarrow t=0$; $x=${m}\\Rightarrow t=${N}$.`,
+      `$I=\\dfrac12\\displaystyle\\int_0^{${N}}f(t)\\,dt=\\dfrac12\\cdot${P < 0 ? '(' + P + ')' : P}=${ft(ans)}$. (Dữ kiện $\\int_0^{${m}}f=${Q}$ chỉ để gây nhiễu.)`],
+    meo: 'Đổi biến làm đủ <b>ba việc</b>: đổi biểu thức, đổi $dx$, đổi cận.',
+    chk: { m, P, Q, ans: [ans.n, ans.d] }, ok: new Set([ans.n / ans.d, Q / 2, P, 2 * P]).size === 4 };
+}});
+
+/* ---------- 8. ỨNG DỤNG TÍCH PHÂN ---------- */
+T({ id: 'ud1', tp: 'ud', ten: 'Diện tích ra số âm hoặc quên trừ hàm dưới', gen(r){
+  const k = r.int(2, 4), S = F(k ** 3, 6);
+  const fig = plot({ xmin: -1, xmax: k + 1.1, ymin: -1, ymax: k * k + 1.6, ystep: k > 3 ? 2 : 1, curves: [{ f: x => x * x, c: C.blue, lab: [-0.95, 0.75, 'y = x²'] }, { f: x => k * x, c: C.red, lab: [k + 0.2, k * k - 0.8, 'y = ' + k + 'x'] }],
+    fills: [{ f: x => k * x, g: x => x * x, a: 0, b: k, c: C.green }], xl: [[k, k]], pts: [{ x: k, y: k * k, c: C.violet }], alt: 'Miền giữa parabol và đường thẳng' });
+  return {
+    de: `Diện tích hình phẳng giới hạn bởi parabol $y=x^2$ và đường thẳng $y=${k}x$ bằng`, fig,
+    opts: [
+      { t: `$${ft(S)}$`, ok: 1 },
+      { t: `$${ft(F(-(k ** 3), 6))}$`, why: `Diện tích không âm. $\\displaystyle\\int_0^{${k}}(x^2-${k}x)dx<0$ vì trên $(0;${k})$ đường thẳng nằm trên parabol. Phải lấy $\\displaystyle\\int|f-g|$.` },
+      { t: `$${ft(F(k ** 3, 3))}$`, why: 'Đây là diện tích phần dưới parabol. Diện tích giữa hai đường là tích phân của <b>hiệu</b> hai hàm.' },
+      { t: `$${ft(F(k ** 3, 2))}$`, why: `Đây là diện tích tam giác dưới đường thẳng $y=${k}x$. Phải trừ phần dưới parabol.` }],
+    giai: [`Hoành độ giao điểm: $x^2=${k}x\\iff x=0$ hoặc $x=${k}$.`,
+      `Trên $[0;${k}]$ ta có $${k}x\\ge x^2$, nên $S=\\displaystyle\\int_0^{${k}}(${k}x-x^2)dx=\\left(\\dfrac{${k}x^2}{2}-\\dfrac{x^3}{3}\\right)\\Big|_0^{${k}}=${ft(F(k ** 3, 2))}-${ft(F(k ** 3, 3))}=${ft(S)}$.`],
+    meo: '$S=\\displaystyle\\int_a^b|f(x)-g(x)|dx$. Lấy hàm <b>trên</b> trừ hàm <b>dưới</b> thì kết quả luôn dương.',
+    chk: { k, ans: [S.n, S.d] } };
+}});
+T({ id: 'ud2', tp: 'ud', ten: 'Phần trên và dưới trục hoành triệt tiêu nhau', gen(r){
+  const p = r.int(1, 3), f = x => x ** 3 - p * p * x, h = 2 * p ** 3 / (3 * Math.sqrt(3)), S = F(p ** 4, 2);
+  const fig = plot({ xmin: -p - 0.9, xmax: p + 0.9, ymin: -h - 0.8 * p, ymax: h + 0.8 * p, ystep: p > 1 ? p : 0.5, grid: false, curves: [{ f, c: C.blue }],
+    fills: [{ f, a: -p, b: 0, c: C.green }, { f, a: 0, b: p, c: C.amber }], xl: [[-p, -p, -7], [p, p, 16]], texts: [[-p / 2, h * 0.35, '+', 'middle', C.green], [p / 2, -h * 0.5, '−', 'middle', C.amber]], alt: 'Hai phần hình phẳng' });
+  return {
+    de: `Diện tích hình phẳng giới hạn bởi đồ thị hàm số $y=${poly([[1, 'x^3'], [-p * p, 'x']])}$ và trục hoành bằng`, fig,
+    opts: [
+      { t: `$${ft(S)}$`, ok: 1 },
+      { t: '$0$', why: `$\\displaystyle\\int_{-${p}}^{${p}}(${poly([[1, 'x^3'], [-p * p, 'x']])})dx=0$ vì phần trên trục và phần dưới trục <b>triệt tiêu</b> nhau. Diện tích phải lấy trị tuyệt đối trên từng đoạn.` },
+      { t: `$${ft(F(p ** 4, 4))}$`, why: `Mới tính một phần. Hình gồm hai phần trên $[-${p};0]$ và $[0;${p}]$, mỗi phần $${ft(F(p ** 4, 4))}$.` },
+      { t: `$${ft(F(-(p ** 4), 4))}$`, why: `Diện tích không âm, và còn thiếu phần $[-${p};0]$. Trên $[0;${p}]$ đồ thị nằm dưới $Ox$ nên phải lấy $\\left|\\int\\right|$.` }],
+    giai: [`$${poly([[1, 'x^3'], [-p * p, 'x']])}=0\\iff x=-${p},\\ x=0,\\ x=${p}$.`,
+      `$S=\\left|\\displaystyle\\int_{-${p}}^{0}(${poly([[1, 'x^3'], [-p * p, 'x']])})dx\\right|+\\left|\\displaystyle\\int_{0}^{${p}}(${poly([[1, 'x^3'], [-p * p, 'x']])})dx\\right|=${ft(F(p ** 4, 4))}+${ft(F(p ** 4, 4))}=${ft(S)}$.`],
+    meo: 'Đồ thị cắt trục hoành ở giữa đoạn thì <b>tách tích phân</b> tại các giao điểm, lấy trị tuyệt đối từng phần rồi cộng.',
+    chk: { p, ans: [S.n, S.d] } };
+}});
+T({ id: 'ud3', tp: 'ud', ten: 'Thể tích quên π hoặc quên bình phương', gen(r){
+  const p = r.int(2, 3), s = r.int(1, 3), a = s * s, V = F(p * p * a * a, 2);
+  const f = x => p * Math.sqrt(Math.max(x, 0)), ya = p * s;
+  const fig = plot({ xmin: -0.8, xmax: a + 1.4, ymin: -ya - 1, ymax: ya + 1.2, ystep: p * s > 4 ? 2 : 1, grid: false,
+    curves: [{ f, a: 0, b: a + 1.2, c: C.blue, lab: [a + 0.1, ya + 0.9, 'y = ' + p + '√x'] }, { f: x => -f(x), a: 0, b: a, c: C.blue, dash: 1, w: 1.6 }],
+    fills: [{ f, a: 0, b: a, c: C.violet }, { f: x => -f(x), a: 0, b: a, c: C.violet, op: .1 }], xl: [[a, a, 16]],
+    extra: (X, Y) => `<ellipse cx="${X(a)}" cy="${Y(0)}" rx="${Math.max(7, (X(a) - X(0)) * 0.08)}" ry="${Y(-ya) - Y(0)}" fill="${C.violet}" fill-opacity=".12" stroke="${C.violet}" stroke-width="1.6"/>`, alt: 'Khối tròn xoay quanh trục Ox' });
+  return {
+    de: `Cho hình phẳng giới hạn bởi đồ thị $y=${p}\\sqrt x$, trục hoành và đường thẳng $x=${a}$. Thể tích khối tròn xoay tạo thành khi quay hình phẳng đó quanh trục $Ox$ bằng`, fig,
+    opts: [
+      { t: `$${piT(V)}$`, ok: 1 },
+      { t: `$${ft(V)}$`, why: 'Quên $\\pi$. Công thức là $V=\\pi\\displaystyle\\int_a^b f^2(x)\\,dx$.' },
+      { t: `$${piT(F(4 * p * s ** 3, 3))}$`, why: 'Quên bình phương: em tính $\\pi\\displaystyle\\int f(x)dx$, phải là $\\pi\\int f^2(x)dx$.' },
+      { t: `$${piT(F(p * a * a, 2))}$`, why: `Bình phương thiếu hệ số: $(${p}\\sqrt x)^2=${p * p}x$, không phải $${p}x$.` }],
+    giai: [`$V=\\pi\\displaystyle\\int_0^{${a}}(${p}\\sqrt x)^2dx=\\pi\\int_0^{${a}}${p * p}x\\,dx$.`,
+      `$=\\pi\\cdot\\dfrac{${p * p}x^2}{2}\\Big|_0^{${a}}=\\pi\\cdot\\dfrac{${p * p}\\cdot${a * a}}{2}=${piT(V)}$.`],
+    meo: 'Thể tích quanh $Ox$: nhớ đủ $\\pi$ ở ngoài và <b>bình phương cả hàm</b> (kể cả hệ số) ở trong.',
+    chk: { p, a, ans: [V.n, V.d] } };
+}});
+
+/* ---------- 9. TOÁN THỰC TẾ ---------- */
+T({ id: 'tt1', tp: 'tv', ten: 'Lấy nhầm khoảng thời gian khi tính quãng đường', gen(r){
+  const a = r.int(2, 5), Tt = r.pick([4, 5, 6, 8]), v0 = a * Tt;
+  const fig = plot({ xmin: -0.8, xmax: Tt + 1.2, ymin: -1.5, ymax: v0 + 3, ystep: v0 > 20 ? 5 : 2, grid: false, xn: 't', yn: 'v',
+    curves: [{ f: t => v0 - a * t, a: 0, b: Tt, c: C.blue, lab: [1.2, v0 - a * 1.2 + 2.5, 'v(t)'] }], fills: [{ f: t => v0 - a * t, a: Tt - 2, b: Tt, c: C.green }, { f: t => v0 - a * t, a: 0, b: 2, c: C.amber, op: .18 }],
+    xl: [[2, 2], [Tt - 2, Tt - 2], [Tt, Tt]], yl: [[v0, v0]], alt: 'Đồ thị vận tốc theo thời gian' });
+  return {
+    de: `Một ô tô đang chạy với vận tốc $${v0}$ m/s thì người lái đạp phanh. Từ lúc đó, ô tô chuyển động chậm dần đều với vận tốc $v(t)=${v0}-${a}t$ (m/s), $t$ tính bằng giây. Trong $2$ giây <b>cuối cùng</b> trước khi dừng hẳn, ô tô đi được bao nhiêu mét?`, fig,
+    opts: [
+      { t: `$${2 * a}$`, ok: 1 },
+      { t: `$${2 * v0 - 2 * a}$`, why: `Đây là quãng đường trong $2$ giây <b>đầu</b>, $\\displaystyle\\int_0^2 v(t)dt$. Hai giây cuối là từ $t=${Tt - 2}$ đến $t=${Tt}$.` },
+      { t: `$${a * Tt * Tt / 2}$`, why: `Đây là cả quãng đường từ lúc phanh đến lúc dừng, $\\displaystyle\\int_0^{${Tt}}v(t)dt$.` },
+      { t: `$${4 * a}$`, why: `Em lấy $v(${Tt - 2})\\cdot 2=${2 * a}\\cdot 2$, coi như xe chạy đều. Vận tốc giảm dần nên phải dùng tích phân.` }],
+    giai: [`Xe dừng khi $v(t)=0\\iff t=${Tt}$ (giây). Hai giây cuối ứng với $t\\in[${Tt - 2};${Tt}]$.`,
+      `$s=\\displaystyle\\int_{${Tt - 2}}^{${Tt}}(${v0}-${a}t)\\,dt=\\left(${v0}t-\\dfrac{${a}t^2}{2}\\right)\\Big|_{${Tt - 2}}^{${Tt}}=${2 * a}$ (m).`,
+      'Trên hình, đó là diện tích tam giác tô xanh lá (phần màu vàng là $2$ giây đầu).'],
+    meo: 'Quãng đường $=\\displaystyle\\int_{t_1}^{t_2}v(t)dt$. Đọc kỹ đề để lấy <b>đúng</b> $t_1,t_2$ (giây đầu hay giây cuối, đến khi dừng hay sau bao lâu).',
+    chk: { a, T: Tt, ans: 2 * a } };
+}});
+T({ id: 'tt2', tp: 'tv', ten: 'Nhầm "lớn nhất" với "tốc độ tăng lớn nhất"', gen(r){
+  const k = r.pick([6, 9, 12, 15]), N0 = r.pick([200, 500, 1000]);
+  return {
+    de: `Số lượng một loại vi khuẩn sau $t$ giờ được ước lượng bởi $N(t)=${N0}+${k}t^2-t^3$ với $0\\le t\\le ${k}$. Tốc độ tăng số lượng vi khuẩn $N'(t)$ lớn nhất tại thời điểm $t$ bằng bao nhiêu giờ?`,
+    opts: [
+      { t: `$${k / 3}$`, ok: 1 },
+      { t: `$${2 * k / 3}$`, why: `Đây là lúc $N'(t)=0$, tức lúc <b>số lượng</b> vi khuẩn nhiều nhất. Đề hỏi lúc <b>tốc độ tăng</b> $N'(t)$ lớn nhất, phải xét đạo hàm của $N'(t)$.` },
+      { t: `$${k}$`, why: `Tại $t=${k}$ thì $${k}t^2-t^3=0$: số vi khuẩn trở về như ban đầu, không liên quan đến tốc độ tăng lớn nhất.` },
+      { t: `$${k / 2}$`, why: `Đồ thị $N'(t)$ không đối xứng quanh giữa đoạn $[0;${k}]$. Phải giải $N''(t)=0$.` }],
+    giai: [`Tốc độ tăng: $N'(t)=${2 * k}t-3t^2$ (là hàm bậc hai của $t$).`,
+      `$(N')'=N''(t)=${2 * k}-6t=0\\iff t=${k / 3}$; $N''$ đổi dấu từ $+$ sang $-$ nên $N'$ lớn nhất tại $t=${k / 3}$.`,
+      `Lúc đó tốc độ tăng là $N'(${k / 3})=${k * k / 3}$ con/giờ.`],
+    meo: 'Hỏi "<b>tốc độ</b> lớn nhất" thì hàm cần tìm GTLN là $N\'(t)$, nên đạo hàm thêm một lần nữa.',
+    chk: { k, ans: k / 3 } };
+}});
+T({ id: 'tt3', tp: 'to', ten: 'Rào cả cạnh sát bờ sông', gen(r){
+  const L = r.pick([40, 60, 80, 100, 120, 160, 200]), S = L * L / 8;
+  const fig = `<svg class="fig" viewBox="0 0 340 170" role="img" aria-label="Mảnh vườn chữ nhật sát bờ sông"><rect x="0" y="0" width="340" height="38" fill="#38BDF8" fill-opacity=".35"/><text x="170" y="25" class="lb" text-anchor="middle">bờ sông (không rào)</text>` +
+    `<rect x="70" y="38" width="200" height="90" fill="${C.green}" fill-opacity=".18"/><path d="M70 38 V128 H270 V38" fill="none" stroke="${C.amber}" stroke-width="4" stroke-linejoin="round"/><line x1="70" y1="38" x2="270" y2="38" stroke="currentColor" stroke-dasharray="5 4"/>` +
+    `<text x="58" y="88" class="lb" text-anchor="end">x</text><text x="282" y="88" class="lb">x</text><text x="170" y="150" class="lb" text-anchor="middle">${L} − 2x</text></svg>`;
+  return {
+    de: `Một người có $${L}$ m lưới để rào một mảnh vườn hình chữ nhật sát bờ sông (cạnh sát bờ sông không phải rào). Diện tích lớn nhất của mảnh vườn là bao nhiêu mét vuông?`, fig,
+    opts: [
+      { t: `$${S}$`, ok: 1 },
+      { t: `$${L * L / 16}$`, why: 'Đây là diện tích hình vuông khi rào đủ <b>4</b> cạnh. Cạnh sát bờ sông không rào, chỉ có 3 cạnh.' },
+      { t: `$${L * L / 4}$`, why: `Viết $S=x(${L}-x)$ là chỉ tính một cạnh vuông góc với bờ. Có hai cạnh như vậy, nên cạnh còn lại là $${L}-2x$.` },
+      { t: `$${L / 4}$`, why: `$${L / 4}$ m là độ dài cạnh $x$ tối ưu. Đề hỏi diện tích.` }],
+    giai: [`Gọi $x$ (m) là cạnh vuông góc với bờ sông, cạnh song song với bờ là $${L}-2x$, với $0<x<${L / 2}$.`,
+      `$S(x)=x(${L}-2x)=${L}x-2x^2$, $S'(x)=${L}-4x=0\\iff x=${L / 4}$.`,
+      `$S$ lớn nhất khi $x=${L / 4}$: $S=${L / 4}\\cdot${L / 2}=${S}$ (m²).`],
+    meo: 'Bài rào vườn: <b>vẽ hình</b> và đếm xem mấy cạnh phải rào trước khi lập hàm số.',
+    chk: { L, ans: S } };
+}});
+
+/* ---------- căn bậc hai: số dạng c·√r ---------- */
+function sq(n){ let k = 1, r = n; for (let i = 2; i * i <= r; i++) while (r % (i * i) === 0){ r /= i * i; k *= i; } return [k, r]; }
+const rq = (P, Q = 1) => { const [s, r] = sq(P); return { c: F(s, Q), r }; };         // √P / Q
+const rv = v => v.c.n / v.c.d * Math.sqrt(v.r);
+function texR(v, suf = ''){
+  const n = Math.abs(v.c.n), d = v.c.d, neg = v.c.n < 0;
+  let num = (n === 1 && (v.r > 1 || suf) ? '' : String(n)) + (v.r > 1 ? `\\sqrt{${v.r}}` : '') + suf;
+  return (neg ? '-' : '') + (d === 1 ? num : `\\dfrac{${num}}{${d}}`);
+}
+const pt = p => `(${p.join(';')})`;
+const dot = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
+const add = (u, v, k = 1) => u.map((x, i) => x + k * v[i]);
+const NORMS = [[[1, 2, 2], 3], [[2, 3, 6], 7], [[1, 4, 8], 9], [[4, 4, 7], 9], [[2, 6, 9], 11], [[2, 1, 2], 3]];
+function nrm(r){ const [b, N] = r.pick(NORMS), p = r.shuffle([0, 1, 2]); return { n: p.map(i => b[i] * r.pick([1, -1])), N }; }
+const plane = (n, d) => poly([[n[0], 'x'], [n[1], 'y'], [n[2], 'z'], [d, '']]) + '=0';
+const frR = (P, Q) => texR(rq(P, Q)); // √P/Q ra TeX
+
+/* hình chóp S.ABCD có SA vuông góc đáy (D khuất) */
+function chop(o = {}){
+  /* nhìn từ trước: B, C ở trước, A, D ở sau; S nằm trên A nên A khuất -> SA, AB, AD nét đứt */
+  const P = o.m === 2 ? { A: [92, 150], B: [40, 204], C: [262, 204], D: [314, 150], S: [92, 22] } : { A: [100, 150], B: [44, 204], C: [214, 204], D: [270, 150], S: [100, 22] };
+  const mid = (a, b, t = .5) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  P.O = mid(P.A, P.C);
+  const L = (a, b, dash, col) => `<line x1="${P[a][0]}" y1="${P[a][1]}" x2="${P[b][0]}" y2="${P[b][1]}" stroke="${col || 'currentColor'}" stroke-width="${col ? 2.4 : 1.7}" ${dash ? 'stroke-dasharray="6 4"' : ''} stroke-linecap="round"/>`;
+  let s = `<svg class="fig" viewBox="0 0 ${o.m === 2 ? 340 : 310} 226" role="img" aria-label="Hình chóp S.ABCD">`;
+  s += `<polygon points="${['S', 'B', 'C', 'D'].map(k => P[k].join(',')).join(' ')}" fill="${C.violet}" fill-opacity=".07"/>`;
+  s += L('S', 'A', 1) + L('A', 'B', 1) + L('A', 'D', 1) + L('S', 'B') + L('S', 'C') + L('S', 'D') + L('B', 'C') + L('C', 'D');
+  if (o.H){ P.H = mid(P.S, P.B, o.H); s += L('A', 'H', 1, C.red); const u = [P.S[0] - P.B[0], P.S[1] - P.B[1]], l = Math.hypot(...u), e = [u[0] / l * 9, u[1] / l * 9], v = [P.A[0] - P.H[0], P.A[1] - P.H[1]], lv = Math.hypot(...v), f = [v[0] / lv * 9, v[1] / lv * 9];
+    s += `<path d="M${(P.H[0] + e[0]).toFixed(1)} ${(P.H[1] + e[1]).toFixed(1)} l${f[0].toFixed(1)} ${f[1].toFixed(1)} l${(-e[0]).toFixed(1)} ${(-e[1]).toFixed(1)}" fill="none" stroke="currentColor" stroke-width="1.1"/>`; }
+  for (const [a, b, col] of (o.lines || [])) s += L(a, b, 1, col);
+  if (o.O) s += `<circle cx="${P.O[0]}" cy="${P.O[1]}" r="3" fill="currentColor"/>`;
+  const lab = { S: [0, -6, 'middle'], A: [-8, -6, 'end'], B: [-6, 14, 'end'], C: [8, 16, 'start'], D: [8, 4, 'start'], O: [0, 18, 'middle'], H: [-9, -2, 'end'] };
+  for (const k of Object.keys(P)) if ((k !== 'O' || o.O) && (k !== 'H' || o.H)) s += `<text x="${P[k][0] + lab[k][0]}" y="${P[k][1] + lab[k][1]}" class="lb vx" text-anchor="${lab[k][2]}">${k}</text>`;
+  s += `<path d="M${P.A[0]} ${P.A[1] - 12} h10 v12" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 2"/>`;
+  return s + '</svg>';
+}
+function lang(){
+  const P = { A: [58, 176], B: [130, 208], C: [252, 176], A2: [58, 46], B2: [130, 78], C2: [252, 46] };
+  const L = (a, b, dash) => `<line x1="${P[a][0]}" y1="${P[a][1]}" x2="${P[b][0]}" y2="${P[b][1]}" stroke="currentColor" stroke-width="1.7" ${dash ? 'stroke-dasharray="6 4"' : ''}/>`;
+  let s = `<svg class="fig" viewBox="0 0 310 230" role="img" aria-label="Lăng trụ đứng tam giác ABC.A'B'C'"><polygon points="${[P.A, P.B, P.C, P.C2, P.A2].map(p => p.join(',')).join(' ')}" fill="${C.teal}" fill-opacity=".08"/><polygon points="${[P.A2, P.B2, P.C2].map(p => p.join(',')).join(' ')}" fill="${C.teal}" fill-opacity=".14"/>`;
+  s += L('A', 'C', 1) + L('A', 'B') + L('B', 'C') + L('A2', 'B2') + L('B2', 'C2') + L('A2', 'C2') + L('A', 'A2') + L('B', 'B2') + L('C', 'C2');
+  const lab = { A: [-8, 4, 'end', 'A'], B: [0, 18, 'middle', 'B'], C: [9, 5, 'start', 'C'], A2: [-8, 0, 'end', "A'"], B2: [10, 18, 'start', "B'"], C2: [9, 0, 'start', "C'"] };
+  for (const k in P) s += `<text x="${P[k][0] + lab[k][0]}" y="${P[k][1] + lab[k][1]}" class="lb vx" text-anchor="${lab[k][2]}">${lab[k][3]}</text>`;
+  return s + '</svg>';
+}
+
+/* ---------- HÌNH HỌC OXYZ ---------- */
+T({ id: 'ox1', tp: 'oxv', ten: 'Sai thứ tự đỉnh hình bình hành', gen(r){
+  const P = () => [r.int(-3, 4), r.int(-3, 4), r.int(-3, 4)];
+  const A = P(), B = P(), Cc = P(), u = add(B, A, -1), v = add(Cc, A, -1);
+  const cr = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+  const D = add(add(A, Cc), B, -1);
+  return {
+    de: `Trong không gian $Oxyz$, cho $A${pt(A)}$, $B${pt(B)}$, $C${pt(Cc)}$. Tọa độ điểm $D$ để $ABCD$ là hình bình hành là`,
+    opts: [
+      { t: `$D${pt(D)}$`, ok: 1 },
+      { t: `$D${pt(add(add(A, B), Cc, -1))}$`, why: 'Đây là đỉnh thứ tư của hình bình hành $ACBD$. Thứ tự $ABCD$ nghĩa là $A$ và $C$ là hai đỉnh <b>đối nhau</b>.' },
+      { t: `$D${pt(add(add(B, Cc), A, -1))}$`, why: 'Đây là đỉnh thứ tư của hình bình hành $ABDC$ (lấy $B$, $C$ đối nhau). Với $ABCD$ thì $\\overrightarrow{AB}=\\overrightarrow{DC}$.' },
+      { t: `$D${pt(A.map((x, i) => x + Cc[i]))}$`, why: 'Em cộng tọa độ $A$ và $C$ nhưng chưa trừ tọa độ $B$: $D=A+C-B$.' }],
+    giai: [`$ABCD$ là hình bình hành $\\iff\\overrightarrow{AB}=\\overrightarrow{DC}$.`,
+      `$\\overrightarrow{AB}=${pt(u)}$, $\\overrightarrow{DC}=${pt(Cc.map(x => (x === 0 ? '' : x) + '-' + ['x_D', 'y_D', 'z_D'][Cc.indexOf(x) >= 0 ? 0 : 0]))}$`.replace(/\$\\overrightarrow\{DC\}.*$/, `$\\overrightarrow{DC}=(${Cc[0]}-x_D;\\,${Cc[1]}-y_D;\\,${Cc[2]}-z_D)$.`),
+      `Suy ra $x_D=${Cc[0]}-(${u[0]})=${D[0]}$, $y_D=${Cc[1]}-(${u[1]})=${D[1]}$, $z_D=${Cc[2]}-(${u[2]})=${D[2]}$. Vậy $D${pt(D)}$.`,
+      'Kiểm tra nhanh: trung điểm $AC$ trùng trung điểm $BD$.'],
+    meo: 'Hình bình hành $ABCD$: hai đỉnh đối nhau là $A,C$ và $B,D$, nên $A+C=B+D$, tức $D=A+C-B$.',
+    chk: { A, B, C: Cc, ans: D }, ok: cr.some(z => z !== 0) };
+}});
+T({ id: 'ox2', tp: 'oxv', ten: 'Đọc nhầm vectơ chỉ phương, quên trị tuyệt đối', gen(r){
+  const M1 = [r.int(-3, 3), r.int(-3, 3), r.int(-3, 3)], M2 = [r.nz(-3, 3), r.nz(-3, 3), r.nz(-3, 3)];
+  const u = [r.int(-2, 2), r.int(-2, 2), r.nz(-2, 2)], v = [r.nz(-2, 2), r.nz(-2, 2), r.nz(-2, 2)];
+  const d = dot(u, v), uu = dot(u, u), vv = dot(v, v), dw = dot(u, M2), ww = dot(M2, M2);
+  const cs = frR(d * d * uu * vv, uu * vv), par = i => poly([[M1[i], ''], [u[i], 't']]);
+  return {
+    de: `Trong không gian $Oxyz$, cho hai đường thẳng $d_1:\\begin{cases}x=${par(0)}\\\\y=${par(1)}\\\\z=${par(2)}\\end{cases}$ và $d_2:\\dfrac{${lin(M2[0])}}{${v[0]}}=\\dfrac{${lin(M2[1], 'y')}}{${v[1]}}=\\dfrac{${lin(M2[2], 'z')}}{${v[2]}}$. Côsin của góc giữa $d_1$ và $d_2$ bằng`,
+    opts: [
+      { t: `$${cs}$`, ok: 1 },
+      { t: `$-${cs}$`, why: 'Góc giữa hai đường thẳng không quá $90^\\circ$ nên côsin không âm: $\\cos(d_1,d_2)=\\dfrac{|\\vec u\\cdot\\vec v|}{|\\vec u|\\,|\\vec v|}$.' },
+      { t: `$${ft(F(Math.abs(d), uu * vv))}$`, why: `Quên căn ở mẫu: $|\\vec u|=\\sqrt{${uu}}$, $|\\vec v|=\\sqrt{${vv}}$, không phải $${uu}$ và $${vv}$.` },
+      { t: `$${frR(dw * dw * uu * ww, uu * ww)}$`, why: `Em lấy $${pt(M2)}$ làm vectơ chỉ phương của $d_2$. Đó là tọa độ một <b>điểm</b> trên $d_2$; vectơ chỉ phương là các số ở <b>mẫu</b>: $${pt(v)}$.` }],
+    giai: [`$d_1$ có vectơ chỉ phương $\\vec u=${pt(u)}$ (hệ số của $t$); $d_2$ có vectơ chỉ phương $\\vec v=${pt(v)}$ (các số ở mẫu).`,
+      `$\\vec u\\cdot\\vec v=${d}$, $|\\vec u|=${texR(rq(uu))}$, $|\\vec v|=${texR(rq(vv))}$.`,
+      `$\\cos(d_1,d_2)=\\dfrac{|${d}|}{\\sqrt{${uu}}\\cdot\\sqrt{${vv}}}=${cs}$.`],
+    meo: 'Phương trình tham số: VTCP là <b>hệ số của $t$</b>. Phương trình chính tắc: VTCP là <b>các mẫu số</b>. Góc giữa hai đường thẳng luôn dùng $|\\cos|$.',
+    chk: { u, v, M2, ans: [d * d * uu * vv, uu * vv] }, ok: d !== 0 && dw !== 0 && uu > 0 && ww > 0 && Math.abs(dw * dw * vv - d * d * ww) > 0 };
+}});
+T({ id: 'ox3', tp: 'oxp', ten: 'Quên trị tuyệt đối hoặc quên căn trong khoảng cách', gen(r){
+  const { n, N } = nrm(r), M = [r.int(-3, 3), r.int(-3, 3), r.int(-3, 3)], v = -r.int(2, 16), d = v - dot(n, M), ans = F(-v, N);
+  return {
+    de: `Trong không gian $Oxyz$, khoảng cách từ điểm $M${pt(M)}$ đến mặt phẳng $(P):${plane(n, d)}$ bằng`,
+    opts: [
+      { t: `$${ft(ans)}$`, ok: 1 },
+      { t: `$${ft(F(v, N))}$`, why: 'Khoảng cách không âm. Tử số có <b>trị tuyệt đối</b>: $|ax_0+by_0+cz_0+d|$.' },
+      { t: `$${ft(F(-v, N * N))}$`, why: `Quên căn ở mẫu: mẫu là $\\sqrt{a^2+b^2+c^2}=\\sqrt{${N * N}}=${N}$, không phải $${N * N}$.` },
+      { t: `$${ft(F(Math.abs(dot(n, M)), N))}$`, why: `Quên hệ số tự do $${d}$ khi thay tọa độ $M$ vào.` }],
+    giai: [`$d(M,(P))=\\dfrac{|ax_0+by_0+cz_0+d|}{\\sqrt{a^2+b^2+c^2}}$.`,
+      `Tử: $|${n[0]}\\cdot(${M[0]})+${n[1] < 0 ? '(' + n[1] + ')' : n[1]}\\cdot(${M[1]})+${n[2] < 0 ? '(' + n[2] + ')' : n[2]}\\cdot(${M[2]})${d < 0 ? '' : '+'}${d}|=|${v}|=${-v}$. Mẫu: $\\sqrt{${n.map(z => z * z).join('+')}}=${N}$.`,
+      `Vậy $d(M,(P))=${ft(ans)}$.`],
+    meo: 'Viết công thức ra giấy trước khi thay số: <b>trị tuyệt đối</b> ở tử, <b>căn</b> ở mẫu, không bỏ sót $d$.',
+    chk: { n, M, d, ans: [ans.n, ans.d] }, ok: dot(n, M) !== 0 };
+}});
+T({ id: 'ox4', tp: 'oxp', ten: 'Hai mặt phẳng song song chưa cùng hệ số', gen(r){
+  const { n, N } = nrm(r), k = r.int(2, 3), d1 = r.int(-9, 9), d2 = r.int(-12, 12), ans = F(Math.abs(k * d1 - d2), k * N);
+  return {
+    de: `Trong không gian $Oxyz$, khoảng cách giữa hai mặt phẳng song song $(P):${plane(n, d1)}$ và $(Q):${plane(n.map(z => k * z), d2)}$ bằng`,
+    opts: [
+      { t: `$${ft(ans)}$`, ok: 1 },
+      { t: `$${ft(F(Math.abs(d1 - d2), N))}$`, why: `Công thức $\\dfrac{|d_1-d_2|}{\\sqrt{a^2+b^2+c^2}}$ chỉ dùng khi hai phương trình có <b>cùng</b> $a,b,c$. Phải chia $(Q)$ cho $${k}$ trước.` },
+      { t: `$${ft(F(Math.abs(d1 - d2), k * N))}$`, why: `Mẫu đã đúng là $${k * N}$ nhưng tử chưa đúng: phải đưa hai phương trình về cùng hệ số rồi mới trừ: $|${k}\\cdot(${d1})-(${d2})|$.` },
+      { t: `$${ft(F(Math.abs(k * d1 - d2), N))}$`, why: `Đã nhân $(P)$ với $${k}$ thì vectơ pháp tuyến thành $${pt(n.map(z => k * z))}$, mẫu phải là $${k * N}$.` }],
+    giai: [`Viết $(P)$ cùng hệ số với $(Q)$: $(P):${plane(n.map(z => k * z), k * d1)}$.`,
+      `$d((P),(Q))=d(M,(Q))$ với $M\\in(P)$, bằng $\\dfrac{|${k * d1}-(${d2})|}{\\sqrt{${n.map(z => (k * z) ** 2).join('+')}}}=\\dfrac{${Math.abs(k * d1 - d2)}}{${k * N}}=${ft(ans)}$.`],
+    meo: 'Trước khi dùng $\\dfrac{|d_1-d_2|}{\\sqrt{a^2+b^2+c^2}}$, kiểm tra hai phương trình có <b>đúng cùng</b> bộ $a,b,c$ chưa.',
+    chk: { n, k, d1, d2, ans: [ans.n, ans.d] }, ok: d2 !== k * d1 };
+}});
+T({ id: 'ox5', tp: 'oxs', ten: 'Sai dấu tâm, sai bán kính mặt cầu', gen(r){
+  const I = [r.int(-3, 3), r.int(-3, 3), r.int(-3, 3)], R = r.int(2, 5), S = dot(I, I), d = S - R * R;
+  const eq = 'x^2+y^2+z^2' + (poly([[-2 * I[0], 'x'], [-2 * I[1], 'y'], [-2 * I[2], 'z'], [d, '']]).replace(/^(?!-)/, '+')) + '=0';
+  return {
+    de: `Trong không gian $Oxyz$, mặt cầu $(S):${eq}$ có tâm $I$ và bán kính $R$ là`,
+    opts: [
+      { t: `$I${pt(I)},\\ R=${R}$`, ok: 1 },
+      { t: `$I${pt(I.map(z => -z))},\\ R=${R}$`, why: 'Sai dấu tâm. Phương trình $x^2+y^2+z^2-2ax-2by-2cz+d=0$ có tâm $I(a;b;c)$: hệ số của $x$ là $-2a$.' },
+      { t: `$I${pt(I)},\\ R=${texR(rq(S + d))}$`, why: `$R=\\sqrt{a^2+b^2+c^2-d}$, em đã cộng $d$.` },
+      { t: `$I${pt(I.map(z => 2 * z))},\\ R=${R}$`, why: 'Quên chia $2$: hệ số của $x$ là $-2a$ nên $a$ bằng hệ số đó chia cho $-2$.' }],
+    giai: [`Viết dưới dạng $x^2+y^2+z^2-2ax-2by-2cz+d=0$: $a=${I[0]}$, $b=${I[1]}$, $c=${I[2]}$, $d=${d}$.`,
+      `Tâm $I${pt(I)}$, $R=\\sqrt{${I.map(z => z < 0 ? '(' + z + ')^2' : z + '^2').join('+')}-(${d})}=\\sqrt{${R * R}}=${R}$.`],
+    meo: 'Tâm: lấy hệ số của $x,y,z$ <b>chia cho $-2$</b>. Bán kính: $R=\\sqrt{a^2+b^2+c^2-d}$ (dấu <b>trừ</b> $d$).',
+    chk: { I, R, d, ans: [I, R] }, ok: S > 0 && d !== 0 };
+}});
+T({ id: 'ox6', tp: 'oxp', ten: 'Nhầm hình chiếu với điểm đối xứng', gen(r){
+  const { n, N } = nrm(r), H = [r.int(-3, 3), r.int(-3, 3), r.int(-3, 3)], t = r.nz(-1, 1), A = add(H, n, t), d = -dot(n, H);
+  return {
+    de: `Trong không gian $Oxyz$, hình chiếu vuông góc của điểm $A${pt(A)}$ lên mặt phẳng $(P):${plane(n, d)}$ là điểm`,
+    opts: [
+      { t: `$${pt(H)}$`, ok: 1 },
+      { t: `$${pt(add(H, n, -t))}$`, why: 'Đây là điểm <b>đối xứng</b> của $A$ qua $(P)$ (đi thêm một đoạn bằng $AH$). Hình chiếu là điểm $H$ nằm trên $(P)$.' },
+      { t: `$${pt(add(A, n, t))}$`, why: `Sai dấu khi giải $t$. Kiểm tra: điểm này không thuộc $(P)$.` },
+      { t: `$${pt(add(H, A, -1))}$`, why: `Đây là tọa độ vectơ $\\overrightarrow{AH}$ (bằng $H-A$), không phải tọa độ điểm $H$. Phải cộng thêm tọa độ của $A$.` }],
+    giai: [`Đường thẳng qua $A$ vuông góc $(P)$ nhận $\\vec n=${pt(n)}$ làm VTCP: $(x;y;z)=(${[0, 1, 2].map(i => poly([[A[i], ''], [n[i], 's']])).join(';\\ ')})$.`,
+      `Thay vào $(P)$: $${dot(n, A) + d}+${N * N}s=0\\Rightarrow s=${-t}$.`.replace('+-', '-'),
+      `Vậy $H${pt(H)}$. Kiểm tra: $H\\in(P)$ và $\\overrightarrow{AH}=${pt(add(H, A, -1))}$ cùng phương với $\\vec n$.`],
+    meo: 'Hình chiếu $H$ phải <b>thuộc mặt phẳng</b>: thay tọa độ vào $(P)$ để kiểm tra. Điểm đối xứng $A\'$ thì có $H$ là trung điểm $AA\'$.',
+    chk: { n, A, d, ans: H } };
+}});
+T({ id: 'ox7', tp: 'oxs', ten: 'Đổi chỗ điểm và vectơ chỉ phương', gen(r){
+  const A = [r.nz(-4, 4), r.nz(-4, 4), r.nz(-4, 4)], n = [r.nz(-3, 3), r.nz(-3, 3), r.nz(-3, 3)], d = r.nz(-6, 6);
+  const ct = (P, u) => `\\dfrac{${lin(P[0])}}{${u[0]}}=\\dfrac{${lin(P[1], 'y')}}{${u[1]}}=\\dfrac{${lin(P[2], 'z')}}{${u[2]}}`;
+  return {
+    de: `Trong không gian $Oxyz$, đường thẳng đi qua $A${pt(A)}$ và vuông góc với mặt phẳng $(P):${plane(n, d)}$ có phương trình là`,
+    opts: [
+      { t: `$${ct(A, n)}$`, ok: 1 },
+      { t: `$${ct(n, A)}$`, why: 'Đổi chỗ điểm và vectơ. Tọa độ điểm $A$ nằm ở <b>tử</b> (sau dấu trừ), vectơ chỉ phương $\\vec n$ nằm ở <b>mẫu</b>.' },
+      { t: `$${ct(A.map(z => -z), n)}$`, why: `Sai dấu tọa độ điểm: đi qua $A(x_0;y_0;z_0)$ thì tử là $x-x_0$, ví dụ $${lin(A[0])}$.` },
+      { t: `$${ct(A, [n[0], n[1], d])}$`, why: `Mẫu thứ ba phải là hệ số của $z$ (bằng $${n[2]}$), không phải hệ số tự do $${d}$.` }],
+    giai: [`Đường thẳng vuông góc $(P)$ nên nhận vectơ pháp tuyến $\\vec n=${pt(n)}$ của $(P)$ làm vectơ chỉ phương.`,
+      `Đi qua $A${pt(A)}$: $${ct(A, n)}$.`],
+    meo: 'Chính tắc: $\\dfrac{x-x_0}{a}=\\dfrac{y-y_0}{b}=\\dfrac{z-z_0}{c}$. Tử chứa <b>điểm</b> (đổi dấu), mẫu chứa <b>vectơ</b>.',
+    chk: { A, n, d }, ok: n[2] !== d };
+}});
+
+/* ---------- HÌNH HỌC CỔ ĐIỂN ---------- */
+const KS = [[1, 1], [2, 1], [3, 1], [1, 2], [1, 3]];   // SA = c·√r · a
+const kT = ([c, rr]) => texR({ c: F(c), r: rr }, 'a');
+T({ id: 'cd1', tp: 'cdv', ten: 'Quên 1/3 hoặc lấy cạnh bên làm đường cao', gen(r){
+  const K = r.pick(KS), K2 = K[0] * K[0] * K[1], V = { c: F(K[0], 3), r: K[1] };
+  return {
+    de: `Cho hình chóp $S.ABCD$ có đáy là hình vuông cạnh $a$, $SA\\perp(ABCD)$ và $SA=${kT(K)}$. Thể tích khối chóp $S.ABCD$ bằng`, fig: chop(),
+    opts: [
+      { t: `$${texR(V, 'a^3')}$`, ok: 1 },
+      { t: `$${texR({ c: F(K[0]), r: K[1] }, 'a^3')}$`, why: 'Quên $\\dfrac13$: thể tích khối <b>chóp</b> là $V=\\dfrac13 B\\cdot h$ (khối lăng trụ mới là $B\\cdot h$).' },
+      { t: `$${texR({ c: F(K[0], 6), r: K[1] }, 'a^3')}$`, why: 'Diện tích đáy hình vuông cạnh $a$ là $a^2$, không phải $\\dfrac{a^2}{2}$.' },
+      { t: `$${texR(rq(K2 + 1, 3), 'a^3')}$`, why: `Đường cao là $SA$ (vuông góc với đáy), không phải cạnh bên $SB=\\sqrt{SA^2+AB^2}$.` }],
+    giai: ['$SA\\perp(ABCD)$ nên chiều cao $h=SA=' + kT(K) + '$.', 'Diện tích đáy $B=a^2$.', `$V=\\dfrac13\\cdot a^2\\cdot ${kT(K)}=${texR(V, 'a^3')}$.`],
+    meo: 'Khối chóp: $\\dfrac13Bh$. Chiều cao là đoạn <b>vuông góc với đáy</b>, xác định nó trước khi tính.',
+    chk: { K, ans: [K[0], 3, K[1]] } };
+}});
+T({ id: 'cd2', tp: 'cdv', ten: 'Thêm 1/3 cho lăng trụ, sai diện tích tam giác đều', gen(r){
+  const K = r.pick(KS), V = rq(3 * K[0] * K[0] * K[1], 4);
+  const Vt = (q) => texR({ c: F(V.c.n * 4, V.c.d * q), r: V.r }, 'a^3');
+  return {
+    de: `Cho lăng trụ đứng $ABC.A'B'C'$ có đáy là tam giác đều cạnh $a$ và $AA'=${kT(K)}$. Thể tích khối lăng trụ bằng`, fig: lang(),
+    opts: [
+      { t: `$${Vt(4)}$`, ok: 1 },
+      { t: `$${Vt(12)}$`, why: 'Khối <b>lăng trụ</b> có $V=B\\cdot h$, không có $\\dfrac13$ (đó là khối chóp).' },
+      { t: `$${Vt(2)}$`, why: 'Diện tích tam giác đều cạnh $a$ là $\\dfrac{a^2\\sqrt3}{4}$, không phải $\\dfrac{a^2\\sqrt3}{2}$.' },
+      { t: `$${texR({ c: F(K[0]), r: K[1] }, 'a^3')}$`, why: 'Em lấy diện tích đáy là $a^2$ như hình vuông. Đáy là tam giác đều: $\\dfrac{a^2\\sqrt3}{4}$.' }],
+    giai: ['Lăng trụ đứng nên chiều cao $h=AA\'=' + kT(K) + '$.', 'Đáy tam giác đều cạnh $a$: $B=\\dfrac{a^2\\sqrt3}{4}$.', `$V=B\\cdot h=\\dfrac{a^2\\sqrt3}{4}\\cdot ${kT(K)}=${Vt(4)}$.`],
+    meo: 'Nhớ cặp: <b>chóp</b> $\\dfrac13Bh$, <b>lăng trụ</b> $Bh$. Tam giác đều cạnh $a$: $S=\\dfrac{a^2\\sqrt3}{4}$.',
+    chk: { K, ans: [V.c.n, V.c.d, V.r] } };
+}});
+T({ id: 'cd3', tp: 'cdg', ten: 'Chọn sai hình chiếu khi tính góc với mặt đáy', gen(r){
+  const k2 = r.pick([1, 2, 3, 4, 9]), m2 = r.pick([1, 4]), ac2 = 1 + m2, ans = rq(k2 * ac2, ac2);
+  const fig = chop({ m: m2 === 4 ? 2 : 1 }), figA = chop({ m: m2 === 4 ? 2 : 1, lines: [['A', 'C', C.red]] });
+  const rect = m2 === 1 ? 'hình vuông cạnh $a$' : 'hình chữ nhật, $AB=a$, $AD=2a$';
+  return {
+    de: `Cho hình chóp $S.ABCD$ có đáy là ${rect}, $SA\\perp(ABCD)$, $SA=${texR(rq(k2), 'a')}$. Gọi $\\varphi$ là góc giữa đường thẳng $SC$ và mặt phẳng $(ABCD)$. Giá trị $\\tan\\varphi$ bằng`, fig, figA,
+    opts: [
+      { t: `$${texR(ans)}$`, ok: 1 },
+      { t: `$${texR(rq(k2))}$`, why: 'Đây là $\\tan\\widehat{SBA}$ (góc của $SB$ với đáy). Hình chiếu của $SC$ lên đáy là $AC$, nên $\\varphi=\\widehat{SCA}$.' },
+      { t: `$${texR(rq(ac2 * k2, k2))}$`, why: 'Đây là $\\tan\\widehat{ASC}$ (góc giữa $SC$ và $SA$). Góc với mặt đáy là góc tại $C$: $\\widehat{SCA}$.' },
+      { t: `$${texR(rq(k2 * (k2 + ac2), k2 + ac2))}$`, why: 'Đây là $\\sin\\varphi=\\dfrac{SA}{SC}$, không phải $\\tan\\varphi$.' }],
+    giai: [`$SA\\perp(ABCD)$ nên $AC$ là hình chiếu của $SC$ lên $(ABCD)$, góc $\\varphi=\\widehat{SCA}$.`,
+      `$AC=\\sqrt{AB^2+BC^2}=${texR(rq(ac2), 'a')}$.`,
+      `$\\tan\\varphi=\\dfrac{SA}{AC}=\\dfrac{${texR(rq(k2), 'a')}}{${texR(rq(ac2), 'a')}}=${texR(ans)}$.`],
+    meo: 'Góc giữa đường $SC$ và mặt phẳng: tìm <b>hình chiếu</b> của $SC$ lên mặt đó (ở đây là $AC$), góc nằm tại giao điểm $C$.',
+    chk: { k2, m2, ans: [ans.c.n, ans.c.d, ans.r] } };
+}});
+T({ id: 'cd4', tp: 'cdg', ten: 'Dùng AB hay AC thay cho AO ở góc nhị diện', gen(r){
+  const k2 = r.pick([2, 3, 4, 9]);
+  const fig = chop({ O: 1, lines: [['A', 'C'], ['B', 'D']] }), figA = chop({ O: 1, lines: [['A', 'C'], ['B', 'D'], ['S', 'O', C.red], ['A', 'O', C.red]] });
+  return {
+    de: `Cho hình chóp $S.ABCD$ có đáy là hình vuông cạnh $a$, tâm $O$, $SA\\perp(ABCD)$, $SA=${texR(rq(k2), 'a')}$. Gọi $\\alpha$ là góc giữa hai mặt phẳng $(SBD)$ và $(ABCD)$. Giá trị $\\tan\\alpha$ bằng`, fig, figA,
+    opts: [
+      { t: `$${texR(rq(2 * k2))}$`, ok: 1 },
+      { t: `$${texR(rq(k2))}$`, why: 'Đây là $\\dfrac{SA}{AB}$, ứng với góc giữa $(SBC)$ và đáy. Với $(SBD)$, giao tuyến là $BD$, đoạn vuông góc với $BD$ trong đáy là $AO$.' },
+      { t: `$${texR(rq(2 * k2, 2))}$`, why: '$AC$ vuông góc với $BD$ nhưng điểm cần lấy là chân đường vuông góc $O$ trên giao tuyến, nên dùng $AO=\\dfrac{AC}{2}$, không phải $AC$.' },
+      { t: `$${texR(rq(2 * k2, 2 * k2))}$`, why: 'Đây là $\\tan\\widehat{ASO}$ (lấy nghịch đảo). Góc nhị diện nằm tại $O$: $\\tan\\widehat{SOA}=\\dfrac{SA}{AO}$.' }],
+    giai: ['$BD\\perp AO$ (hai đường chéo hình vuông) và $BD\\perp SA$ nên $BD\\perp SO$.', 'Vậy góc giữa $(SBD)$ và $(ABCD)$ là $\\alpha=\\widehat{SOA}$.',
+      `$AO=\\dfrac{a\\sqrt2}{2}$, $\\tan\\alpha=\\dfrac{SA}{AO}=\\dfrac{${texR(rq(k2), 'a')}}{\\frac{a\\sqrt2}{2}}=${texR(rq(2 * k2))}$.`],
+    meo: 'Góc giữa hai mặt phẳng: tìm <b>giao tuyến</b> ($BD$), rồi trong mỗi mặt kẻ đường <b>vuông góc với giao tuyến</b> tại cùng một điểm ($O$).',
+    chk: { k2, ans: 2 * k2 } };
+}});
+T({ id: 'cd5', tp: 'cdk', ten: 'Nghĩ AB ⊥ BC thì AB là khoảng cách đến (SBC)', gen(r){
+  const k2 = r.pick([1, 2, 3, 4, 9]), ans = rq(k2 * (k2 + 1), k2 + 1);
+  return {
+    de: `Cho hình chóp $S.ABCD$ có đáy là hình vuông cạnh $a$, $SA\\perp(ABCD)$, $SA=${texR(rq(k2), 'a')}$. Khoảng cách từ $A$ đến mặt phẳng $(SBC)$ bằng`, fig: chop(), figA: chop({ H: .42 }),
+    opts: [
+      { t: `$${texR(ans, 'a')}$`, ok: 1 },
+      { t: '$a$', why: '$AB\\perp BC$ nhưng $AB$ không vuông góc với cả mặt $(SBC)$ (không vuông góc với $SB$). Phải hạ $AH\\perp SB$.' },
+      { t: `$${texR(rq(2 * k2 * (k2 + 2), k2 + 2), 'a')}$`, why: 'Đây là khoảng cách từ $A$ đến <b>đường</b> $SC$. Đề hỏi khoảng cách đến <b>mặt</b> $(SBC)$: hạ $AH\\perp SB$.' },
+      { t: `$${texR(rq(k2, k2 + 1), 'a')}$`, why: 'Quên căn: $SB=\\sqrt{SA^2+AB^2}$, nên $AH=\\dfrac{SA\\cdot AB}{\\sqrt{SA^2+AB^2}}$.' }],
+    giai: ['$BC\\perp AB$, $BC\\perp SA$ nên $BC\\perp(SAB)$.', 'Kẻ $AH\\perp SB$ ($H\\in SB$). Vì $AH\\subset(SAB)$ nên $AH\\perp BC$. Suy ra $AH\\perp(SBC)$, $d(A,(SBC))=AH$.',
+      `Tam giác $SAB$ vuông tại $A$: $AH=\\dfrac{SA\\cdot AB}{\\sqrt{SA^2+AB^2}}=\\dfrac{${texR(rq(k2), 'a')}\\cdot a}{${texR(rq(k2 + 1), 'a')}}=${texR(ans, 'a')}$.`],
+    meo: 'Một đường vuông góc với mặt phẳng phải vuông góc với <b>hai đường cắt nhau</b> trong mặt đó. Bài dạng này luôn hạ $AH\\perp SB$.',
+    chk: { k2, ans: [ans.c.n, ans.c.d, ans.r] } };
+}});
+
+/* ---------- THỰC TẾ thêm ---------- */
+T({ id: 'tt4', tp: 'to', ten: 'Tìm min tổng chi phí thay vì chi phí trung bình', gen(r){
+  const n = r.pick([10, 20, 30, 40, 50]), b = r.pick([20, 30, 40, 60]), c = n * n;
+  return {
+    de: `Tổng chi phí để sản xuất $x$ sản phẩm là $C(x)=x^2+${b}x+${c}$ (nghìn đồng). Cần sản xuất bao nhiêu sản phẩm để chi phí <b>trung bình</b> cho mỗi sản phẩm là nhỏ nhất?`,
+    opts: [
+      { t: `$${n}$`, ok: 1 },
+      { t: `$${2 * n + b}$`, why: `$${2 * n + b}$ nghìn đồng là chi phí trung bình nhỏ nhất. Đề hỏi số sản phẩm $x$.` },
+      { t: `$${c}$`, why: `Đạo hàm sai: $\\left(\\dfrac{${c}}{x}\\right)'=-\\dfrac{${c}}{x^2}$, không phải $-\\dfrac{${c}}{x}$.` },
+      { t: `$${b / 2}$`, why: `Em giải $C'(x)=2x+${b}=0$ rồi bỏ dấu âm. Phải xét chi phí trung bình $\\dfrac{C(x)}{x}$, không phải $C(x)$.` }],
+    giai: [`Chi phí trung bình: $\\overline C(x)=\\dfrac{C(x)}{x}=x+${b}+\\dfrac{${c}}{x}$, $x>0$.`,
+      `$\\overline C'(x)=1-\\dfrac{${c}}{x^2}=0\\iff x=${n}$ (vì $x>0$).`, `$\\overline C'$ đổi dấu từ $-$ sang $+$ tại $x=${n}$, nên chi phí trung bình nhỏ nhất bằng $\\overline C(${n})=${2 * n + b}$ nghìn đồng khi $x=${n}$.`],
+    meo: 'Đọc kỹ đại lượng cần tối ưu: <b>tổng</b> chi phí $C(x)$ hay chi phí <b>trung bình</b> $\\dfrac{C(x)}{x}$.',
+    chk: { n, b, ans: n } };
+}});
+T({ id: 'tt5', tp: 'tv', ten: 'Quên lượng ban đầu khi tích phân tốc độ', gen(r){
+  const a = r.int(1, 4) * 2, b = r.pick([5, 10, 15, 20]), T_ = r.pick([5, 10, 15, 20]), V0 = r.pick([100, 200, 300, 500]);
+  const ans = V0 + a * T_ * T_ / 2 + b * T_;
+  return {
+    de: `Một bể đang có $${V0}$ lít nước. Người ta bơm thêm nước vào bể với tốc độ $r(t)=${a}t+${b}$ (lít/phút), $t$ tính bằng phút. Sau $${T_}$ phút bơm, trong bể có bao nhiêu lít nước?`,
+    opts: [
+      { t: `$${ans}$`, ok: 1 },
+      { t: `$${ans - V0}$`, why: `$\\displaystyle\\int_0^{${T_}}r(t)dt$ chỉ là lượng nước <b>bơm thêm</b>. Còn phải cộng $${V0}$ lít có sẵn.` },
+      { t: `$${V0 + a * T_ * T_ / 2 + b}$`, why: `$\\displaystyle\\int_0^{${T_}}${b}\\,dt=${b}\\cdot ${T_}=${b * T_}$, không phải $${b}$.` },
+      { t: `$${V0 + a * T_ * T_ + b * T_}$`, why: `Nguyên hàm sai: $\\displaystyle\\int ${a}t\\,dt=\\dfrac{${a}t^2}{2}$, em quên chia $2$.` }],
+    giai: [`Lượng nước bơm thêm: $\\displaystyle\\int_0^{${T_}}(${a}t+${b})dt=\\left(${a / 2 === 1 ? '' : a / 2}t^2+${b}t\\right)\\Big|_0^{${T_}}=${ans - V0}$ (lít).`,
+      `Trong bể có $${V0}+${ans - V0}=${ans}$ lít.`],
+    meo: 'Tích phân của tốc độ là <b>lượng thay đổi</b>. Lượng lúc sau = lượng ban đầu + tích phân.',
+    chk: { a, b, T: T_, V0, ans } };
+}});
+
+/* ---------- hình minh họa cho từng bẫy (cột Hình). FX[id](chk) -> SVG/HTML ---------- */
+const hl = (x1, y1, x2, y2) => [x1, y1, x2, y2];
+function signTable(xs, sg, kl){
+  const W = 340, Lw = 62, n = xs.length, H = kl ? 108 : 72, cx = i => Lw + 20 + i * (W - Lw - 40) / (n - 1);
+  let s = `<svg class="fig bbt" viewBox="0 0 ${W} ${H + 2}" role="img" aria-label="Bảng xét dấu"><rect x="1" y="1" width="${W - 2}" height="${H}" rx="10" fill="none" stroke="currentColor" stroke-opacity=".45"/>`;
+  s += `<line x1="1" y1="34" x2="${W - 1}" y2="34" stroke="currentColor" stroke-opacity=".45"/><line x1="${Lw}" y1="1" x2="${Lw}" y2="${H}" stroke="currentColor" stroke-opacity=".45"/>`;
+  if (kl) s += `<line x1="1" y1="70" x2="${W - 1}" y2="70" stroke="currentColor" stroke-opacity=".45"/><text x="${Lw / 2}" y="94" class="lb" text-anchor="middle" style="font-size:11px">kết luận</text>`;
+  s += `<text x="${Lw / 2}" y="22" class="lb" text-anchor="middle" font-style="italic">x</text><text x="${Lw / 2}" y="58" class="lb" text-anchor="middle" font-style="italic">f′(x)</text>`;
+  xs.forEach((x, i) => { s += `<text x="${cx(i)}" y="22" class="lb" text-anchor="middle">${um(x)}</text>`; if (i > 0 && i < n - 1) s += `<text x="${cx(i)}" y="58" class="lb" text-anchor="middle">0</text>`;
+    if (kl && kl[i]) s += `<text x="${cx(i)}" y="86" class="lb" text-anchor="middle" style="font-size:12px;fill:${kl[i][1]}"><tspan x="${cx(i)}">${kl[i][0]}</tspan><tspan x="${cx(i)}" dy="15" style="font-size:11px">${kl[i][2]}</tspan></text>`; });
+  sg.forEach((g, i) => s += `<text x="${(cx(i) + cx(i + 1)) / 2}" y="59" class="lb sg" text-anchor="middle" style="fill:${g > 0 ? C.green : C.red}">${g > 0 ? '+' : '−'}</text>`);
+  return s + '</svg>';
+}
+const cubicFig = (f, xa, xb, extra = {}) => {
+  let lo = Infinity, hi = -Infinity; for (let i = 0; i <= 60; i++){ const y = f(xa + (xb - xa) * i / 60); lo = Math.min(lo, y); hi = Math.max(hi, y); }
+  const pad = (hi - lo) * .12 + 1;
+  return plot(Object.assign({ xmin: xa, xmax: xb, ymin: Math.min(lo - pad, -1), ymax: Math.max(hi + pad, 1), ystep: Math.max(1, Math.round((hi - lo) / 8)), curves: [{ f, c: C.blue }] }, extra, { curves: [{ f, c: C.blue, w: 2.2 }, ...(extra.curves || [])] }));
+};
+/* hình không gian vẽ phẳng: mặt phẳng là hình bình hành */
+const PL = (x, y, w = 230, h = 70, sk = 60, lab = '(P)', col = C.teal) => `<polygon points="${x},${y + h} ${x + w},${y + h} ${x + w + sk},${y} ${x + sk},${y}" fill="${col}" fill-opacity=".14" stroke="${col}" stroke-width="1.6"/><text x="${x + w - 14}" y="${y + h - 10}" class="lb" text-anchor="end" style="fill:${col}">${lab}</text>`;
+const DOT = (x, y, t, dx = 8, dy = -6, an = 'start', col = 'currentColor') => `<circle cx="${x}" cy="${y}" r="3.6" fill="${col}"/><text x="${x + dx}" y="${y + dy}" class="lb vx" text-anchor="${an}">${t}</text>`;
+const SEG = (x1, y1, x2, y2, o = {}) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${o.c || 'currentColor'}" stroke-width="${o.w || 1.8}" ${o.d ? 'stroke-dasharray="6 4"' : ''} ${o.arr ? `marker-end="url(#${o.arr})"` : ''} stroke-linecap="round"/>`;
+const ARR = (id, col) => `<defs><marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 10 5 0 9z" fill="${col}"/></marker></defs>`;
+const SV = (h, body, alt) => `<svg class="fig" viewBox="0 0 340 ${h}" role="img" aria-label="${alt}">${body}</svg>`;
+const sodo = (top, bot) => `<div class="sodo"><div class="sd">${top}</div><div class="sa"><span>⬇ đạo hàm</span><span>nguyên hàm ⬆</span></div><div class="sd">${bot}</div></div>`;
+
+const FX = {
+  dd1: c => { const B = -3 * (c.a + c.b) / 2, Cc = 3 * c.a * c.b, f = x => x ** 3 + B * x * x + Cc * x + c.c;
+    return cubicFig(f, c.a - 1.5, c.b + 1.5, { curves: [{ f, a: c.a, b: c.b, c: C.red, w: 4.5 }], xl: [[c.a, c.a], [c.b, c.b]].filter(t => t[0] !== 0), guides: [hl(c.a, 0, c.a, f(c.a)), hl(c.b, 0, c.b, f(c.b))],
+      pts: [{ x: c.a, y: f(c.a), c: C.red }, { x: c.b, y: f(c.b), c: C.red }], texts: [[(c.a + c.b) / 2 + 0.6, (f(c.a) + f(c.b)) / 2 + 0.25 * Math.abs(f(c.a) - f(c.b)), 'y′ < 0: đi xuống', 'start', C.red]], alt: 'Đồ thị, đoạn đi xuống tô đỏ' }); },
+  dd3: c => { const p = c.p, g = m => x => 3 * x * x + 6 * p * x + m;
+    return plot({ xmin: -p - 2.6, xmax: -p + 2.6, ymin: -4, ymax: 12, ystep: 2, curves: [{ f: g(3 * p * p), c: C.green, lab: [-p - 2.5, 11, 'm = ' + 3 * p * p + ' (chạm Ox)'] }, { f: g(3 * p * p - 3), c: C.red, dash: 1, lab: [-p + 0.4, -3.2, 'm < ' + 3 * p * p] }],
+      pts: [{ x: -p, y: 0, c: C.green }], xl: [[-p, -p]].filter(t => t[0] !== 0), alt: "Đồ thị y′ khi m bằng và nhỏ hơn giá trị tới hạn" }); },
+  ct1: c => { const rs = c.roots.map((x, i) => [x, c.ex[i]]).sort((u, v) => u[0] - v[0]), fp = x => c.roots.reduce((s, r, i) => s * (x - r) ** c.ex[i], 1);
+    const pts = rs.map(r => r[0]), mids = [pts[0] - 1, ...pts.slice(0, -1).map((x, i) => (x + pts[i + 1]) / 2), pts[pts.length - 1] + 1];
+    return signTable(['-∞', ...pts, '+∞'], mids.map(x => Math.sign(fp(x))), [null, ...rs.map(r => r[1] % 2 ? ['cực trị', C.green, 'bội ' + r[1]] : ['không', C.red, 'bội ' + r[1]]), null]); },
+  ct2: c => { const f = x => x ** 3 - 3 * c.p * c.p * x + c.q, yd = 2 * c.p ** 3 + c.q;
+    return cubicFig(f, -c.p - 1.4, c.p + 1.4, { pts: [{ x: -c.p, y: yd, c: C.red, t: `CĐ (${-c.p}; ${yd})`, an: 'middle', dx: 0, dy: -10 }, { x: c.p, y: f(c.p), c: C.blue, t: 'CT', an: 'middle', dx: 0, dy: 18 }],
+      guides: [hl(-c.p, 0, -c.p, yd), hl(0, yd, -c.p, yd)], yl: [[yd, yd]], xl: [[-c.p, -c.p]], alt: 'Điểm cực đại của đồ thị' }); },
+  ct3: c => { const m = c.x0 - 1, f = x => x ** 3 - 3 * m * x * x + 3 * (m * m - 1) * x + 1;
+    return cubicFig(f, c.x0 - 3.3, c.x0 + 1.3, { pts: [{ x: c.x0, y: f(c.x0), c: C.green, t: 'cực tiểu tại x = ' + c.x0, an: 'middle', dx: 0, dy: 20 }, { x: c.x0 - 2, y: f(c.x0 - 2), c: C.red, t: 'cực đại', an: 'middle', dx: 0, dy: -10 }], alt: 'Đồ thị khi m đúng' }); },
+  gt1: c => { const B = -3 * (c.a + c.b) / 2, Cc = 3 * c.a * c.b, f = x => x ** 3 + B * x * x + Cc * x + c.c, M = Math.max(f(c.l), f(c.r)), xm = f(c.l) >= f(c.r) ? c.l : c.r;
+    return cubicFig(f, c.a - 1.2, c.r + 0.8, { curves: [{ f, a: c.l, b: c.r, c: C.green, w: 5 }], pts: [{ x: c.a, y: f(c.a), c: C.red, t: 'ngoài đoạn', an: 'middle', dx: 0, dy: -10 }, { x: xm, y: M, c: C.green, t: 'max = ' + M, an: 'middle', dx: 0, dy: -10 }],
+      guides: [hl(c.l, 0, c.l, f(c.l)), hl(c.r, 0, c.r, f(c.r))], xl: [[c.l, c.l], [c.r, c.r]].filter(t => t[0] !== 0), alt: 'Đồ thị trên đoạn tô xanh' }); },
+  tc1: c => { const y = x => 1 / c.others.reduce((s, v) => s * (x - v), 1), all = [c.a, ...c.others], lo = Math.min(...all) - 2, hi = Math.max(...all) + 2;
+    return plot({ xmin: lo, xmax: hi, ymin: -4, ymax: 4, curves: [{ f: y, c: C.blue }], guides: c.others.map(v => hl(v, -4, v, 4)), pts: [], xl: all.filter(v => v !== 0).map(v => [v, v]),
+      extra: (X, Y) => `<circle cx="${X(c.a)}" cy="${Y(y(c.a))}" r="5" fill="var(--surface,#fff)" stroke="${C.red}" stroke-width="2.2"/><text x="${X(c.a)}" y="${Y(y(c.a)) - 10}" class="lb" text-anchor="middle" style="fill:${C.red}">lỗ hổng</text>`, alt: 'Đồ thị với tiệm cận đứng và điểm bị khuyết' }); },
+  tc2: c => { const y = x => (c.p * x + Math.sqrt(x * x + c.k)) / (x + c.d);
+    return plot({ xmin: -14, xmax: 14, ymin: c.p - 5, ymax: c.p + 5, grid: false, curves: [{ f: y, c: C.blue }], guides: [hl(-14, c.p + 1, 14, c.p + 1), hl(-14, c.p - 1, 14, c.p - 1), hl(-c.d, c.p - 5, -c.d, c.p + 5)],
+      texts: [[11, c.p + 1.5, 'y = ' + (c.p + 1)], [-11, c.p - 0.4, 'y = ' + (c.p - 1)]], alt: 'Hai tiệm cận ngang' }); },
+  tc3: c => { const q = c.b - c.d, y = x => (x * x + c.b * x + c.c) / (x + c.d), lo = -c.d - 7, hi = -c.d + 7, yc = -c.d + q;
+    return plot({ xmin: lo, xmax: hi, ymin: yc - 9, ymax: yc + 9, grid: false, ystep: 2, curves: [{ f: y, c: C.blue }, { f: x => x + q, c: C.red, dash: 1, w: 1.8, lab: [hi - 2.2, hi - 2.2 + q + 1.6, 'y = x ' + (q > 0 ? '+ ' + q : '− ' + -q)] }], guides: [hl(-c.d, yc - 9, -c.d, yc + 9)], alt: 'Tiệm cận xiên' }); },
+  ks3: c => { const y = x => (x + c.p) / (x + c.q);
+    return plot({ xmin: -c.q - 6, xmax: -c.q + 6, ymin: -4, ymax: 6, grid: false, curves: [{ f: y, c: C.blue }], guides: [hl(-c.q, -4, -c.q, 6), hl(-c.q - 6, 1, -c.q + 6, 1)], xl: [[-c.q, -c.q]].filter(t => t[0] !== 0), texts: [[-c.q + 4.5, 1.5, 'y = 1']], alt: 'Đồ thị hàm phân thức, hai nhánh tách rời' }); },
+  nh1: c => { const u = `(${poly([[c.p, 'x'], [c.q, '']])})`;
+    return sodo(`$F(x)=\\dfrac{${u}^{${c.n + 1}}}{${c.p * (c.n + 1)}}$`, `$f(x)=\\dfrac{${c.n + 1}\\cdot${c.p}}{${c.p * (c.n + 1)}}${u}^{${c.n}}=${u}^{${c.n}}$`); },
+  nh2: c => { const L = poly([[c.p, 'x'], [c.q, '']]);
+    return sodo(`$F(x)=\\dfrac{1}{${c.p}}\\ln|${L}|$`, `$f(x)=\\dfrac{1}{${c.p}}\\cdot\\dfrac{${c.p}}{${L}}=\\dfrac{1}{${L}}$`); },
+  nh3: c => { const f = x => c.a * x ** 3 + c.b * x * x + Math.exp(x) + c.c - 1;
+    return cubicFig(f, -1.6, 1.6, { pts: [{ x: 0, y: c.c, c: C.amber, t: `F(0) = ${c.c}`, dx: 8, dy: -8 }, { x: 1, y: f(1), c: C.green, t: 'F(1)', dx: 8, dy: 4 }], alt: 'Đồ thị F(x) qua điểm (0; F(0))' }); },
+  tp2: c => plot({ xmin: -0.6, xmax: c.b + 1, ymin: -0.8, ymax: c.s + 1.6, curves: [{ f: () => c.s, a: c.a, b: c.b, c: C.amber }], fills: [{ f: () => c.s, a: c.a, b: c.b, c: C.amber }], guides: [hl(c.a, 0, c.a, c.s), hl(c.b, 0, c.b, c.s)],
+    xl: [[c.a, c.a], [c.b, c.b]], yl: [[c.s, c.s]], texts: [[(c.a + c.b) / 2, c.s / 2, `${c.s}·(${c.b} − ${c.a}) = ${c.s * (c.b - c.a)}`, 'middle']], alt: 'Tích phân của hằng số là diện tích hình chữ nhật' }),
+  tp3: c => { const m = c.m, N = m * m, x0 = 40, x1 = 300, X = v => x0 + (x1 - x0) * v / N;
+    let s = ARR('t3', C.violet) + `<text x="16" y="42" class="lb vx">x</text><text x="16" y="132" class="lb vx">t</text>` + SEG(x0, 38, x1, 38) + SEG(x0, 128, x1, 128);
+    s += [[0, 0], [m, N]].map(([a, b]) => `<circle cx="${X(a)}" cy="38" r="4" fill="${C.blue}"/><text x="${X(a)}" y="24" class="lb" text-anchor="middle">${a}</text><circle cx="${X(b)}" cy="128" r="4" fill="${C.red}"/><text x="${X(b)}" y="150" class="lb" text-anchor="middle">${b}</text>` + SEG(X(a), 44, X(b), 120, { c: C.violet, arr: 't3' })).join('');
+    s += `<rect x="${X(0)}" y="34" width="${X(m) - X(0)}" height="8" fill="${C.blue}" fill-opacity=".25"/><rect x="${X(0)}" y="124" width="${X(N) - X(0)}" height="8" fill="${C.red}" fill-opacity=".25"/><text x="${X(N) - 4}" y="88" class="lb" text-anchor="end" style="fill:${C.violet}">t = x²</text>`;
+    return SV(160, s, 'Đổi cận khi đặt t = x bình phương'); },
+  tt2: c => { const k = c.k, g = t => 2 * k * t - 3 * t * t, mx = k * k / 3;
+    return plot({ xmin: -0.6, xmax: k + 0.6, ymin: -k * k / 3 - 2, ymax: mx * 1.25 + 1, ystep: Math.round(mx / 4) || 1, grid: false, xn: 't', yn: "N′", curves: [{ f: g, a: 0, b: k, c: C.blue, lab: [k * 0.75, mx * 1.1, "N′(t)"] }],
+      pts: [{ x: k / 3, y: mx, c: C.green, t: 'lớn nhất', an: 'middle', dx: 0, dy: -10 }, { x: 2 * k / 3, y: 0, c: C.red, t: "N′ = 0", an: 'start', dx: 10, dy: -8 }], guides: [hl(k / 3, 0, k / 3, mx)], xl: [[k / 3, k / 3], [2 * k / 3, 2 * k / 3, 18]], alt: 'Đồ thị tốc độ tăng' }); },
+  tt4: c => { const n = c.n, g = x => x + c.b + n * n / x, mn = 2 * n + c.b;
+    return plot({ xmin: -n * 0.15, xmax: 3.2 * n, ymin: -mn * 0.12, ymax: mn * 1.9, ystep: Math.round(mn / 4), grid: false, curves: [{ f: g, a: n / 5, b: 3.2 * n, c: C.blue, lab: [2.3 * n, g(2.3 * n) + mn * 0.18, 'C(x)/x'] }],
+      pts: [{ x: n, y: mn, c: C.green, t: 'nhỏ nhất', an: 'middle', dx: 0, dy: 20 }], guides: [hl(n, 0, n, mn)], xl: [[n, n]], alt: 'Chi phí trung bình' }); },
+  tt5: c => plot({ xmin: -0.08 * c.T, xmax: c.T * 1.15, ymin: -0.1 * (c.a * c.T + c.b), ymax: (c.a * c.T + c.b) * 1.25, ystep: Math.round((c.a * c.T + c.b) / 5), grid: false, xn: 't', yn: 'r',
+    curves: [{ f: t => c.a * t + c.b, a: 0, b: c.T * 1.1, c: C.blue, lab: [c.T * 0.35, (c.a * c.T * 0.35 + c.b) * 1.35, 'r(t)'] }], fills: [{ f: t => c.a * t + c.b, a: 0, b: c.T, c: C.teal }], xl: [[c.T, c.T]], texts: [[c.T / 2, (c.a * c.T / 2 + c.b) / 2, 'lượng bơm thêm', 'middle']], alt: 'Diện tích dưới đồ thị tốc độ bơm' }),
+  ox1: c => { const pr = p => [170 + 34 * p[1] - 17 * p[0], 120 - 20 * p[2] + 10 * p[0]], ps = { A: c.A, B: c.B, C: c.C, D: c.ans };
+    const q = Object.fromEntries(Object.entries(ps).map(([k, v]) => [k, pr(v)])), all = Object.values(q), mnx = Math.min(...all.map(p => p[0])), mxx = Math.max(...all.map(p => p[0])), mny = Math.min(...all.map(p => p[1])), mxy = Math.max(...all.map(p => p[1]));
+    const sc = Math.min(4, 270 / (mxx - mnx + 1), 160 / (mxy - mny + 1)), T = p => [30 + (p[0] - mnx) * sc, 30 + (p[1] - mny) * sc];
+    const P = Object.fromEntries(Object.entries(q).map(([k, v]) => [k, T(v)]));
+    let s = `<polygon points="${['A', 'B', 'C', 'D'].map(k => P[k].join(',')).join(' ')}" fill="${C.green}" fill-opacity=".15" stroke="${C.green}" stroke-width="2"/>` + SEG(...P.A, ...P.C, { d: 1, w: 1.2 }) + SEG(...P.B, ...P.D, { d: 1, w: 1.2 });
+    s += Object.keys(P).map(k => DOT(P[k][0], P[k][1], k, 0, -9, 'middle', k === 'D' ? C.red : 'currentColor')).join('');
+    return SV(230, s, 'Hình bình hành ABCD'); },
+  ox2: () => { const O = [170, 128]; let s = ARR('o2', C.blue) + ARR('o2b', C.red) + SEG(30, 188, 310, 68, { w: 2 }) + SEG(30, 70, 310, 186, { w: 2 }) + `<text x="314" y="66" class="lb vx">d₁</text><text x="314" y="200" class="lb vx">d₂</text>`;
+    s += SEG(O[0], O[1], O[0] + 78, O[1] - 33, { c: C.blue, w: 2.8, arr: 'o2' }) + SEG(O[0], O[1], O[0] - 80, O[1] - 33, { c: C.red, w: 2.8, arr: 'o2b' });
+    s += `<text x="${O[0] + 84}" y="${O[1] - 40}" class="lb vx" style="fill:${C.blue}">u</text><text x="${O[0] - 90}" y="${O[1] - 40}" class="lb vx" style="fill:${C.red}">v</text>`;
+    s += `<path d="M${O[0] + 37} ${O[1] - 16} A 40 40 0 0 0 ${O[0] - 37} ${O[1] - 15}" fill="none" stroke="${C.amber}" stroke-width="2" stroke-dasharray="4 3"/><text x="${O[0]}" y="36" class="lb" text-anchor="middle" style="fill:${C.amber}">góc giữa 2 vectơ: có thể tù</text>${SEG(O[0], 44, O[0], O[1] - 44, { c: C.amber, w: 1, d: 1 })}`;
+    s += `<path d="M${O[0] + 37} ${O[1] - 16} A 40 40 0 0 1 ${O[0] + 37} ${O[1] + 16}" fill="none" stroke="${C.green}" stroke-width="2.8"/><text x="${O[0] + 48}" y="${O[1] + 6}" class="lb" style="fill:${C.green}">φ ≤ 90°</text>`;
+    return SV(210, s, 'Góc giữa hai đường thẳng luôn nhọn hoặc vuông'); },
+  ox3: () => SV(190, PL(20, 110) + SEG(170, 40, 170, 148, { c: C.red, w: 2.4 }) + DOT(170, 40, 'M') + DOT(170, 148, 'H', 8, 14) + `<path d="M170 136 h10 v12" fill="none" stroke="currentColor"/><text x="178" y="98" class="lb" style="fill:${C.red}">d(M,(P)) = MH</text>`, 'Khoảng cách từ điểm đến mặt phẳng'),
+  ox4: () => SV(200, PL(20, 120, 230, 60, 60, '(P)') + PL(20, 30, 230, 60, 60, '(Q)', C.violet) + SEG(150, 70, 150, 160, { c: C.red, w: 2.4 }) + DOT(150, 70, 'N', 8, -4) + DOT(150, 160, 'M', 8, 14) + `<text x="160" y="106" class="lb" style="fill:${C.red}">d = MN</text>`, 'Hai mặt phẳng song song'),
+  ox5: () => SV(200, `<circle cx="170" cy="100" r="78" fill="${C.blue}" fill-opacity=".08" stroke="${C.blue}" stroke-width="2"/><path d="M92 100 A78 22 0 0 0 248 100" fill="none" stroke="${C.blue}" stroke-width="1.6"/><path d="M92 100 A78 22 0 0 1 248 100" fill="none" stroke="${C.blue}" stroke-width="1.4" stroke-dasharray="6 4"/>`
+    + SEG(170, 100, 225, 45, { c: C.red, w: 2.2, d: 1 }) + DOT(170, 100, 'I', -8, 16, 'end') + `<circle cx="225" cy="45" r="3.4" fill="${C.red}"/><text x="205" y="66" class="lb vx" style="fill:${C.red}">R</text>`, 'Mặt cầu tâm I bán kính R'),
+  ox6: () => SV(230, ARR('o6', C.teal) + PL(30, 100, 220, 70, 60) + SEG(170, 26, 170, 135, { c: C.blue, w: 2.2 }) + SEG(170, 135, 170, 200, { c: C.blue, w: 1.6, d: 1 }) + DOT(170, 26, 'A', 10, 6) + DOT(170, 135, 'H', 10, 14, 'start', C.green) + DOT(170, 200, "A′", 10, 6)
+    + SEG(80, 150, 80, 104, { c: C.teal, w: 2.2, arr: 'o6' }) + `<text x="68" y="114" class="lb vx" style="fill:${C.teal}" text-anchor="end">n</text><text x="182" y="84" class="lb" style="fill:${C.green}">H thuộc (P)</text><text x="170" y="224" class="lb" text-anchor="middle" style="font-size:12px">A′ đối xứng với A, H là trung điểm AA′</text>`, 'Hình chiếu và điểm đối xứng qua mặt phẳng'),
+  ox7: () => SV(210, ARR('o7', C.red) + PL(20, 110, 230, 70, 60) + SEG(170, 12, 170, 150, { c: C.blue, w: 2.2 }) + SEG(170, 150, 170, 200, { c: C.blue, w: 1.5, d: 1 }) + DOT(170, 60, 'A') + SEG(110, 140, 110, 92, { c: C.red, w: 2.4, arr: 'o7' }) + `<text x="96" y="104" class="lb vx" style="fill:${C.red}" text-anchor="end">n</text><text x="178" y="28" class="lb vx" style="fill:${C.blue}">Δ</text><text x="182" y="98" class="lb" style="font-size:12px">VTCP của Δ là n</text>`, 'Đường thẳng vuông góc mặt phẳng')
+};
+
+/* ---------- tạo câu: kiểm đủ 4 đáp án khác nhau rồi trộn ---------- */
+function make(trap, seed){
+  for (let k = 0; k < 60; k++){
+    const r = rng(seed + k * 7919), q = trap.gen(r);
+    if (q.ok === false) continue;
+    const keys = q.opts.map(o => o.t.replace(/\s+/g, ''));
+    if (new Set(keys).size !== keys.length) continue;
+    q.opts = r.shuffle(q.opts); q.seed = seed + k * 7919; q.id = trap.id; if (!q.figA && FX[trap.id]) q.figA = FX[trap.id](q.chk, q);
+    return q;
+  }
+  throw new Error('Không sinh được câu ' + trap.id);
+}
+return { SECTIONS, TOPICS, TRAPS, make, rng, plot, bbt };
+})();
+if (typeof module !== 'undefined') module.exports = BS;
+
+</script>
+<script defer>
+/* ===== Bẫy sai Toán 12: giao diện. Tiến độ chỉ lưu trên máy em (localStorage), không gửi đi đâu. ===== */
+(function(){
+'use strict';
+const { SECTIONS, TOPICS, TRAPS, make } = BS;
+const $ = (s, r = document) => r.querySelector(s);
+const app = $('#app');
+const KEY = 'bs_tien_do', KTEN = 'bs_ten';
+const ls = { get: k => { try { return localStorage.getItem(k); } catch(e){ return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch(e){} } };
+let P = {}; try { P = JSON.parse(ls.get(KEY) || '{}') || {}; } catch(e){ P = {}; }
+const save = () => ls.set(KEY, JSON.stringify(P));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function ten(){
+  const t = ls.get(KTEN); if (t) return t;
+  try { const me = JSON.parse(ls.get('mt_me') || 'null'); if (me && me.name) return me.name; } catch(e){}
+  return '';
+}
+const inFrame = (() => { try { return window.top !== window; } catch(e){ return true; } })();
+
+/* công thức: phần nằm giữa hai dấu $ là TeX */
+function M(s){
+  return String(s).split('$').map((p, i) => {
+    if (i % 2 === 0) return p;
+    if (window.katex) { try { return katex.renderToString(p, { throwOnError: false, strict: false }); } catch(e){} }
+    return '<code>' + esc(p) + '</code>';
+  }).join('');
+}
+const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+const topicOf = t => TOPICS.find(x => x.k === t.tp), secOf = t => SECTIONS.find(s => s.k === topicOf(t).s);
+const trapsOf = sk => TRAPS.filter(t => topicOf(t).s === sk);
+const diem = id => { const p = P[id]; return p ? (p.o ? 1 : 0) + (p.b || 0) : 0; };   // mỗi bẫy 4 câu: gốc + 3 tương tự
+const qua = id => { const p = P[id]; return !!(p && p.o && (p.b || 0) >= 2); };
+function rec(id, f){ P[id] = Object.assign({ o: 0, b: 0, n: 0 }, P[id]); f(P[id]); save(); }
+const L = 'ABCD';
+
+/* ---------- một câu hỏi: 3 cột đề | hình | lời giải, hàng cuối là 3 bẫy ---------- */
+function qBlock(q, o){
+  const el = document.createElement('div'); el.className = 'q' + (o.mini ? ' mini' : '');
+  const hinh = q.fig ? `<div class="hinh">${M(q.fig)}</div>` : '';
+  const hinhA = q.figA ? `<div class="hinh hA">${M(q.figA)}</div>` : '';
+  el.innerHTML = `<div class="c1"><div class="ct">Đề bài</div>${o.head || ''}<div class="de">${M(q.de)}</div>${hinh ? `<div class="qfig">${hinh}</div>` : ''}
+      <div class="opts">${q.opts.map((x, i) => `<button class="opt" data-i="${i}"><b class="lt">${L[i]}</b><span>${M(x.t)}</span></button>`).join('')}</div><div class="vd"></div></div>
+    <div class="c2"><div class="ct">Hình</div>${hinh}</div><div class="c3"></div>
+    <div class="c4" hidden></div>`;
+  el.querySelector('.opts').addEventListener('click', e => {
+    const b = e.target.closest('.opt'); if (!b || el.dataset.done) return;
+    el.dataset.done = 1; el.classList.add('done'); const i = +b.dataset.i, ok = !!q.opts[i].ok;
+    el.querySelectorAll('.opt').forEach((x, j) => { x.disabled = true; if (q.opts[j].ok) x.classList.add('right'); });
+    if (!ok) b.classList.add('wrong');
+    el.querySelector('.vd').innerHTML = (ok ? '<div class="verdict ok">✅ Đúng rồi! Em đã tránh được bẫy.</div>' : '<div class="verdict no">❌ Em vừa mắc bẫy! Xem ô đỏ ở hàng cuối.</div>')
+      + (o.ten ? `<div class="tenbay">🪤 Bẫy chính: ${esc(o.ten)}</div>` : '');
+    const c2 = el.querySelector('.c2'); c2.querySelectorAll('.wait').forEach(w => w.remove()); if (hinhA){ c2.querySelectorAll('.hinh').forEach(h => h.remove()); c2.insertAdjacentHTML('beforeend', hinhA); }
+    el.querySelector('.c3').innerHTML = `<div class="ct">Lời giải đúng</div><ol class="giai">${q.giai.map(g => `<li>${M(g)}</li>`).join('')}</ol><div class="meo"><b>💡 Mẹo tránh bẫy</b><p>${M(q.meo)}</p></div>`;
+    const c4 = el.querySelector('.c4'); c4.hidden = false;
+    c4.innerHTML = `<div class="ct bh">⚠️ 3 bẫy hay gặp ở câu này</div><div class="traps">${q.opts.map((x, j) => x.ok ? '' : `<div class="tb${j === i ? ' me' : ''}"><div class="th"><b class="lt">${L[j]}</b><span>${M(x.t)}</span>${j === i ? '<em>em chọn</em>' : ''}</div><p>${M(x.why)}</p></div>`).join('')}</div>`;
+    o.on && o.on(ok);
+  });
+  return el;
+}
+
+/* ---------- trang chủ ---------- */
+function home(){
+  const tong = TRAPS.length * 4, dung = TRAPS.reduce((s, t) => s + diem(t.id), 0), t = ten();
+  app.innerHTML = `
+  <header class="hero">${inFrame ? '' : '<a class="home" href="cong.html">← Trang chính</a>'}
+    <span class="hi">🪤 Học từ lỗi sai</span>
+    <h1>Bẫy sai <span>Toán 12</span></h1>
+    <p class="lede">Mỗi câu là một <b>bẫy hay gặp</b> khi thi. Em chọn đáp án trước, rồi xem vì sao dễ sai, lời giải đúng và mẹo nhớ. Mỗi bẫy có câu gốc và 3 câu tương tự đổi số.</p>
+  </header>
+  <div class="me card"><div>Em: <b>${t ? esc(t) : 'chưa có tên'}</b> · đã làm đúng <b>${dung}/${tong}</b> câu
+    <div class="bar"><i style="width:${(100 * dung / tong).toFixed(1)}%"></i></div></div>
+    <div class="row"><button class="btn" data-go="kq">📋 Kết quả của em</button><button class="btn ghost" data-go="ten">✏️ ${t ? 'Đổi tên' : 'Nhập tên'}</button></div></div>
+  <div class="secs">${SECTIONS.map(S => { const ts = trapsOf(S.k), n = ts.length, d = ts.reduce((s, x) => s + diem(x.id), 0);
+    return `<button class="sec" style="--c:${S.c}" data-go="p=${S.k}"><span class="ic">${S.ic}</span><b>${S.ten}</b><span class="mo">${S.mo}</span>
+      <span class="cnt"><b>${n}</b> dạng bẫy · <b>${4 * n}</b> câu</span><span class="bar"><i style="width:${(100 * d / (4 * n)).toFixed(1)}%"></i></span><span class="mo">Đúng ${d}/${4 * n} câu</span></button>`; }).join('')}</div>
+  <button class="btn primary wide" data-go="tron">🎲 Trộn 10 câu ngẫu nhiên</button>
+  <p class="foot">Tiến độ chỉ lưu trên máy này. Chúc em tránh hết bẫy! 💪</p>`;
+}
+
+/* ---------- một phần ---------- */
+function section(sk){
+  const S = SECTIONS.find(x => x.k === sk); if (!S) return home();
+  let h = `<nav class="crumb"><a href="#">← Trang bẫy</a></nav><header class="shead" style="--c:${S.c}"><span class="ic">${S.ic}</span><div><h2>${S.ten}</h2><p>${S.mo}</p></div></header>`;
+  for (const tp of TOPICS.filter(x => x.s === sk)){
+    const ts = TRAPS.filter(t => t.tp === tp.k); if (!ts.length) continue;
+    h += `<section class="topic" style="--c:${S.c}"><h3>${tp.ten}</h3>${ts.map((t, i) => { const d = diem(t.id), q = qua(t.id), p = P[t.id];
+      return `<a class="trap" href="#b=${t.id}"><span class="no">${i + 1}</span><span class="tt">${p ? esc(t.ten) : 'Dạng ' + (i + 1) + ': ' + esc(tp.ten.toLowerCase())}<small>${p ? 'Đúng ' + d + '/4 câu' : 'Chưa làm'}</small></span><span class="st ${q ? 'ok' : p ? 'mid' : ''}">${q ? '✓' : p ? d + '/4' : '›'}</span></a>`; }).join('')}</section>`;
+  }
+  app.innerHTML = h; scrollTo(0, 0);
+}
+
+/* ---------- một bẫy ---------- */
+function trap(id){
+  const t = TRAPS.find(x => x.id === id); if (!t) return home();
+  const S = secOf(t), tp = topicOf(t), list = trapsOf(S.k), k = list.indexOf(t);
+  const q = make(t, hash(t.id) % 100000 + 1);
+  app.innerHTML = `<nav class="crumb"><a href="#p=${S.k}">← ${S.ten}</a><span>${tp.ten}</span></nav>
+    <article class="card big" style="--c:${S.c}"><div class="chip">Câu gốc · ${k + 1}/${list.length}</div><div id="q0"></div>
+    <div id="more" hidden><button class="btn primary wide" id="b3">🔁 Luyện 3 câu tương tự (đổi số)</button></div><div id="vs"></div>
+    <div class="nav2">${k > 0 ? `<a class="btn" href="#b=${list[k - 1].id}">← Bẫy trước</a>` : '<span></span>'}${k < list.length - 1 ? `<a class="btn" href="#b=${list[k + 1].id}">Bẫy tiếp →</a>` : `<a class="btn" href="#p=${S.k}">Về ${S.ten}</a>`}</div></article>`;
+  $('#q0').appendChild(qBlock(q, { ten: t.ten, on: ok => { rec(id, p => { p.n++; if (ok) p.o = 1; }); $('#more').hidden = false; } }));
+  $('#b3').addEventListener('click', () => variants(t));
+  scrollTo(0, 0);
+}
+function variants(t){
+  const box = $('#vs'), base = (Date.now() % 1e6) * 7 + 3;
+  let done = 0, right = 0;
+  box.innerHTML = '<h3 class="vh">3 câu tương tự</h3>';
+  for (let j = 0; j < 3; j++){
+    const q = make(t, base + j * 104729);
+    box.appendChild(qBlock(q, { mini: 1, head: `<div class="chip sm">Câu tương tự ${j + 1}</div>`, on: ok => {
+      done++; if (ok) right++;
+      if (done === 3){
+        rec(t.id, p => { p.b = Math.max(p.b || 0, right); });
+        box.insertAdjacentHTML('beforeend', `<div class="score ${right >= 2 ? 'ok' : 'no'}">${right === 3 ? '🎉' : right === 2 ? '👍' : '💪'} Em đúng <b>${right}/3</b> câu tương tự. ${right >= 2 ? 'Em đã vượt qua bẫy này!' : 'Làm thêm 3 câu khác để nhớ lâu hơn.'}</div><button class="btn wide" id="b3b">🔁 3 câu khác</button>`);
+        $('#b3b').addEventListener('click', () => variants(t));
+      }
+    } }));
+  }
+  $('#b3').parentNode.hidden = true;
+  box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* ---------- trộn 10 câu ---------- */
+function tron(){
+  const r = BS.rng(Date.now() >>> 0), pick = r.shuffle(TRAPS).slice(0, 10);
+  let done = 0, right = 0;
+  app.innerHTML = `<nav class="crumb"><a href="#">← Trang bẫy</a><span>Trộn ngẫu nhiên</span></nav><header class="shead" style="--c:#16A34A"><span class="ic">🎲</span><div><h2>10 câu bẫy ngẫu nhiên</h2><p>Mỗi câu một dạng, số đã đổi. Chọn đáp án rồi xem lời giải.</p></div></header><div id="mix"></div>`;
+  const box = $('#mix');
+  pick.forEach((t, j) => {
+    const q = make(t, r.int(1, 1e8)), S = secOf(t);
+    box.appendChild(qBlock(q, { mini: 1, ten: t.ten, head: `<div class="chip sm" style="--c:${S.c}">Câu ${j + 1} · ${S.ten}</div>`, on: ok => {
+      done++; if (ok) right++;
+      if (done === 10){ box.insertAdjacentHTML('beforeend', `<div class="score ${right >= 7 ? 'ok' : 'no'}">Em đúng <b>${right}/10</b> câu. ${right >= 9 ? 'Xuất sắc! 🎉' : right >= 7 ? 'Khá lắm! 👍' : 'Xem lại các bẫy đã mắc nhé 💪'}</div><button class="btn primary wide" data-go="tron">🎲 Trộn 10 câu khác</button>`); }
+    } }));
+  });
+  scrollTo(0, 0);
+}
+
+/* ---------- kết quả, tên ---------- */
+function ketqua(){
+  const sai = TRAPS.filter(t => P[t.id] && !qua(t.id));
+  const d = document.createElement('dialog'); d.className = 'dlg';
+  d.innerHTML = `<h3>📋 Kết quả của ${esc(ten() || 'em')}</h3><table>${SECTIONS.map(S => { const ts = trapsOf(S.k), x = ts.reduce((s, t) => s + diem(t.id), 0), v = ts.filter(t => qua(t.id)).length;
+      return `<tr><td>${S.ic} ${S.ten}</td><td><b>${x}</b>/${4 * ts.length} câu</td><td>${v}/${ts.length} bẫy đã vượt</td></tr>`; }).join('')}</table>
+    ${sai.length ? `<h4>Bẫy em cần làm lại</h4><ul>${sai.map(t => `<li><a href="#b=${t.id}">${esc(t.ten)}</a> <small>(${topicOf(t).ten})</small></li>`).join('')}</ul>` : '<p class="hint">Chưa có bẫy nào em còn mắc. Làm thêm nhé!</p>'}
+    <p class="hint">Vượt bẫy = làm đúng câu gốc và ít nhất 2/3 câu tương tự.</p><div class="row"><button class="btn primary" value="x">Đóng</button></div>`;
+  document.body.appendChild(d);
+  d.addEventListener('click', e => { if (e.target.closest('a') || e.target.value === 'x' || e.target === d){ d.close(); d.remove(); } });
+  d.showModal();
+}
+function doiTen(){
+  const d = document.createElement('dialog'); d.className = 'dlg';
+  d.innerHTML = `<form method="dialog"><h3>✏️ Tên của em</h3><input class="input" maxlength="40" value="${esc(ten())}" placeholder="Họ và tên"><div class="row"><button class="btn primary" value="ok">Lưu</button><button class="btn ghost" value="">Huỷ</button></div></form>`;
+  document.body.appendChild(d);
+  d.addEventListener('close', () => { if (d.returnValue === 'ok'){ const v = d.querySelector('input').value.trim(); if (v) ls.set(KTEN, v); route(); } d.remove(); });
+  d.showModal(); d.querySelector('input').focus();
+}
+
+/* ---------- điều hướng ---------- */
+function route(){
+  const h = location.hash.slice(1);
+  document.body.classList.toggle('wide', h.startsWith('b=') || h === 'tron');
+  if (h.startsWith('p=')) section(h.slice(2));
+  else if (h.startsWith('b=')) trap(h.slice(2));
+  else if (h === 'tron') tron();
+  else home();
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-go]'); if (!b) return;
+  const g = b.dataset.go;
+  if (g === 'kq') ketqua(); else if (g === 'ten') doiTen();
+  else if (g === 'tron'){ if (location.hash === '#tron') tron(); else location.hash = 'tron'; }
+  else location.hash = g;
+});
+window.addEventListener('hashchange', route);
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', route); else route();
+})();
+
+</script>
+</body>
+</html>
