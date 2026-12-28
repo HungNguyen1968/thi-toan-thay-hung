@@ -178,6 +178,14 @@ th{border-bottom:2px solid var(--ink);font-weight:700}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 tr:last-child td{border-bottom:0}
 .code-inline{font-variant-numeric:tabular-nums;letter-spacing:.08em}
+.trend{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:12px 0}
+.tr-grid-wrap{display:flex;flex-wrap:wrap;gap:12px 20px}.tr-panel{flex:1 1 240px;max-width:340px}
+.tr-head{font-size:14px;color:var(--ink);margin-bottom:2px}.tr-head span{color:var(--muted)}
+.tr-svg{width:100%;height:auto;display:block}
+.tr-grid{stroke:var(--grid);stroke-width:1}.tr-ax{fill:var(--muted);font-size:11px}
+.tr-line{stroke:#257de0;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.tr-dot{fill:#257de0;stroke:var(--surface);stroke-width:2}
+:root[data-theme="dark"] .tr-line{stroke:#338ced}:root[data-theme="dark"] .tr-dot{fill:#338ced}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .tr-line{stroke:#338ced}:root:not([data-theme="light"]) .tr-dot{fill:#338ced}}
 .chart{display:flex;gap:6px;align-items:flex-end;overflow-x:auto;padding:22px 4px 4px;border-bottom:2px solid var(--ink)}
 .col{flex:1 0 44px;max-width:88px;display:flex;flex-direction:column;align-items:stretch;gap:6px;background:none;border:0;padding:0;font:inherit;color:inherit}
 .track{height:180px;display:flex;align-items:flex-end}
@@ -1438,6 +1446,7 @@ async function publish(){
   const seen = new Set(), dup = new Set(); d.questions.forEach(q => seen.has(q.n) ? dup.add(q.n) : seen.add(q.n));
   if (dup.size) problems.push(`Trùng số câu: ${[...dup].join(', ')}.`);
   if (d.openAt && d.closeAt && new Date(d.closeAt) <= new Date(d.openAt)) problems.push('Giờ đóng đề phải sau giờ mở đề.');
+  if (d.closeAt && new Date(d.closeAt).getTime() <= Date.now()) problems.push('Giờ đóng đề đã qua, đề tạo ra sẽ bị đóng ngay. Sửa hoặc xoá giờ đóng đề.');
   if (Object.values(d.scoring).some(v => v === '' || isNaN(+v) || +v < 0)) problems.push('Điểm mỗi câu phải là số không âm.');
   if (problems.length){ d.showErrors = true; refreshQList(); msg.innerHTML = errSpan(problems.join(' ')); return; }
   const noImg = d.questions.filter(q => !q.qImgs.length).map(q => q.n);
@@ -1620,9 +1629,15 @@ async function resetLogin(subId){
   if (ok) toast(`Đã cấp lại lượt vào thi cho ${sub.name}.`);
 }
 
+async function arcView(){
+  let list; try { list = (await arcGet()).sort((a, b) => b.at - a.at); } catch(e){ toast('Không tải được: ' + (e.message || e), 'err'); return; }
+  const html = list.length ? `<p class="hint" style="margin-bottom:10px">Điểm được giữ lại lúc xoá đề làm lại. “So với lần trước” tính trên đúng những câu em đã làm trước đó.</p><div class="table-wrap"><table><thead><tr><th>Họ tên</th><th>Đề</th><th>Nộp lúc</th><th class="num">Điểm</th><th>So với lần trước</th><th class="num">Câu từng sai đã sửa đúng</th></tr></thead><tbody>${list.map(a => { const c = a.cmp, d = c ? round2(c.now - c.before) : 0; return `<tr><td>${esc(a.name)}</td><td>${esc(a.title)} <span class="hint">(${esc(a.code)})</span></td><td>${fmtDate(a.at)}</td><td class="num"><strong>${fmtNum(a.score)}</strong> / ${fmtNum(a.max)}</td><td>${c ? `${fmtNum(c.before)} → ${fmtNum(c.now)} / ${fmtNum(c.max)} <span class="chip ${d > 0 ? 'ok' : d < 0 ? 'bad' : ''}">${d > 0 ? '+' : ''}${fmtNum(d)}</span>` : '–'}</td><td class="num">${c && c.wrong ? `${c.fixed}/${c.wrong}` : '–'}</td></tr>`; }).join('')}</tbody></table></div>`
+    : '<div class="empty">Chưa xoá đề làm lại nào.</div>';
+  await modal({ title: 'Điểm các đề làm lại đã xoá', html, wide: true, ok: 'Đóng', cancel: '' });
+}
 /* kết quả */
 function resultsTab(){
-  return `<section class="block"><div class="row between" style="margin-bottom:16px"><h2 style="margin:0">Xem kết quả thi</h2><button class="btn" data-act="export-all" title="Tải bảng điểm của tất cả các đề vào một file Excel">Sao lưu tất cả kết quả</button></div>
+  return `<section class="block"><div class="row between" style="margin-bottom:16px"><h2 style="margin:0">Xem kết quả thi</h2><div class="row"><button class="btn" data-act="arc-view">Đề làm lại đã xoá</button><button class="btn" data-act="export-all" title="Tải bảng điểm của tất cả các đề vào một file Excel">Sao lưu tất cả kết quả</button></div></div>
     <div class="row">${examSelect('res-code', S.res.code || (S.exams[0] && S.exams[0].code))}${S.exams.length ? `<button class="btn primary" data-act="res-load">Xem kết quả</button>` : ''}</div>
     <div id="res-area">${resAreaHTML()}</div></section>`;
 }
@@ -1738,24 +1753,38 @@ const recSet = rec => S.be.set('config', 'cau_sai', { items: JSON.stringify(rec)
 const recOf = (rec, nk, k) => (rec && rec[nk] && rec[nk].k && rec[nk].k[k]) || {};
 async function recKeep(codes){
   const gone = new Set(codes);
-  const [exams, prac, rec] = await Promise.all([S.be.list('exams'), S.be.list('practice'), recGet()]);
+  const [exams, prac, rec, arc] = await Promise.all([S.be.list('exams'), S.be.list('practice'), recGet(), arcGet()]);
   const old = oldestAt(exams.filter(E => !gone.has(E.code))), live = new Set(old.keys());
   const at = (nk, name, k) => { const p = rec[nk] || (rec[nk] = { n: name, k: {} }); return p.k[k] || (p.k[k] = {}); };
+  let arcN = 0;
   for (const E of exams.filter(x => gone.has(x.code))){
-    const subs = await S.be.list('subs', 'code', E.code);
+    const [subs, K] = await Promise.all([S.be.list('subs', 'code', E.code), S.be.get('keys', E.code)]);
     (E.questions || []).forEach((q, i) => {
       const k = qKey(E, q); if (q.type === 'es' || !live.has(k)) return;
+      const kk = K && K.answers ? K.answers[q.n] : undefined;
       subs.forEach(s => {
-        const nk = s.nameKey || normName(s.name), ok = s.perQ && s.perQ[i], t = s.submittedAt || 0; if (s.status !== 'done' || !nk) return;
-        if (ok === 1){ const x = at(nk, s.name, k); x.r = Math.max(x.r || 0, t); }
-        else if (ok === 0 && (isRetake(E) || isCopyQ(E, q, old))){ const x = at(nk, s.name, k); if (t > (x.w || 0)){ x.w = t; x.a = s.answers ? s.answers[q.n] : undefined; } }
+        const nk = s.nameKey || normName(s.name), ok = s.perQ && s.perQ[i], t = s.submittedAt || 0; if (s.status !== 'done' || !nk || (ok !== 0 && ok !== 1)) return;
+        const x = at(nk, s.name, k), a = s.answers ? s.answers[q.n] : undefined;
+        if (ok === 1) x.r = Math.max(x.r || 0, t);
+        else if (t > (x.w || 0)){ x.w = t; x.a = a; }   // sai ở đề nào cũng ghi, kể cả đề gốc (khi xoá đề nguồn sau lúc trộn đề)
+        if (t){ x.h = (x.h || []).filter(v => Math.abs(v) !== t).concat(ok ? t : -t).sort((a, b) => Math.abs(a) - Math.abs(b)).slice(-40); }   // mọi lần làm: dương là đúng, âm là sai (cho biểu đồ theo tuần)
+        if (t >= (x.t || 0)){ x.t = t; x.v = q.type === 'tf' ? [0, 1, 2, 3].filter(j => Array.isArray(a) && a[j] && kk && a[j] === kk[j]).length : ok; }   // lần làm gần nhất, để so điểm lần sau
       });
       prac.forEach(p => { const t = (p.mastered || {})[E.code + '_' + q.n]; if (t){ const x = at(p.nameKey || p.id, p.name, k); x.r = Math.max(x.r || 0, t); } });
+    });
+    if (isRetake(E) || (E.questions || []).some(q => isCopyQ(E, q, old))) subs.filter(s => s.status === 'done').forEach(s => {
+      const c = redoCmp(E, K, s);
+      arc.push({ code: E.code, title: E.title, nk: s.nameKey || normName(s.name), name: s.name, cls: s.cls || '', at: s.submittedAt || 0, score: s.score, max: s.max != null ? s.max : maxScore(E), showScore: !!E.showScore, esPending: s.esPending || 0, cmp: c, del: Date.now() });
+      arcN++;
     });
   }
   Object.values(rec).forEach(p => Object.keys(p.k).forEach(k => { if (!live.has(k)) delete p.k[k]; }));
   await recSet(rec);
+  if (arcN) await arcSet(arc);
 }
+/* điểm các đề làm lại đã xoá (cả so điểm trước/sau), giữ ở config/lam_lai */
+async function arcGet(){ try { return JSON.parse(((await S.be.get('config', 'lam_lai')) || {}).items || '[]'); } catch(e){ return []; } }
+const arcSet = list => S.be.set('config', 'lam_lai', { items: JSON.stringify(list), at: Date.now() });
 async function recForget(keys){   // thầy thay câu và bắt làm lại từ đầu
   const rec = await recGet(); let hit = false;
   Object.values(rec).forEach(p => keys.forEach(k => { if (p.k[k] && p.k[k].r){ delete p.k[k].r; hit = true; } }));
@@ -2457,10 +2486,21 @@ async function loadMine(nameArg){
       x.videos = ['chung', ...vidWrong(x.exam, [...a, ...b].filter(s => s.code === x.exam.code))].filter(n => vidParse(links[n])).length;
     }));
     const all = await S.be.list('exams').catch(() => []);
+    // câu em sai ở đề làm lại đã xoá mà các đề em đã làm không có (hoặc không cho xem đáp án): mượn đề khác còn câu đó
+    const rk = (rec[nk] && rec[nk].k) || {}, seenK = new Set(), extraE = [];
+    items.forEach(x => { if (x.exam.showAnswers && x.key && x.key.answers) (x.exam.questions || []).forEach(q => seenK.add(qKey(x.exam, q))); });
+    Object.keys(rk).filter(k => rk[k].w && !seenK.has(k)).forEach(k => {
+      const E = all.filter(E => E.showAnswers && (E.questions || []).some(q => q.type !== 'es' && qKey(E, q) === k))
+        .sort((a, b) => ((a.only && a.only !== nk) ? 1 : 0) - ((b.only && b.only !== nk) ? 1 : 0) || (a.createdAt || 0) - (b.createdAt || 0))[0];
+      if (E && !extraE.includes(E)) extraE.push(E);
+      if (E) (E.questions || []).forEach(q => seenK.add(qKey(E, q)));
+    });
+    const extra = (await Promise.all(extraE.map(async exam => ({ exam, key: await S.be.get('keys', exam.code).catch(() => null) })))).filter(x => x.key && x.key.answers);
+    const arc = (await arcGet().catch(() => [])).filter(x => x.nk === nk && x.showScore).sort((x, y) => y.at - x.at);
     if (S.hTurn !== luot) return;
     S.h = { name: (items[0] && items[0].sub.name) || name, preview, key: nk, loaded: true, items, tries: [...new Map([...a, ...b].filter(x => x.status === 'done').map(x => [x.id, x])).values()], mastered: { ...((pr && pr.mastered) || {}) }, rec: (rec[nk] && rec[nk].k) || {}, pick: 'all',
       sets: sets.sort((x, y) => (x.openAt || x.createdAt) - (y.openAt || y.createdAt)), prog: Object.fromEntries(progs.map(g => [g.setId, { ...g, items: { ...(g.items || {}) } }])), cache: new Map() };
-    S.h.all = all;
+    S.h.all = all; S.h.extra = extra; S.h.arc = arc;
     S.h.doing = new Set([...a, ...b].filter(x => x.status === 'doing').map(x => x.code));
     if (!preview) LS.setJSON('tt_student', { ...(LS.getJSON('tt_student') || {}), name });
   } catch(e){ if (S.hTurn !== luot) return; S.h = { name, preview, key: nk, error: 'Không tải được bài đã làm: ' + (e.message || e) }; }
@@ -2490,9 +2530,10 @@ function wrongItems(pick = 'all'){
     });
   }
   // kết quả ở các đề làm lại thầy đã xoá
-  pair.forEach(p => p.exam.questions.forEach(q => {
+  [...pair.values(), ...(S.h.extra || [])].forEach(p => p.exam.questions.forEach(q => {
     const k = qKey(p.exam, q), x = (S.h.rec || {})[k]; if (!x || q.type === 'es') return;
-    const r = slot(k); r.right = Math.max(r.right, x.r || 0);
+    const r = slot(k), id = p.exam.code + '_' + q.n; r.right = Math.max(r.right, x.r || 0);
+    if (!r.ids.includes(id)) r.ids.push(id);
     if (x.w > r.wrong && open(p)) add(r, p, q, x.w, x.a);
   }));
   return found.filter(({ r, w }) => r.w === w && (pick === 'all' || w.exam.code === pick)
@@ -2514,7 +2555,8 @@ function mineHTML(){
     : `<p class="hint" style="margin-top:14px">Không còn câu sai nào để luyện. Câu sai chỉ hiện ở các đề thầy cô đã cho xem đáp án.</p>`;
   const list = `<div class="mine">${H.items.map(({ sub, exam, key, videos }) => `<div class="mine-row"><div><div class="mine-t">${esc(exam.title)}</div><span class="hint">Mã ${esc(exam.code)}, nộp lúc ${fmtDate(sub.submittedAt)}</span>${sub.comment ? `<div class="comment"><strong>Nhận xét:</strong> ${esc(sub.comment)}</div>` : ''}${exam.showScore ? redoHTML(exam, key, sub) : ''}</div>
       <div class="row end">${exam.showScore ? `<span class="mine-score">${fmtNum(sub.score)} <small>/ ${fmtNum(sub.max != null ? sub.max : maxScore(exam))}</small></span>${sub.esPending > 0 ? '<span class="chip wait">Chờ chấm tự luận</span>' : ''}` : `<span class="hint">Chờ công bố điểm</span>`}${exam.showScore || exam.showAnswers ? `<button class="btn small" data-act="h-view" data-code="${esc(exam.code)}">Xem lại</button>` : ''}${videos ? `<button class="btn small primary" data-act="h-view" data-code="${esc(exam.code)}">▶ Video cần xem (${videos})</button>` : ''}</div></div>`).join('')}</div>`;
-  return `<p class="hint" style="margin-top:14px">Tìm thấy ${H.items.length} đề đã nộp của ${esc(H.name)}.</p>${H.preview ? setsHTML() : ''}${practice}<h3>Các bài đã nộp</h3>${list}`;
+  const arcList = (H.arc || []).length ? `<h3>Đề làm lại thầy cô đã xoá</h3><div class="mine">${H.arc.map(a => `<div class="mine-row"><div><div class="mine-t">${esc(a.title)}</div><span class="hint">Mã ${esc(a.code)}, nộp lúc ${fmtDate(a.at)}</span>${redoBox(a.cmp)}</div><div class="row end"><span class="mine-score">${fmtNum(a.score)} <small>/ ${fmtNum(a.max)}</small></span>${a.esPending > 0 ? '<span class="chip wait">Chờ chấm tự luận</span>' : ''}</div></div>`).join('')}</div>` : '';
+  return `<p class="hint" style="margin-top:14px">Tìm thấy ${H.items.length} đề đã nộp của ${esc(H.name)}.</p>${H.preview ? setsHTML() : ''}${practice}<h3>Các bài đã nộp</h3>${list}${arcList}`;
 }
 function viewMine(code){
   const it = (S.h.items || []).find(x => x.exam.code === code); if (!it) return;
@@ -2628,23 +2670,43 @@ function pMove(i){
 /* ---------------- bài luyện tập được giao ---------------- */
 function setEnd(st, pr){ const d = +st.duration || 0; return d && pr && pr.startedAt ? pr.startedAt + d * 60000 : null; }
 const setState = (st, now = Date.now()) => !SIM && st.openAt && now < st.openAt ? 'wait' : st.closeAt && now > st.closeAt ? 'closed' : 'open';
+/* bài luyện tập chọn từ kho câu sai: mỗi câu nhận ra nhờ ảnh đề, nên em sai câu đó ở đề nào
+   (đề gốc, đề làm lại, kể cả đề làm lại đã xoá) cũng nhận được câu */
+const idCode = id => String(id).slice(0, String(id).lastIndexOf('_'));
+function pickK(st, i){
+  if (st.imgs && st.imgs[i]) return st.imgs[i];
+  const id = String((st.items || [])[i]), code = idCode(id), n = id.slice(code.length + 1);
+  const E = (S.h.all || []).find(x => x.code === code) || ((S.h.items || []).find(x => x.exam.code === code) || {}).exam;
+  const q = E && (E.questions || []).find(x => String(x.n) === n);
+  return q ? qKey(E, q) : '';
+}
+function kHist(k){   // các lần em làm câu có ảnh k: lúc sai, lúc đúng ở đề, đáp án lần sai cuối, id các bản chép còn đề
+  const h = { w: [], r: [], ids: [], a: undefined, aAt: 0 };
+  const ex = new Map((S.h.items || []).map(x => [x.exam.code, x.exam]));
+  (S.h.tries || []).forEach(s => { const E = ex.get(s.code); if (!E || !s.perQ) return; E.questions.forEach((q, i) => {
+    if (qKey(E, q) !== k) return; const t = s.submittedAt || 0;
+    if (s.perQ[i] === 1) h.r.push(t); else if (s.perQ[i] === 0){ h.w.push(t); if (t > h.aAt){ h.aAt = t; h.a = s.answers ? s.answers[q.n] : undefined; } }
+  }); });
+  const x = (S.h.rec || {})[k]; if (x){ if (x.w){ h.w.push(x.w); if (x.w > h.aAt){ h.aAt = x.w; h.a = x.a; } } if (x.r) h.r.push(x.r); }
+  [...(S.h.all || []), ...ex.values()].forEach(E => (E.questions || []).forEach(q => { const id = E.code + '_' + q.n; if (q.type !== 'es' && qKey(E, q) === k && !h.ids.includes(id)) h.ids.push(id); }));
+  return h;
+}
 function pickIds(st){
-  const latest = new Map((S.h.items || []).map(it => [it.exam.code, it]));
-  return (st.items || []).filter(id => {
-    const [code, n] = String(id).split('_'); const it = latest.get(code); if (!it) return false;
-    const i = it.exam.questions.findIndex(q => String(q.n) === n);
-    if (i < 0) return false;
-    const x = (S.h.rec || {})[qKey(it.exam, it.exam.questions[i])] || {};
-    return !(it.sub.perQ && it.sub.perQ[i]) || x.w > (it.sub.submittedAt || 0);
+  const C = st.createdAt || 0;
+  return (st.items || []).filter((id, i) => {
+    const k = pickK(st, i); if (!k) return false;
+    const h = kHist(k); if (!h.ids.length) return false;
+    const wC = Math.max(0, ...h.w.filter(t => t <= C)), rC = Math.max(0, ...h.r.filter(t => t <= C));
+    return (wC > 0 && wC >= rC) || h.w.some(t => t > C);   // lúc giao em còn sai, hoặc sai lại sau đó
   });
 }
 function isDone(st, id){
   const pr = S.h.prog[st.id];
   if (pr && pr.items && pr.items[id] && pr.items[id].ok) return true;
   if (st.mode !== 'pick') return false;
-  const m = S.h.mastered && S.h.mastered[id]; if (!m) return false;
-  const it = (S.h.items || []).find(x => x.exam.code === String(id).split('_')[0]);
-  return !!(it && m > it.sub.submittedAt);
+  const i = (st.items || []).indexOf(id), k = i < 0 ? '' : pickK(st, i); if (!k) return false;
+  const h = kHist(k), last = Math.max(0, ...h.w);
+  return h.r.some(t => t > last) || h.ids.some(x => ((S.h.mastered || {})[x] || 0) > last);
 }
 function setDoneCount(st, total){
   if (st.mode === 'pick') return pickIds(st).filter(id => isDone(st, id)).length;
@@ -2687,10 +2749,13 @@ async function setItems(st){
   const out = [];
   if (st.mode === 'pick'){
     for (const id of pickIds(st)){
-      const [code, n] = id.split('_'); const it = latest.get(code);
-      const q = it.exam.questions.find(x => String(x.n) === n);
-      if (!q || !it.key || !it.key.answers) continue;
-      out.push({ id, exam: it.exam, q, k: it.key.answers[q.n], sol: (it.key.sol && it.key.sol[q.n]) || [], prev: it.sub.answers ? it.sub.answers[q.n] : undefined, untaken: false });
+      const k = pickK(st, st.items.indexOf(id)), h = kHist(k);
+      let p = null;   // đề để hiện câu: ưu tiên đề em đã làm
+      for (const cid of h.ids){ const it = latest.get(idCode(cid)); if (it && it.key && it.key.answers){ p = it; break; } }
+      if (!p) for (const cid of h.ids){ const r = await examPair(idCode(cid)); if (r.exam && r.key && r.key.answers){ p = r; break; } }
+      if (!p) continue;
+      const q = p.exam.questions.find(x => x.type !== 'es' && qKey(p.exam, x) === k); if (!q) continue;
+      out.push({ id, ids: h.ids, exam: p.exam, q, k: p.key.answers[q.n], sol: (p.key.sol && p.key.sol[q.n]) || [], prev: h.a, untaken: false });
     }
     return out;
   }
@@ -3094,7 +3159,7 @@ function videoTab(){
     ${vidReteach()}
     ${V.list.map(vidExam).join('')}` : '<div class="empty">Chưa có câu sai nào.</div>'}</section>`;
 }
-/* câu "Cần giảng lại": làm sai từ 2 đề làm lại mà chưa đúng. Đưa lên đầu trang để quay video trước; câu vẫn nằm nguyên trong đề của nó */
+/* câu "Cần giảng lại": em đã làm lại câu này mà vẫn sai, chưa đúng lại. Đưa lên đầu trang để quay video trước; câu vẫn nằm nguyên trong đề của nó */
 function vidReteach(){
   const by = new Map();
   S.vid.list.forEach(g => g.qs.forEach(x => {   // list xếp đề mới trước, nên đề gốc ghi đè sau cùng
@@ -3102,12 +3167,12 @@ function vidReteach(){
     const k = (x.q.q && x.q.q[0]) || g.E.code + '_' + x.q.n, r = by.get(k) || by.set(k, { who: new Map() }).get(k);
     r.g = g; r.x = x; bad.forEach(w => r.who.set(w.nk, w));
   }));
-  const has = r => vidParse(r.g.links[r.x.q.n]) ? 1 : 0, most = r => Math.max(...[...r.who.values()].map(w => w.again));
+  const has = r => vidParse(r.g.links[r.x.q.n]) ? 1 : 0, most = r => Math.max(...[...r.who.values()].map(w => w.lw || 0));
   const list = [...by.values()].sort((a, b) => has(a) - has(b) || b.who.size - a.who.size || most(b) - most(a));
   if (!list.length) return '<div id="vid-reteach"></div>';
   return `<div class="notice" id="vid-reteach" style="border-color:#b3261e"><strong style="color:#b3261e">Cần giảng lại: ${list.length} câu</strong> <span class="hint" style="display:inline">Nên quay video trước. ${list.filter(r => !has(r)).length} câu chưa có video.</span>
     ${list.map(r => `<div class="row" style="margin-top:10px">${r.x.q.q && r.x.q.q[0] ? `<img class="bank-thumb" data-ref="${esc(r.x.q.q[0])}" alt="Ảnh câu ${r.x.q.n}">` : ''}
-      <div style="flex:1 1 220px"><strong>${esc(r.g.E.title)}, câu ${r.x.q.n}</strong><div class="hint">${[...r.who.values()].map(w => `${esc(w.name)}: sai ở ${w.again} đề làm lại`).join(' · ')}</div></div>
+      <div style="flex:1 1 220px"><strong>${esc(r.g.E.title)}, câu ${r.x.q.n}</strong><div class="hint">${[...r.who.values()].map(w => `${esc(w.name)}: làm lại vẫn sai`).join(' · ')}</div></div>
       <span class="mark ${has(r) ? 'ok' : 'bad'}">${has(r) ? 'Đã có video' : 'Chưa có video'}</span>
       <button class="btn small" data-act="vid-goto" data-code="${esc(r.g.E.code)}" data-n="${r.x.q.n}">Tới câu này</button></div>`).join('')}</div>`;
 }
@@ -3213,8 +3278,9 @@ async function loadVid(){
     }
     list.forEach(g => g.qs.forEach(x => { const k = imgK(g.E, x.q); x.who.forEach(w => {
       const id = w.nk + '|' + k;
-      w.again = retakeStat(exams, subs, w.nk, k, firstAt.get(id) || 0).again;
-      w.need = w.again >= 2 && !((okAt.get(id) || 0) > (lastAt.get(id) || 0));
+      const first = firstAt.get(id) || 0, lastW = Math.max(lastAt.get(id) || 0, recOf(rec, w.nk, k).w || 0);   // cả đề làm lại đã xoá
+      w.lw = lastW;
+      w.need = !w.fixed && first > 0 && lastW > first && !((okAt.get(id) || 0) > lastW);
     }); }));
     await Promise.all(list.map(async g => { g.links = await vidLinks(g.E.code); }));
     await xem;
@@ -3446,16 +3512,19 @@ async function loadBank(){
         g.who.set(r.nk, w);
       });
     }));
-    const items = [];
+    const items = [], oldAll = oldestAt(exams), now = Date.now();
+    const redoEx = exams.filter(E => (isRetake(E) || (E.questions || []).some(q => isCopyQ(E, q, oldAll))) && !(E.closeAt && E.closeAt < now));
     byImg.forEach((g, k) => {
       g.who.forEach(w => { const x = recOf(rec, w.nk, k); w.right = Math.max(w.right, x.r || 0); if (x.w > w.at){ w.at = x.w; w.ans = x.a; } });
       const wrong = [...g.who.values()].filter(w => w.at && w.at >= w.right); if (!wrong.length) return;   // làm đúng rồi thì ra khỏi kho
+      wrong.forEach(w => { w.pend = redoEx.some(E => (E.createdAt || 0) > w.at && (!E.only || E.only === w.nk) && (E.questions || []).some(q => qKey(E, q) === k)); });
       const { E, q } = g.bad || g.first, key = keyBy.get(E.code);
       items.push({ id: E.code + '_' + q.n, E, q, k: key && key.answers ? key.answers[q.n] : undefined, sol: (key && key.sol && key.sol[q.n]) || [], wrong });
     });
     const order = new Map(exams.map((e, i) => [e.code, i]));
     items.sort((a, b) => order.get(a.E.code) - order.get(b.E.code) || a.E.questions.indexOf(a.q) - b.E.questions.indexOf(b.q));
     const B = S.bank;
+    B.trend = bankTrend(exams, subs, prac, rec, [...stu.values()]);
     B.items = items; B.psets = psets;
     B.students = [...stu.values()].map(r => ({ nk: r.nk, name: r.name })).sort((a, b) => a.name.localeCompare(b.name, 'vi'));
     if (B.st !== 'all' && !B.students.some(x => x.nk === B.st)) B.st = 'all';
@@ -3465,6 +3534,45 @@ async function loadBank(){
     B.loaded = true; B.loading = false; B.error = '';
   } catch(e){ S.bank.loading = false; S.bank.error = 'Không tải được kho câu sai: ' + (e.message || e); }
   paintBank();
+}
+/* số câu còn sai của từng em ở cuối mỗi tuần (tối đa 12 tuần gần nhất), dựng lại từ các lần làm bài, tự luyện và đề làm lại đã xoá */
+function bankTrend(exams, subs, prac, rec, stus){
+  const ev = new Map(), slot = (nk, k) => { const m = ev.get(nk) || ev.set(nk, new Map()).get(nk); return m.get(k) || m.set(k, { w: [], r: [] }).get(k); };
+  const exBy = new Map(exams.map(E => [E.code, E])), kOf = new Map();
+  exams.forEach(E => (E.questions || []).forEach(q => { if (q.type !== 'es') kOf.set(E.code + '_' + q.n, qKey(E, q)); }));
+  subs.forEach(s => { const E = exBy.get(s.code), nk = s.nameKey || normName(s.name); if (!E || s.status !== 'done' || !s.perQ || !nk) return;
+    E.questions.forEach((q, i) => { if (q.type === 'es') return; const x = slot(nk, qKey(E, q)), t = s.submittedAt || 0; if (s.perQ[i] === 1) x.r.push(t); else if (s.perQ[i] === 0) x.w.push(t); }); });
+  Object.entries(rec).forEach(([nk, p]) => Object.entries(p.k || {}).forEach(([k, x]) => { const y = slot(nk, k); if (x.w) y.w.push(x.w); if (x.r) y.r.push(x.r); (x.h || []).forEach(v => (v > 0 ? y.r : y.w).push(Math.abs(v))); }));
+  prac.forEach(p => Object.entries(p.mastered || {}).forEach(([id, t]) => { const k = kOf.get(id); if (k && t) slot(p.nameKey || p.id, k).r.push(t); }));
+  let t0 = Infinity; ev.forEach(m => m.forEach(x => x.w.forEach(t => { if (t && t < t0) t0 = t; })));
+  if (t0 === Infinity) return null;
+  const now = Date.now(), endOf = t => { const d = new Date(t); d.setHours(23, 59, 59, 999); d.setDate(d.getDate() + (7 - d.getDay()) % 7); return d.getTime(); };
+  const weeks = []; for (let e = endOf(t0); weeks.length < 200; e = endOf(e + 86400000)){ weeks.push(Math.min(e, now)); if (e >= now) break; }
+  const W = weeks.slice(-12);
+  const open = (x, T) => { const w = Math.max(0, ...x.w.filter(t => t <= T)), r = Math.max(0, ...x.r.filter(t => t <= T)); return w > 0 && w >= r; };
+  const rows = stus.filter(st => ev.has(st.nk)).sort((a, b) => a.name.localeCompare(b.name, 'vi'))
+    .map(st => ({ nk: st.nk, name: st.name, vals: W.map(T => [...ev.get(st.nk).values()].filter(x => open(x, T)).length) }))
+    .filter(r => r.vals.some(v => v > 0));
+  return rows.length ? { weeks: W, rows } : null;
+}
+function trendHTML(tr){
+  if (!tr) return '';
+  const W = tr.weeks, n = W.length, rows = tr.rows;
+  // mỗi em một hình nhỏ, chung thang số câu, để các đường không đè lên nhau
+  const wd = 260, ht = 150, L = 26, R = 14, T = 10, Bm = 24, pw = wd - L - R, ph = ht - T - Bm;
+  const max = Math.max(1, ...rows.flatMap(r => r.vals)), step = max <= 5 ? 1 : max <= 10 ? 2 : max <= 25 ? 5 : 10, top = Math.ceil(max / step) * step;
+  const x = i => L + (n === 1 ? pw / 2 : i * pw / (n - 1)), y = v => T + ph - v / top * ph;
+  const lab = t => { const d = new Date(t); return `${d.getDate()}/${d.getMonth() + 1}`; };
+  const grid = []; for (let v = 0; v <= top; v += step) grid.push(`<line x1="${L}" x2="${L + pw}" y1="${y(v)}" y2="${y(v)}" class="tr-grid"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" class="tr-ax">${v}</text>`);
+  const xl = [0, n - 1].filter((i, j, a) => a.indexOf(i) === j).map(i => `<text x="${x(i)}" y="${ht - 6}" text-anchor="${n === 1 ? 'middle' : i ? 'end' : 'start'}" class="tr-ax">${i === n - 1 ? 'Hôm nay' : lab(W[i])}</text>`).join('');
+  const panel = r => { const last = r.vals[n - 1], d = last - r.vals[0];
+    return `<div class="tr-panel"><div class="tr-head"><strong>${esc(r.name)}</strong> <span>còn ${last} câu${n > 1 && d ? ` (${d < 0 ? 'bớt' : 'thêm'} ${Math.abs(d)} so với ${lab(W[0])})` : ''}</span></div>
+      <svg viewBox="0 0 ${wd} ${ht}" class="tr-svg" role="img" aria-label="${esc(r.name)}: số câu sai còn lại theo tuần, hôm nay còn ${last} câu">${grid.join('')}${xl}
+      <polyline fill="none" class="tr-line" points="${r.vals.map((v, i) => `${x(i)},${y(v)}`).join(' ')}"/>
+      ${r.vals.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="4" class="tr-dot"/><circle cx="${x(i)}" cy="${y(v)}" r="11" fill="transparent"><title>${i === n - 1 ? 'Hôm nay' : 'Cuối tuần ' + lab(W[i])}: còn ${v} câu sai</title></circle>`).join('')}</svg></div>`; };
+  const table = `<details style="margin-top:6px"><summary>Xem dạng bảng</summary><div class="table-wrap"><table><thead><tr><th>Họ tên</th>${W.map((t, i) => `<th class="num">${i === n - 1 ? 'Hôm nay' : lab(t)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.name)}</td>${r.vals.map(v => `<td class="num">${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+  return `<div class="trend"><h3 style="margin:0 0 4px">Câu sai còn lại theo tuần</h3><p class="hint" style="margin:0 0 8px">Số câu mỗi em còn sai ở cuối mỗi tuần, ${n > 1 ? n + ' tuần gần nhất' : 'tuần này'}. Đường đi xuống là em đang sửa dần được câu sai. Rê chuột lên điểm để xem số.</p>
+    <div class="tr-grid-wrap">${rows.map(panel).join('')}</div>${table}</div>`;
 }
 function paintBank(){ if (S.view === 'teacher' && S.ttab === 'bank'){ $('#tpanel').innerHTML = bankTab(); hydrate($('#tpanel')); } }
 const pending = (it, nk) => it.wrong.some(w => nk === 'all' || w.nk === nk);
@@ -3487,6 +3595,7 @@ function bankTab(){
   const who = B.st === 'all' ? 'Mỗi em chỉ nhận những câu em đó làm sai và chưa làm lại đúng.' : `Chỉ giao cho ${esc((B.students.find(x => x.nk === B.st) || {}).name || '')}.`;
   return `<section class="block">
     <div class="row between"><h2 style="margin:0">Kho câu sai</h2><button class="btn small" data-act="bank-reload">${B.loading ? 'Đang tải…' : 'Tải lại'}</button></div>
+    ${trendHTML(B.trend)}
     <p class="hint" style="margin:8px 0 14px">Các câu học sinh còn sai. Em làm lại đúng, dù ở đề làm lại hay luyện ngay trong kho câu sai, thì câu tự ra khỏi kho của em đó. Đề làm lại xoá ngay sau khi các em nộp bài cũng được: câu đúng không quay lại, câu còn sai vẫn ở đây.</p>
     <div class="bank-filters">
       <label class="field">Học sinh<select class="input" id="bk-st"><option value="all">Tất cả học sinh (${allN} câu)</option>${B.students.map(x => `<option value="${esc(x.nk)}" ${B.st === x.nk ? 'selected' : ''}>${esc(x.name)} (${(B.items || []).filter(it => inExam(it) && pending(it, x.nk)).length} câu)</option>`).join('')}</select></label>
@@ -3507,9 +3616,9 @@ function bankTab(){
 }
 function bankRow(it){
   const B = S.bank, on = B.sel.has(it.id), q = it.q;
-  const chips = it.wrong.map(w => `<span class="chip bad">${esc(w.name)}: ${isFull(q, w.ans) ? 'chọn ' + esc(fmtAns(q, w.ans)) : 'bỏ trống'}</span>`).join('');
+  const chips = it.wrong.map(w => `<span class="chip ${w.pend ? 'wait' : 'bad'}">${esc(w.name)}: ${isFull(q, w.ans) ? 'chọn ' + esc(fmtAns(q, w.ans)) : 'bỏ trống'}${w.pend ? ' · đã vào đề làm lại' : ''}</span>`).join('');
   const now = Date.now();
-  const tags = (B.psets || []).filter(ps => ps.mode === 'pick' && setState(ps, now) !== 'closed' && (ps.items || []).includes(it.id))
+  const tags = (B.psets || []).filter(ps => ps.mode === 'pick' && setState(ps, now) !== 'closed' && ((ps.items || []).includes(it.id) || (ps.imgs || []).includes(qKey(it.E, it.q))))
     .map(ps => `<span class="chip info">Đã giao: ${esc(ps.title)}</span>`).join('');
   return `<div class="bank-row ${on ? 'sel' : ''}">
     <input type="checkbox" data-bank="${esc(it.id)}" ${on ? 'checked' : ''} aria-label="Chọn ${esc(it.E.title)}, câu ${q.n}">
@@ -3560,7 +3669,7 @@ async function bankAssign(){
   const ids = chosen.map(it => it.id);
   try {
     const id = await freeCode();
-    const doc = { id, code: id, title, mode: 'pick', items: ids, codes: [...new Set(ids.map(x => x.split('_')[0]))], counts: {}, students, studentNames: students ? targets.map(x => x.name) : null, openAt, closeAt, duration: Math.round(+durV), createdAt: Date.now(), teacher: LS.get('tt_teacher') || '' };
+    const doc = { id, code: id, title, mode: 'pick', items: ids, imgs: chosen.map(it => qKey(it.E, it.q)), codes: [...new Set(ids.map(x => x.split('_')[0]))], counts: {}, students, studentNames: students ? targets.map(x => x.name) : null, openAt, closeAt, duration: Math.round(+durV), createdAt: Date.now(), teacher: LS.get('tt_teacher') || '' };
     await S.be.set('psets', id, doc);
     B.sel = new Set(); B.title = ''; B.open = ''; B.close = ''; B.dur = 0;
     S.psets = undefined;
@@ -3850,6 +3959,7 @@ async function loadWrong(){
         const x = recOf(rec, nk, k); if (!x.w && !x.r) return;
         const m = wm.get(k) || wm.set(k, new Map()).get(k), r = m.get(nk) || m.set(nk, { nk, name: stu.get(nk) || rec[nk].n || nk, wrong: 0, right: 0, ids: new Set() }).get(nk);
         r.wrong = Math.max(r.wrong, x.w || 0); r.right = Math.max(r.right, x.r || 0);
+        if (x.t && x.v != null && (!r.last || x.t > r.last.at)) r.last = { at: x.t, v: x.v };   // lần làm gần nhất nằm ở đề đã xoá
         if (!stu.has(nk)) stu.set(nk, r.name);
       });
       const m = wm.get(k); if (m) m.forEach(r => r.ids.add(it.id));
@@ -3929,8 +4039,9 @@ function redoCmp(E, key, sub){
   });
   return c.n ? c : null;
 }
-function redoHTML(E, key, sub){
-  const c = redoCmp(E, key, sub); if (!c) return '';
+function redoHTML(E, key, sub){ return redoBox(redoCmp(E, key, sub)); }
+function redoBox(c){
+  if (!c) return '';
   const d = round2(c.now - c.before);
   return `<div class="notice redo-box"><strong>So với lần trước</strong> (trên ${c.n} câu đã làm): <strong>${fmtNum(c.before)}</strong> → <strong>${fmtNum(c.now)}</strong> / ${fmtNum(c.max)} điểm <span class="chip ${d > 0 ? 'ok' : d < 0 ? 'bad' : ''}">${d > 0 ? '+' : ''}${fmtNum(d)}</span>${c.wrong ? `<br>Đã sửa đúng <strong>${c.fixed}/${c.wrong}</strong> câu từng sai.` : ''}</div>`;
 }
@@ -3962,6 +4073,7 @@ async function qbEach(){
   const teacher = (d.teacher || LS.get('tt_teacher') || '').trim();
   if (!teacher){ toast('Nhập họ tên giáo viên ở khung Tạo đề phía trên trước.', 'err'); return; }
   if (d.openAt && d.closeAt && new Date(d.closeAt) <= new Date(d.openAt)){ toast('Giờ đóng đề phải sau giờ mở đề (khung Tạo đề).', 'err'); return; }
+  if (d.closeAt && new Date(d.closeAt).getTime() <= Date.now()){ toast('Giờ đóng đề ở khung Tạo đề đã qua, đề làm lại sẽ bị đóng ngay. Sửa hoặc xoá giờ đóng đề trước.', 'err'); return; }
   let exams, subs;
   try { [exams, subs] = await Promise.all([S.be.list('exams'), S.be.list('subs')]); }
   catch(e){ toast('Không tải được dữ liệu: ' + (e.message || e), 'err'); return; }
@@ -4211,6 +4323,7 @@ async function shuffleExams(){
       if (!(n >= 1 && n <= 50)) return 'Số đề tạo từ 1 đến 50.';
       const title = $('#sh-title').value.trim(); if (!title) return 'Nhập tên đề mới.';
       const teacher = (S.draft.teacher || LS.get('tt_teacher') || '').trim(); if (!teacher) return 'Nhập họ tên giáo viên ở khung Tạo đề phía trên trước.';
+      if (S.draft.closeAt && new Date(S.draft.closeAt).getTime() <= Date.now()) return 'Giờ đóng đề ở khung Tạo đề đã qua, đề tạo ra sẽ bị đóng ngay. Sửa hoặc xoá giờ đóng đề trước.';
       const pool = { mc: [], tf: [], sa: [] };
       items.forEach(it => { if (codes.includes(it.code) && pool[it.type]) pool[it.type].push(it); });
       const maxN = Math.min(...['mc', 'tf', 'sa'].map(k => t[k] ? Math.floor(pool[k].length / t[k]) : Infinity));
@@ -4222,7 +4335,7 @@ async function shuffleExams(){
     } });
   if (!ok || !plan) return;
   const ok2 = await modal({ title: 'Tạo đề mới?', kind: 'danger', ok: 'Tạo đề',
-    body: `Sẽ tạo ${plan.n} đề: “${plan.title} 1” đến “${plan.title} ${plan.n}”, mỗi đề ${plan.t.mc} trắc nghiệm, ${plan.t.tf} đúng/sai, ${plan.t.sa} trả lời ngắn. Dùng ${plan.used}/${plan.total} câu trong kho, không câu nào lặp lại giữa các đề.${plan.del ? ` Sau đó xoá ${plan.codes.length} đề nguồn cùng toàn bộ bài nộp của chúng.` : ''}${plan.del && (S.qb.exams || []).some(e => plan.codes.includes(e.code) && isRetake(e)) ? ' Lưu ý: trong đó có đề làm lại, không nên xoá vì sẽ mất lịch sử làm lại.' : ''}` });
+    body: `Sẽ tạo ${plan.n} đề: “${plan.title} 1” đến “${plan.title} ${plan.n}”, mỗi đề ${plan.t.mc} trắc nghiệm, ${plan.t.tf} đúng/sai, ${plan.t.sa} trả lời ngắn. Dùng ${plan.used}/${plan.total} câu trong kho, không câu nào lặp lại giữa các đề.${plan.del ? ` Sau đó xoá ${plan.codes.length} đề nguồn cùng toàn bộ bài nộp của chúng.` : ''}${plan.del && (S.qb.exams || []).some(e => plan.codes.includes(e.code) && isRetake(e)) ? ' Trong đó có đề làm lại: câu đúng/sai và điểm của các em vẫn được giữ.' : ''}` });
   if (!ok2) return;
   const d2 = S.draft, sc = d2.scoring;
   const base = {
@@ -4347,6 +4460,7 @@ document.addEventListener('click', async e => {
     case 'sim-size': S.simPhone = !!el.dataset.v; $('#sim').classList.toggle('phone', S.simPhone); $$('[data-act="sim-size"]').forEach(b => b.setAttribute('aria-pressed', String(!!b.dataset.v === S.simPhone))); break;
     case 'pv-exit': if (S.x && S.x.sess.preview && await modal({ title: 'Thoát xem thử?', body: 'Bài làm thử sẽ bị bỏ, không lưu lại.', ok: 'Thoát xem thử' })){ clearInterval(S.xTick); S.x = null; go('teacher'); } break;
     case 'export-all': exportAll(el); break;
+    case 'arc-view': arcView(); break;
     case 'h-load': loadMine(); break;
     case 'h-view': viewMine(el.dataset.code); break;
     case 'p-start': startPractice(); break;
