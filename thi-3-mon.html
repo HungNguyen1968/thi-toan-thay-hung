@@ -3,6 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#4F46E5">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Thầy Hùng">
 <title>Thi Online: Văn, Anh, Tin</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -120,6 +126,9 @@ body.exam #frames{top:0}
 }
 @media (max-width:420px){ .roles{grid-template-columns:1fr} .role{flex-direction:row;align-items:center} }
 @media (prefers-reduced-motion: reduce){ *{transition:none!important} }
+/* lời chúc chuỗi ngày học, hiện vài giây lần đầu vào trong ngày */
+.hc-toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;z-index:99;pointer-events:none;background:linear-gradient(135deg,#F59E0B,#EA580C 55%,#E11D48);color:#fff;font-weight:800;font-size:15px;padding:11px 18px;border-radius:99px;box-shadow:0 12px 30px rgba(234,88,12,.35);transition:opacity .35s,transform .35s;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+.hc-toast.on{opacity:1;transform:translate(-50%,0)}
 </style>
 </head>
 <body>
@@ -333,6 +342,29 @@ window.addEventListener('storage', e => {
   if (s && s.role === 'student') ME_KEYS.forEach(k => { if (!ls.get(k)) ls.set(k, s.raw); });
   if (s && s.role === 'teacher') T_KEYS.forEach(k => { if (!ss.get(k)) ss.set(k, s.t); });
   s ? enter() : showLogin();
+})();
+</script>
+<script>
+/* Chuỗi ngày học liên tiếp: chỉ lưu trên máy của em (localStorage), không gửi đi đâu. */
+(function(){
+  try {
+    var pad = function(n){ return (n < 10 ? '0' : '') + n; };
+    var ngay = function(d){ return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+    var now = new Date(), hom = ngay(now), qua = ngay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+    var s = JSON.parse(localStorage.getItem('hc_chuoi') || '{}') || {}, moi = false;
+    if (s.last !== hom){ s.n = s.last === qua ? (s.n || 0) + 1 : 1; s.last = hom; s.best = Math.max(s.best || 0, s.n); localStorage.setItem('hc_chuoi', JSON.stringify(s)); moi = true; }
+    window.HC_CHUOI = { n: s.n || 1, best: s.best || 1, moi: moi };
+  } catch(e){ window.HC_CHUOI = null; }
+})();
+
+/* Lần đầu vào trong ngày: chúc mừng chuỗi ngày học (chỉ để hiển thị). */
+(function(){
+  var c = window.HC_CHUOI; if (!c || !c.moi || c.n < 2) return;
+  var t = document.createElement('div'); t.className = 'hc-toast'; t.setAttribute('role', 'status');
+  t.textContent = '🔥 Ngày học thứ ' + c.n + ' liên tiếp! Giữ chuỗi nhé';
+  document.body.appendChild(t);
+  setTimeout(function(){ t.classList.add('on'); }, 600);
+  setTimeout(function(){ t.classList.remove('on'); setTimeout(function(){ t.remove(); }, 500); }, 4600);
 })();
 </script>
 </body>

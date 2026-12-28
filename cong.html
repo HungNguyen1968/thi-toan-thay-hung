@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#4F46E5">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Thầy Hùng">
 <title>Học cùng thầy Hùng</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -54,6 +59,18 @@
   .loi i{font-style:normal;font-size:28px}
   .loi p{font-weight:600;font-size:16px;line-height:1.45}
   .chu{margin-top:18px;max-width:1000px;color:var(--muted);font-size:14px;text-align:center;line-height:1.55}
+  .so{width:100%;max-width:1000px;margin-top:22px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .o{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:14px 16px;box-shadow:var(--shadow);min-width:0}
+  .o i{font-style:normal;font-size:30px;width:52px;height:52px;flex:none;display:grid;place-items:center;border-radius:16px}
+  .dem i{background:rgba(79,70,229,.12)} .chuoi i{background:rgba(249,115,22,.14)}
+  .o b{display:block;font-size:30px;font-weight:800;line-height:1.05;letter-spacing:-.02em}
+  .dem b{color:#4F46E5} .chuoi b{color:#EA580C}
+  @media (prefers-color-scheme: dark){ .dem b{color:#A5B4FC} .chuoi b{color:#FDBA74} }
+  .o span{display:block;font-size:13.5px;color:var(--muted);line-height:1.35;margin-top:2px}
+  .cai{margin-top:16px;display:inline-flex;align-items:center;gap:8px;font:inherit;font-weight:800;font-size:16px;color:#fff;background:var(--brand);border:0;border-radius:99px;padding:12px 22px;cursor:pointer;box-shadow:var(--shadow)}
+  .cai:active{transform:scale(.97)}
+  .ios{margin-top:14px;max-width:520px;text-align:center;font-size:14.5px;line-height:1.5;color:var(--ink);background:var(--surface);border:1px dashed var(--line);border-radius:14px;padding:10px 14px}
+  @media (max-width:520px){ .o{flex-direction:column;align-items:flex-start;gap:8px;padding:14px} .o i{width:42px;height:42px;font-size:24px;border-radius:13px} .o b{font-size:26px} }
   @media (prefers-reduced-motion: reduce){ *{transition:none!important;animation:none!important} }
 </style>
 </head>
@@ -64,6 +81,12 @@
     <h1>Học cùng <span>thầy Hùng</span></h1>
     <p class="phu">Hôm nay em muốn học gì?</p>
   </header>
+  <div class="so">
+    <div class="o dem" id="dem"><i>⏳</i><div><b id="dem-n">…</b><span id="dem-t">ngày nữa đến kỳ thi tốt nghiệp</span></div></div>
+    <div class="o chuoi"><i>🔥</i><div><b id="chuoi-n">1</b><span id="chuoi-t">ngày học liên tiếp</span></div></div>
+  </div>
+  <button class="cai" id="cai" type="button" hidden>📲 Cài vào điện thoại</button>
+  <p class="ios" id="ios" hidden>📲 Cài vào iPhone: bấm nút <b>Chia sẻ</b> (ô vuông có mũi tên lên) rồi chọn <b>Thêm vào MH chính</b>.</p>
   <div class="luoi">
     <a class="the toan" data-deco="∑π" href="https://hungnguyen1968.github.io/thi-toan-thay-hung/thi-toan.html">
       <span class="bieu">📐</span>
@@ -88,6 +111,43 @@
   <div class="loi"><i>💡</i><p id="loi">Mỗi ngày một ít, cuối năm thành nhiều.</p></div>
   <p class="chu">Lớp học online chỉ vào được khi thầy đã mở lớp. Em nên lưu trang này hoặc thêm ra màn hình điện thoại để lần sau vào nhanh.</p>
 <script>
+/* Chuỗi ngày học liên tiếp: chỉ lưu trên máy của em (localStorage), không gửi đi đâu. */
+(function(){
+  try {
+    var pad = function(n){ return (n < 10 ? '0' : '') + n; };
+    var ngay = function(d){ return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+    var now = new Date(), hom = ngay(now), qua = ngay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+    var s = JSON.parse(localStorage.getItem('hc_chuoi') || '{}') || {}, moi = false;
+    if (s.last !== hom){ s.n = s.last === qua ? (s.n || 0) + 1 : 1; s.last = hom; s.best = Math.max(s.best || 0, s.n); localStorage.setItem('hc_chuoi', JSON.stringify(s)); moi = true; }
+    window.HC_CHUOI = { n: s.n || 1, best: s.best || 1, moi: moi };
+  } catch(e){ window.HC_CHUOI = null; }
+})();
+
+  /* Đếm ngược: Bộ GD&ĐT dự kiến thi ngày 11 và 12/6/2027 (Quyết định 2308/QĐ-BGDĐT). Khi Bộ công bố lịch chính thức, chỉ cần sửa ngày ở dòng dưới. */
+  (function(){
+    var NGAY_THI = new Date(2027, 5, 11), CHU = '11/6/2027';
+    var t = new Date(), hom = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+    var con = Math.round((NGAY_THI - hom) / 864e5);
+    if (con > 0){ document.getElementById('dem-n').textContent = con + ' ngày'; document.getElementById('dem-t').textContent = 'đến kỳ thi tốt nghiệp · dự kiến ' + CHU; }
+    else if (con === 0){ document.getElementById('dem-n').textContent = 'Hôm nay'; document.getElementById('dem-t').textContent = 'thi tốt nghiệp. Chúc em làm bài thật tốt 🍀'; }
+    else document.getElementById('dem').hidden = true;
+    var c = window.HC_CHUOI;
+    if (c){
+      document.getElementById('chuoi-n').textContent = c.n + ' ngày';
+      document.getElementById('chuoi-t').textContent = c.n > 1 ? 'học liên tiếp · kỷ lục ' + c.best + ' ngày' : (c.best > 1 ? 'chuỗi mới · kỷ lục ' + c.best + ' ngày' : 'học liên tiếp · vào mỗi ngày để giữ chuỗi');
+    }
+  })();
+  /* Cài trang này vào điện thoại như một ứng dụng */
+  (function(){
+    var daCai = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
+    if (daCai) return;
+    var hoi = null, nut = document.getElementById('cai');
+    window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); hoi = e; nut.hidden = false; });
+    nut.addEventListener('click', function(){ if (!hoi) return; hoi.prompt(); hoi.userChoice.then(function(){ hoi = null; nut.hidden = true; }); });
+    window.addEventListener('appinstalled', function(){ nut.hidden = true; });
+    var ua = navigator.userAgent || '';
+    if (/iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) document.getElementById('ios').hidden = false;
+  })();
   /* Lời chào theo giờ và một câu động viên đổi theo ngày. Chỉ để hiển thị. */
   (function(){
     var h = new Date().getHours();
