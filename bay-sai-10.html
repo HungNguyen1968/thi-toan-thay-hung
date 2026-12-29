@@ -222,6 +222,17 @@ body.wide #app{max-width:1300px}
 .top li{margin:4px 0}
 .pt{text-decoration:none}.ds .chua{color:var(--muted)}
 </style>
+<style id="nhat-ky">
+.nkb{margin:10px 0 4px}
+.nk{margin-top:8px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.nkf{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.nkf label{font-weight:600;font-size:14px;display:flex;gap:8px;align-items:center}
+.nkf .input{padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
+.nks{margin:8px 0;font-size:14px}
+.nkn{margin:6px 0;border-top:1px dashed var(--line);padding-top:6px}.nkn summary{cursor:pointer;font-size:14px}
+.nkl{display:grid;grid-template-columns:44px 72px 1fr;gap:2px 8px;align-items:baseline;font-size:13.5px;padding:5px 2px;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+.nkl .g{font-variant-numeric:tabular-nums;color:var(--muted)}.nkl .lo{color:var(--muted);font-size:12.5px}.nkl a{font-weight:600}
+.nkl .kq{grid-column:2/4}.nkl.no .kq{color:var(--no)}.nkl.ok .kq{color:var(--ok)}
+</style>
 </head>
 <body>
 <main id="app"><p style="text-align:center;margin-top:40px">Đang tải…</p></main>
@@ -1391,12 +1402,80 @@ const FB = (() => {
   }
   async function list(){
     const out = []; let tok = '';
-    do { const r = await fetch(`${URL0}/bay_sai?pageSize=300&key=${K}${tok ? '&pageToken=' + encodeURIComponent(tok) : ''}`); if (!r.ok) throw new Error('Lỗi ' + r.status);
-      const j = await r.json(); (j.documents || []).forEach(d => { const id = d.name.split('/').pop(); if (id.startsWith('hs10_')) out.push(docOf(d)); }); tok = j.nextPageToken || ''; } while (tok);
+    const mask = ['name', 'cls', 'key', 'upd', 'vuot', 'dung', 'p'].map(f => '&mask.fieldPaths=' + f).join('');   // không tải mảng nhật ký e
+    out.nk = {};
+    do { const r = await fetch(`${URL0}/bay_sai?pageSize=300${mask}&key=${K}${tok ? '&pageToken=' + encodeURIComponent(tok) : ''}`); if (!r.ok) throw new Error('Lỗi ' + r.status);
+      const j = await r.json(); (j.documents || []).forEach(d => { const id = d.name.split('/').pop(); if (id.startsWith('hs10_')) out.push(docOf(d));
+        else if (id.startsWith('nk10_')){ const k = id.slice(5).split('_')[0]; (out.nk[k] = out.nk[k] || []).push(id); } }); tok = j.nextPageToken || ''; } while (tok);
     return out;
   }
   async function get(col, id){ const r = await fetch(`${URL0}/${col}/${encodeURIComponent(id)}?key=${K}`); if (!r.ok) return null; return docOf(await r.json()); }
-  return { push, pull, list, get, msg };
+  return { push, pull, list, get, msg, URL0, K, on, enc, docOf };
+})();
+
+/* ---------- Nhật ký làm bài: mỗi lần em chọn đáp án ghi một dòng, gửi về Firebase bay_sai/nk10_<tên>_<năm tháng>.
+   Tách theo tháng, mỗi tài liệu tối đa 2500 dòng (dưới giới hạn 1 MB của Firestore). Chỉ thêm vào cuối, không ghi đè; mất mạng thì giữ trên máy, lần sau gửi tiếp. ---------- */
+const NK = (() => {
+  const NKP = 'nk10_', QK = 'bs10_nk_cho', CK = 'bs10_nk_dem', TRUONG = ['name', 'cls', 'key', 'thang', 'upd'];
+  const docBase = 'projects/thi-online-toan-thayhung/databases/(default)/documents/bay_sai/';
+  let cho = [], dem = {}, timer = 0, busy = false;
+  try { cho = JSON.parse(ls.get(QK) || '[]') || []; } catch(e){ cho = []; }
+  try { dem = JSON.parse(ls.get(CK) || '{}') || {}; } catch(e){ dem = {}; }
+  const thang = ms => { const d = new Date(ms); return d.getFullYear() * 100 + d.getMonth() + 1; };
+  const luu = () => { ls.set(QK, JSON.stringify(cho)); ls.set(CK, JSON.stringify(dem)); };
+  const hen = (ms = 1500) => { clearTimeout(timer); timer = setTimeout(gui, ms); };
+  function add(e){
+    const me = meInfo(); if (!me || !me.key) return;
+    const t = Date.now(), th = thang(t), k2 = me.key + '|' + th; dem[k2] = (dem[k2] || 0) + 1;
+    const phan = Math.floor((dem[k2] - 1) / 2500) + 1;
+    cho.push({ t, id: e.id, k: e.k, h: e.h, d: e.d, a: String(e.a || '').length > 160 ? '' : String(e.a || ''), th, doc: `${NKP}${me.key}_${th}${phan > 1 ? '_' + phan : ''}` });
+    if (cho.length > 1500) cho = cho.slice(-1500);
+    luu(); hen();
+  }
+  const dong = e => ({ t: e.t, id: e.id, k: e.k, h: e.h, d: e.d, a: e.a });
+  async function gui(){
+    if (busy || !cho.length || !FB.on) return;
+    const me = meInfo(); if (!me || !me.key) return;
+    busy = true;
+    const goi = cho.slice(), nhom = {};
+    goi.forEach(e => (nhom[e.doc] = nhom[e.doc] || { th: e.th, es: [] }).es.push(e));
+    const meta = th => ({ name: FB.enc(me.name), cls: FB.enc(me.cls), key: FB.enc(me.key), thang: FB.enc(th), upd: FB.enc(Date.now()) });
+    let ok = false;
+    try {
+      const writes = Object.entries(nhom).map(([doc, g]) => ({ update: { name: docBase + doc, fields: meta(g.th) }, updateMask: { fieldPaths: TRUONG },
+        updateTransforms: [{ fieldPath: 'e', appendMissingElements: { values: g.es.map(e => FB.enc(dong(e))) } }] }));
+      const r = await fetch(`${FB.URL0}:commit?key=${FB.K}`, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ writes }) });
+      ok = r.ok;
+    } catch(e){ ok = false; }
+    if (!ok){
+      /* cách dự phòng: đọc tài liệu tháng, gộp (bỏ dòng trùng), ghi lại cả tài liệu */
+      try {
+        ok = true;
+        for (const [doc, g] of Object.entries(nhom)){
+          const u = `${FB.URL0}/bay_sai/${encodeURIComponent(doc)}?key=${FB.K}`, r0 = await fetch(u);
+          let cu = [];
+          if (r0.ok){ const d0 = FB.docOf(await r0.json()); cu = (d0 && Array.isArray(d0.e)) ? d0.e : []; }
+          else if (r0.status !== 404){ ok = false; break; }
+          const co = new Set(cu.map(c => c.t + '|' + c.id)), moi = cu.concat(g.es.filter(e => !co.has(e.t + '|' + e.id)).map(dong));
+          const body = { fields: { ...meta(g.th), e: { arrayValue: { values: moi.map(x => FB.enc(x)) } } } };
+          const r1 = await fetch(u, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+          if (!r1.ok){ ok = false; break; }
+        }
+      } catch(e){ ok = false; }
+    }
+    if (ok){ cho = cho.filter(e => !goi.includes(e)); luu(); }
+    busy = false;
+    if (cho.length) hen(ok ? 1500 : 30000);
+  }
+  addEventListener('pagehide', () => { if (cho.length) gui(); });
+  addEventListener('online', () => hen(500));
+  /* thầy đọc nhật ký của một em (các tài liệu theo tháng) */
+  async function doc(ids){
+    const all = await Promise.all(ids.map(async id => { const r = await fetch(`${FB.URL0}/bay_sai/${encodeURIComponent(id)}?key=${FB.K}`); if (!r.ok) return []; const d = FB.docOf(await r.json()); return (d && Array.isArray(d.e)) ? d.e : []; }));
+    const seen = new Set();
+    return all.flat().filter(e => e && e.t && !seen.has(e.t + '|' + e.id) && seen.add(e.t + '|' + e.id)).sort((a, b) => b.t - a.t);
+  }
+  return { add, gui, doc, cho: () => cho.length };
 })();
 
 /* Thầy đã đăng nhập ở trang chung thì có nút xem tiến độ cả lớp */
@@ -1473,7 +1552,7 @@ function qBlock(q, o){
     el.querySelector('.c3').innerHTML = `<div class="ct">Lời giải đúng</div><ol class="giai">${q.giai.map(g => `<li>${M(g)}</li>`).join('')}</ol><div class="meo"><b>💡 Mẹo tránh bẫy</b><p>${M(q.meo)}</p></div>`;
     const c4 = el.querySelector('.c4'); c4.hidden = false;
     c4.innerHTML = `<div class="ct bh">⚠️ 3 bẫy hay gặp ở câu này</div><div class="traps">${q.opts.map((x, j) => x.ok ? '' : `<div class="tb${j === i ? ' me' : ''}"><div class="th"><b class="lt">${L[j]}</b><span>${M(x.t)}</span>${j === i ? '<em>em chọn</em>' : ''}</div><p>${M(x.why)}</p></div>`).join('')}</div>`;
-    o.on && o.on(ok);
+    o.on && o.on(ok, q.opts[i]);
   });
   return el;
 }
@@ -1519,7 +1598,8 @@ function trap(id){
     <article class="card big" style="--c:${S.c}"><div class="chip">Câu gốc · ${k + 1}/${list.length}</div>${t.kho ? '<div class="chip kho">📌 Từ kho câu sai</div>' : ''}<div id="q0"></div>
     <div id="more" hidden><button class="btn primary wide" id="b3">🔁 Luyện 3 câu tương tự (đổi số)</button></div><div id="vs"></div>
     <div class="nav2">${k > 0 ? `<a class="btn" href="#b=${list[k - 1].id}">← Bẫy trước</a>` : '<span></span>'}${k < list.length - 1 ? `<a class="btn" href="#b=${list[k + 1].id}">Bẫy tiếp →</a>` : `<a class="btn" href="#p=${S.k}">Về ${S.ten}</a>`}</div></article>`;
-  $('#q0').appendChild(qBlock(q, { ten: t.ten, hoi: hoiBay(t), onHoi: ok => { if (ok) rec(id, p => { p.d = 1; }); }, on: ok => { rec(id, p => { p.n++; if (ok) p.o = 1; }); $('#more').hidden = false; } }));
+  let hk = -1;
+  $('#q0').appendChild(qBlock(q, { ten: t.ten, hoi: hoiBay(t), onHoi: ok => { hk = ok ? 1 : 0; if (ok) rec(id, p => { p.d = 1; }); }, on: (ok, op) => { NK.add({ id, k: 'g', h: hk, d: ok ? 1 : 0, a: ok ? '' : op && op.t }); rec(id, p => { p.n++; if (ok) p.o = 1; }); $('#more').hidden = false; } }));
   $('#b3').addEventListener('click', () => variants(t));
   scrollTo(0, 0);
 }
@@ -1529,7 +1609,8 @@ function variants(t){
   box.innerHTML = '<h3 class="vh">3 câu tương tự</h3>';
   for (let j = 0; j < 3; j++){
     const q = make(t, base + j * 104729);
-    box.appendChild(qBlock(q, { mini: 1, head: `<div class="chip sm">Câu tương tự ${j + 1}</div>`, on: ok => {
+    box.appendChild(qBlock(q, { mini: 1, head: `<div class="chip sm">Câu tương tự ${j + 1}</div>`, on: (ok, op) => {
+      NK.add({ id: t.id, k: 't', h: -1, d: ok ? 1 : 0, a: ok ? '' : op && op.t });
       done++; if (ok) right++;
       if (done === 3){
         rec(t.id, p => { p.b = Math.max(p.b || 0, right); });
@@ -1550,7 +1631,9 @@ function tron(){
   const box = $('#mix');
   pick.forEach((t, j) => {
     const q = make(t, r.int(1, 1e8)), S = secOf(t);
-    box.appendChild(qBlock(q, { mini: 1, ten: t.ten, hoi: hoiBay(t, r), head: `<div class="chip sm" style="--c:${S.c}">Câu ${j + 1} · ${S.ten}</div>`, on: ok => {
+    let hk = -1;
+    box.appendChild(qBlock(q, { mini: 1, ten: t.ten, hoi: hoiBay(t, r), head: `<div class="chip sm" style="--c:${S.c}">Câu ${j + 1} · ${S.ten}</div>`, onHoi: ok => { hk = ok ? 1 : 0; }, on: (ok, op) => {
+      NK.add({ id: t.id, k: 'm', h: hk, d: ok ? 1 : 0, a: ok ? '' : op && op.t });
       done++; if (ok) right++;
       if (done === 10){ box.insertAdjacentHTML('beforeend', `<div class="score ${right >= 7 ? 'ok' : 'no'}">Em đúng <b>${right}/10</b> câu. ${right >= 9 ? 'Xuất sắc! 🎉' : right >= 7 ? 'Khá lắm! 👍' : 'Xem lại các bẫy đã mắc nhé 💪'}</div><button class="btn primary wide" data-go="tron">🎲 Trộn 10 câu khác</button>`); }
     } }));
@@ -1601,8 +1684,40 @@ async function thay(){
     const i = +tr.dataset.i, x = ds[i], row = $(`tr[data-c="${i}"]`); row.hidden = !row.hidden; if (row.hidden) return;
     row.firstElementChild.innerHTML = SECTIONS.map(S => { const ts = trapsOf(S.k), p = x.p || {};
       const lam = ts.filter(t => p[t.id]), chua = ts.length - lam.length;
-      return `<div class="ds"><b>${S.ic} ${S.ten}</b> ${lam.map(t => { const q = p[t.id], v = q.o && (q.b || 0) >= 2; return `<a class="pt ${v ? 'ok' : 'no'}" href="#b=${t.id}">${v ? '✓' : '✗'} ${esc(t.ten)}</a>`; }).join('')}<small class="chua">${lam.length ? '· ' : ''}chưa làm ${chua}/${ts.length} bẫy</small></div>`; }).join('') + '<p class="hint">✓ đã vượt · ✗ làm rồi, còn mắc</p>';
+      return `<div class="ds"><b>${S.ic} ${S.ten}</b> ${lam.map(t => { const q = p[t.id], v = q.o && (q.b || 0) >= 2; return `<a class="pt ${v ? 'ok' : 'no'}" href="#b=${t.id}">${v ? '✓' : '✗'} ${esc(t.ten)}</a>`; }).join('')}<small class="chua">${lam.length ? '· ' : ''}chưa làm ${chua}/${ts.length} bẫy</small></div>`; }).join('') + '<p class="hint">✓ đã vượt · ✗ làm rồi, còn mắc</p>'
+      + `<button class="btn nkb" data-i="${i}">📜 Nhật ký làm bài</button><div class="nkv"></div>`;
   });
+  $('#tv').addEventListener('click', async e => {
+    const b = e.target.closest('.nkb'); if (!b) return;
+    const x = ds[+b.dataset.i], box = b.nextElementSibling, ids = (L0.nk || {})[x.key || normName(x.name)] || [];
+    if (!ids.length){ box.innerHTML = '<p class="hint">Chưa có nhật ký. Nhật ký ghi từ khi trang có tính năng này, mỗi lần em chọn đáp án là một dòng.</p>'; return; }
+    box.innerHTML = '<p class="hint">Đang tải nhật ký…</p>';
+    let es; try { es = await NK.doc(ids); } catch(err){ box.innerHTML = '<p class="hint">Không tải được nhật ký. Kiểm tra mạng rồi bấm lại.</p>'; return; }
+    nkVe(box, es, '');
+  });
+}
+
+/* nhật ký của một em: tóm tắt, lọc theo ngày, nhóm theo ngày (mới nhất trước) */
+const ngay = ms => { const d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const THU = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
+const LOAI = { g: 'Câu gốc', t: 'Tương tự', m: 'Trộn' };
+function nkVe(box, all, loc){
+  const es = loc ? all.filter(e => ngay(e.t) === loc) : all, cacNgay = [...new Set(all.map(e => ngay(e.t)))];
+  const dung = es.filter(e => e.d).length, hoi = es.filter(e => e.h === 0 || e.h === 1), hoiDung = hoi.filter(e => e.h === 1).length;
+  const nhom = {}; es.forEach(e => (nhom[ngay(e.t)] = nhom[ngay(e.t)] || []).push(e));
+  const tenBay = id => { const t = TRAPS.find(x => x.id === id); return t ? esc(t.ten) : id; };
+  const gio = ms => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  const ngVN = k => { const [y, m, d] = k.split('-'); return `${THU[new Date(+y, +m - 1, +d).getDay()]}, ${d}/${m}/${y}`; };
+  box.innerHTML = `<div class="nk">
+    <div class="nkf"><label>Lọc ngày <input type="date" class="input nkd" value="${loc}" min="${cacNgay[cacNgay.length - 1] || ''}" max="${cacNgay[0] || ''}"></label>${loc ? '<button class="btn small nka">Xem tất cả</button>' : ''}</div>
+    <p class="nks">${loc ? '' : `Vào làm <b>${cacNgay.length}</b> ngày · `}<b>${es.length}</b> câu · đúng <b>${dung}</b>${es.length ? ` (${Math.round(100 * dung / es.length)}%)` : ''}${hoi.length ? ` · đoán đúng chỗ bẫy <b>${hoiDung}/${hoi.length}</b>` : ''}</p>
+    ${es.length ? Object.keys(nhom).map((k, j) => { const g = nhom[k], gd = g.filter(e => e.d).length;
+      return `<details class="nkn"${j < 2 ? ' open' : ''}><summary><b>${ngVN(k)}</b> · ${g.length} câu, đúng ${gd}</summary>${g.map(e => `<div class="nkl ${e.d ? 'ok' : 'no'}"><span class="g">${gio(e.t)}</span><span class="lo">${LOAI[e.k] || ''}</span><a href="#b=${esc(e.id)}">${tenBay(e.id)}</a><span class="kq">${e.h === 1 ? '🪤✓ ' : e.h === 0 ? '🪤✗ ' : ''}${e.d ? '✅ đúng' : '❌ sai' + (e.a ? ': chọn ' + M(e.a) : '')}</span></div>`).join('')}</details>`; }).join('') : '<p class="hint">Ngày này em không làm câu nào.</p>'}
+    <p class="hint">🪤✓ / 🪤✗: em đoán đúng / sai chỗ bẫy trước khi chọn đáp án.</p></div>`;
+  const inp = box.querySelector('.nkd'); inp.addEventListener('change', () => nkVe(box, all, inp.value));
+  const a = box.querySelector('.nka'); if (a) a.addEventListener('click', () => nkVe(box, all, ''));
+}
+function _boQua(){
 }
 
 /* ---------- điều hướng ---------- */
@@ -1627,6 +1742,7 @@ window.addEventListener('hashchange', route);
 function boot(){
   route();
   /* lấy tiến độ trên Firebase về (đổi máy không mất), rồi xem có phải thầy không */
+  NK.gui();
   Promise.all([FB.pull(), kiemThay()]).then(([doi, gv]) => { if ((doi || gv) && !/^#?(b=|tron)/.test(location.hash)) route(); });
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
