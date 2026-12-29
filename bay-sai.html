@@ -95,6 +95,7 @@ a{color:inherit}
 .fig .sg{font-size:19px;font-weight:800}
 .fig.bbt{max-width:420px}
 .opts{display:grid;gap:9px;margin-top:12px}
+.opts[hidden]{display:none}
 .opt{display:flex;align-items:center;gap:10px;text-align:left;min-height:52px;padding:9px 12px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);cursor:pointer;font-size:15.5px;transition:border-color .15s,background .15s,transform .1s}
 .opt:hover:not([disabled]){border-color:var(--ac);transform:translateY(-1px)}
 .opt>.lt{flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:var(--ac-soft);color:var(--ac);font-weight:800}
@@ -192,11 +193,39 @@ body.wide #app{max-width:1300px}
 :root{--bay:#B91C1C}
 @media (prefers-color-scheme: dark){ :root{--bay:#FDA4AF} }
 @media (prefers-reduced-motion: reduce){ *{transition:none!important;scroll-behavior:auto!important} }
+
+/* ---- "bẫy ở đâu" trước khi chọn đáp án ---- */
+.hoi{margin-top:14px;padding:14px;border-radius:16px;background:var(--no-soft);border:1.5px dashed var(--no)}
+.hq{font-size:16px;margin-bottom:10px}
+.hcs{display:grid;gap:8px}
+.hc{display:flex;align-items:center;gap:10px;text-align:left;min-height:46px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;font:inherit;font-size:15px;transition:border-color .15s,background .15s}
+.hc>b{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--no);color:#fff;font-size:14px}
+.hc:not(:disabled):hover{border-color:var(--no)}
+.hc.right{border-color:var(--ok);background:var(--ok-soft)}.hc.right>b{background:var(--ok)}
+.hc.wrong{border-color:var(--no);background:var(--no-soft)}
+.hc:disabled{cursor:default}.hc:disabled:not(.right):not(.wrong){opacity:.6}
+.hkq:empty{display:none}.hkq{margin-top:10px;font-weight:700;font-size:14.5px}.hkq.ok{color:var(--ok)}.hkq.no{color:#B45309}
+.opts.hien{animation:hien .35s ease}
+@keyframes hien{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.q.done .hoi{padding:10px 12px}.q.done .hq{font-size:14px;margin-bottom:6px}.q.done .hc{min-height:38px;font-size:13.5px;padding:6px 10px}.q.done .hc:not(.right):not(.wrong){display:none}
+/* ---- trang thầy ---- */
+.thay{margin:14px 0}
+.tw{overflow-x:auto}
+.tbl{width:100%;border-collapse:collapse;font-size:14.5px}
+.tbl th{text-align:left;font-size:13px;color:var(--muted);padding:8px 6px;border-bottom:2px solid var(--line)}
+.tbl td{padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl tr.hs{cursor:pointer}.tbl tr.hs:hover td{background:var(--ok-soft)}
+.tbl td.no{color:var(--no);font-weight:800}
+.ds{margin:6px 0 10px;line-height:2}
+.pt{display:inline-block;margin:2px 4px 2px 0;padding:1px 9px;border-radius:999px;font-size:12.5px;line-height:1.8;background:var(--line);color:var(--muted);opacity:.75}
+.pt.ok{background:var(--ok-soft);color:var(--ok);opacity:1;font-weight:700}.pt.no{background:var(--no-soft);color:var(--no);opacity:1;font-weight:700}
+.top li{margin:4px 0}
+.pt{text-decoration:none}.ds .chua{color:var(--muted)}
 </style>
 </head>
 <body>
 <main id="app"><p style="text-align:center;margin-top:40px">Đang tải…</p></main>
-<script defer>
+<script defer id="bs-core">
 /* ===== Bẫy sai Giải tích 12: phần lõi (sinh câu, vẽ hình). Không dùng DOM để chạy được cả khi tự kiểm. ===== */
 const BS = (function(){
 'use strict';
@@ -1321,6 +1350,62 @@ T({ id: 'tt8', tp: 'to', kho: 1, ten: 'Đọc "trên 130 người" thành "từ 
     chk: { nA, nB, pa, pb, ga, gb, P, G, ca, cb, ans: S.m }, ok: NS.m < S.m && new Set([S.m, NS.m, second, S.m + ca + cb]).size === 4 };
 }});
 
+/* ---------- "Bẫy ở đâu?": 2 ý nhiễu cho mỗi bẫy (ý đúng là tên bẫy). Ý nhiễu là lỗi có thật ở dạng gần đó nhưng KHÔNG mắc ở câu này. ---------- */
+const HOI = {
+  dd1: ['Quên điều kiện xác định của hàm số', 'Nhầm công thức đạo hàm của x³'],
+  dd2: ['Tính sai đạo hàm của f(x)', 'Quên điều kiện xác định của hàm số'],
+  dd3: ['Quên điều kiện xác định của hàm số', 'Nhầm công thức đạo hàm của x³'],
+  ct1: ['Tính sai đạo hàm f′(x)', 'Quên điều kiện xác định của hàm số'],
+  ct2: ['Tính sai đạo hàm của x³ − 12x', 'Quên điều kiện xác định của hàm số'],
+  ct3: ['Quên nhân 3 khi đạo hàm x³', 'Quên điều kiện xác định của hàm số'],
+  gt1: ['Tính sai đạo hàm y′', 'Quên điều kiện xác định của hàm số'],
+  gt2: ['Quên điều kiện x ≠ 0', 'Tính sai đạo hàm của 25/x'],
+  gt3: ['Đổi nhầm xentimét sang mét', 'Quên nhân chiều cao khi tính thể tích'],
+  tc1: ['Quên điều kiện của căn thức', 'Nhầm tiệm cận đứng với tiệm cận xiên'],
+  tc2: ['Đếm cả nghiệm mẫu trùng nghiệm tử', 'Nhầm tiệm cận ngang với tiệm cận xiên'],
+  tc3: ['Quên √(x²) = |x| khi x → −∞', 'Nhầm tiệm cận xiên với tiệm cận ngang'],
+  ks1: ['Nhầm đồ thị hàm bậc ba với hàm bậc bốn', 'Quên điều kiện xác định của hàm số'],
+  ks2: ['Đọc bảng biến thiên như của hàm bậc bốn', 'Quên điều kiện xác định của phương trình'],
+  ks3: ['Tính sai giới hạn khi x → ±∞', 'Quên tìm tiệm cận ngang'],
+  nh1: ['Quên cộng hằng số C', 'Nhầm nguyên hàm với tích phân có cận'],
+  nh2: ['Quên cộng hằng số C', 'Đổi biến nhưng không đổi cận'],
+  nh3: ['Quên trị tuyệt đối trong ln', 'Đổi biến nhưng không đổi cận'],
+  tp1: ['Đổi biến nhưng không đổi cận', 'Tích phân hằng số quên nhân (b − a)'],
+  tp2: ['Đưa trị tuyệt đối ra ngoài tích phân', 'Đổi biến nhưng không đổi cận'],
+  tp3: ['Đưa trị tuyệt đối ra ngoài tích phân', 'Tích phân hằng số quên nhân (b − a)'],
+  ud1: ['Quên nhân π khi tính diện tích', 'Phần trên và dưới trục hoành triệt tiêu nhau'],
+  ud2: ['Quên nhân π khi tính diện tích', 'Lấy nhầm hàm trên và hàm dưới'],
+  ud3: ['Phần trên và dưới trục hoành triệt tiêu nhau', 'Lấy nhầm hàm trên và hàm dưới'],
+  tt1: ['Đổi nhầm km/h sang m/s', 'Quên quãng đường ban đầu khi tích phân'],
+  tt2: ['Đổi nhầm giờ sang phút', 'Quên điều kiện t ≤ 12'],
+  tt3: ['Đổi nhầm mét sang xentimét', 'Tính diện tích bằng công thức tam giác'],
+  tt4: ['Đổi nhầm nghìn đồng sang triệu đồng', 'Lấy cả số sản phẩm âm'],
+  tt5: ['Đổi nhầm phút sang giờ', 'Lấy cận tích phân từ 1 thay vì từ 0'],
+  tt6: ['Đếm cả bộ 3 đỉnh thẳng hàng', 'Tính sai số cạnh của đa giác'],
+  tc4: ['Quên √(x²) = |x| khi x → −∞', 'Tính sai tiệm cận ngang'],
+  ks4: ['Nhầm "song song Ox" với "song song Oy"', 'Tính sai đạo hàm của x⁴'],
+  nh4: ['Quên chia cho hệ số của x', 'Quên trị tuyệt đối trong ln'],
+  ml1: ['Quên đổi chiều bất đẳng thức khi cơ số nhỏ hơn 1', 'Tính sai đạo hàm của hàm số'],
+  cd6: ['Quên 1/3 khi tính thể tích', 'Lấy cạnh bên làm đường cao'],
+  cd7: ['Quên trị tuyệt đối khi tính côsin', 'Nhầm trung điểm với trọng tâm'],
+  tt7: ['Cộng thay vì nhân khi chọn hai bước', 'Cho một bạn vừa làm tổ trưởng vừa làm tổ phó'],
+  tt8: ['Đổi nhầm tấn sang kilôgam', 'Nhầm giá thuê xe với số người xe chở được'],
+  ox1: ['Quên trị tuyệt đối khi tính độ dài', 'Tính sai tích có hướng'],
+  ox2: ['Nhầm vectơ pháp tuyến với vectơ chỉ phương', 'Đổi chỗ điểm và vectơ chỉ phương'],
+  ox3: ['Nhầm hình chiếu với điểm đối xứng', 'Sai dấu tâm mặt cầu'],
+  ox4: ['Nhầm hình chiếu với điểm đối xứng', 'Sai dấu tâm mặt cầu'],
+  ox5: ['Quên trị tuyệt đối trong khoảng cách', 'Nhầm hình chiếu với điểm đối xứng'],
+  ox6: ['Sai dấu tâm mặt cầu', 'Hai mặt phẳng song song chưa cùng hệ số'],
+  ox7: ['Quên căn trong công thức khoảng cách', 'Sai dấu tâm mặt cầu'],
+  cd1: ['Sai diện tích tam giác đều', 'Dùng AB thay cho AO ở góc nhị diện'],
+  cd2: ['Chọn sai hình chiếu khi tính góc', 'Quên trừ khối chóp ở các góc'],
+  cd3: ['Quên 1/3 khi tính thể tích', 'Sai diện tích tam giác đều'],
+  cd4: ['Quên 1/3 khi tính thể tích', 'Sai diện tích tam giác đều'],
+  cd5: ['Quên 1/3 khi tính thể tích', 'Chọn sai hình chiếu khi tính góc với đáy']
+};
+TRAPS.forEach(t => { if (!t.hoi && HOI[t.id]) t.hoi = [t.ten, ...HOI[t.id]]; });
+/*BAY-MOI: bẫy mới thêm ở dưới dòng này (skill "bẫy hay gặp"). Mỗi bẫy có id mới, có hoi: [tên bẫy, nhiễu 1, nhiễu 2]. */
+
 /* ---------- hình minh họa cho từng bẫy (cột Hình). FX[id](chk) -> SVG/HTML ---------- */
 const hl = (x1, y1, x2, y2) => [x1, y1, x2, y2];
 function signTable(xs, sg, kl){
@@ -1435,8 +1520,8 @@ return { SECTIONS, TOPICS, TRAPS, make, rng, plot, bbt };
 if (typeof module !== 'undefined') module.exports = BS;
 
 </script>
-<script defer>
-/* ===== Bẫy sai Toán 12: giao diện. Tiến độ chỉ lưu trên máy em (localStorage), không gửi đi đâu. ===== */
+<script defer id="bs-ui">
+/* ===== Bẫy sai Toán 12: giao diện. Tiến độ lưu trên máy em (localStorage) và gửi bản sao về Firebase trang Thi Toán (bộ bay_sai) để thầy xem. ===== */
 (function(){
 'use strict';
 const { SECTIONS, TOPICS, TRAPS, make } = BS;
@@ -1445,12 +1530,67 @@ const app = $('#app');
 const KEY = 'bs_tien_do', KTEN = 'bs_ten';
 const ls = { get: k => { try { return localStorage.getItem(k); } catch(e){ return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch(e){} } };
 let P = {}; try { P = JSON.parse(ls.get(KEY) || '{}') || {}; } catch(e){ P = {}; }
-const save = () => ls.set(KEY, JSON.stringify(P));
+const ss = { get: k => { try { return sessionStorage.getItem(k); } catch(e){ return null; } } };
+const save = () => { ls.set(KEY, JSON.stringify(P)); FB.push(); };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-function ten(){
-  const t = ls.get(KTEN); if (t) return t;
-  try { const me = JSON.parse(ls.get('mt_me') || 'null'); if (me && me.name) return me.name; } catch(e){}
-  return '';
+function normName(s){ return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80); }
+/* em là ai: đăng nhập ở trang chung (thi-toan.html) trước, rồi đến tên em tự nhập */
+function meInfo(){
+  if (ss.get('bs_teacher_ok')) return null;   // thầy đang đăng nhập thì không ghi tiến độ của em nào
+  try { const me = JSON.parse(ls.get('mt_me') || 'null'); if (me && me.name) return { name: me.name, cls: me.cls || '', key: me.key || normName(me.name) }; } catch(e){}
+  try { const me = JSON.parse(ls.get('bs_student') || 'null'); if (me && me.name) return { name: me.name, cls: me.cls || '', key: normName(me.name) }; } catch(e){}
+  const t = ls.get(KTEN); return t ? { name: t, cls: '', key: normName(t) } : null;
+}
+function ten(){ const m = meInfo(); return m ? m.name : ''; }
+
+/* ---------- Firebase trang Thi Toán: mỗi em một dòng bay_sai/hs_<tên>; lỗi mạng thì vẫn học bình thường ---------- */
+const FB = (() => {
+  const URL0 = 'https://firestore.googleapis.com/v1/projects/thi-online-toan-thayhung/databases/(default)/documents';
+  const K = 'AIzaSyBlSLK8KP6TpgMp72FyOSWuE262dfn9vgk';
+  const on = /^https?:$/.test(location.protocol) || location.protocol === 'file:';
+  const enc = v => typeof v === 'number' ? { integerValue: String(Math.round(v)) } : typeof v === 'boolean' ? { booleanValue: v } : v && typeof v === 'object' ? { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, enc(x)])) } } : { stringValue: String(v ?? '') };
+  const dec = v => { if (!v) return null; if ('stringValue' in v) return v.stringValue; if ('integerValue' in v) return +v.integerValue; if ('doubleValue' in v) return v.doubleValue; if ('booleanValue' in v) return v.booleanValue; if ('mapValue' in v){ const o = {}; for (const [k, x] of Object.entries(v.mapValue.fields || {})) o[k] = dec(x); return o; } if ('arrayValue' in v) return (v.arrayValue.values || []).map(dec); return null; };
+  const docOf = d => dec({ mapValue: { fields: d.fields || {} } });
+  let timer = 0, state = '';
+  async function send(){
+    const me = meInfo(); if (!me || !me.key || !on) return;
+    const vuot = TRAPS.filter(t => qua(t.id)).length, dung = TRAPS.reduce((s, t) => s + diem(t.id), 0);
+    const body = { fields: { name: enc(me.name), cls: enc(me.cls), key: enc(me.key), upd: enc(Date.now()), vuot: enc(vuot), dung: enc(dung), p: enc(P) } };
+    try { const r = await fetch(`${URL0}/bay_sai/hs_${encodeURIComponent(me.key)}?key=${K}`, { method: 'PATCH', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); state = r.ok ? 'ok' : 'err'; }
+    catch(e){ state = 'err'; }
+    const el = document.getElementById('fbst'); if (el) el.textContent = msg();
+  }
+  const push = () => { clearTimeout(timer); timer = setTimeout(send, 1200); };
+  const msg = () => !meInfo() ? 'Em nhập tên để thầy xem được tiến độ.' : state === 'err' ? 'Chưa gửi được cho thầy (mất mạng?). Máy vẫn giữ tiến độ, lần sau sẽ gửi lại.' : 'Tiến độ lưu trên máy này và gửi về cho thầy.';
+  /* mở trang: lấy bản trên Firebase, gộp với bản trên máy (lấy kết quả tốt hơn), để đổi máy không mất */
+  async function pull(){
+    const me = meInfo(); if (!me || !me.key || !on) return false;
+    try {
+      const r = await fetch(`${URL0}/bay_sai/hs_${encodeURIComponent(me.key)}?key=${K}`); if (!r.ok) return false;
+      const d = docOf(await r.json()), q = (d && d.p) || {}; let doi = false, them = false;
+      for (const id in q){ const a = P[id] || {}, b = q[id] || {}, m = {};
+        for (const f of ['o', 'b', 'n', 'd']){ m[f] = Math.max(+a[f] || 0, +b[f] || 0); if (m[f] > (+a[f] || 0)) doi = true; if (m[f] > (+b[f] || 0)) them = true; }
+        P[id] = m; }
+      for (const id in P) if (!q[id]) them = true;
+      ls.set(KEY, JSON.stringify(P)); if (them) push(); return doi;
+    } catch(e){ return false; }
+  }
+  async function list(){
+    const out = []; let tok = '';
+    do { const r = await fetch(`${URL0}/bay_sai?pageSize=300&key=${K}${tok ? '&pageToken=' + encodeURIComponent(tok) : ''}`); if (!r.ok) throw new Error('Lỗi ' + r.status);
+      const j = await r.json(); (j.documents || []).forEach(d => { const id = d.name.split('/').pop(); if (id.startsWith('hs_')) out.push(docOf(d)); }); tok = j.nextPageToken || ''; } while (tok);
+    return out;
+  }
+  async function get(col, id){ const r = await fetch(`${URL0}/${col}/${encodeURIComponent(id)}?key=${K}`); if (!r.ok) return null; return docOf(await r.json()); }
+  return { push, pull, list, get, msg };
+})();
+
+/* Thầy đã đăng nhập ở trang chung thì có nút xem tiến độ cả lớp */
+let THAY = false;
+async function kiemThay(){
+  const h = ss.get('bs_teacher_ok'); if (!h) return false;
+  try { const c = await FB.get('config', 'teacher'); THAY = !!(c && c.hash && c.hash === h); } catch(e){ THAY = false; }
+  return THAY;
 }
 const inFrame = (() => { try { return window.top !== window; } catch(e){ return true; } })();
 
@@ -1467,8 +1607,26 @@ const topicOf = t => TOPICS.find(x => x.k === t.tp), secOf = t => SECTIONS.find(
 const trapsOf = sk => TRAPS.filter(t => topicOf(t).s === sk);
 const diem = id => { const p = P[id]; return p ? (p.o ? 1 : 0) + (p.b || 0) : 0; };   // mỗi bẫy 4 câu: gốc + 3 tương tự
 const qua = id => { const p = P[id]; return !!(p && p.o && (p.b || 0) >= 2); };
-function rec(id, f){ P[id] = Object.assign({ o: 0, b: 0, n: 0 }, P[id]); f(P[id]); save(); }
+function rec(id, f){ P[id] = Object.assign({ o: 0, b: 0, n: 0, d: 0 }, P[id]); f(P[id]); save(); }
 const L = 'ABCD';
+
+/* "Bẫy ở đâu?": 1 ý đúng là bẫy chính của câu, 2 ý nhiễu là bẫy của dạng gần nó (cùng chủ đề trước, rồi cùng phần).
+   Bẫy nào có sẵn t.hoi = [đúng, nhiễu 1, nhiễu 2] thì dùng luôn. */
+function hoiBay(t, r){
+  let ch;
+  if (Array.isArray(t.hoi) && t.hoi.length >= 3) ch = t.hoi.slice(0, 3);
+  else {
+    const same = TRAPS.filter(x => x !== t && x.tp === t.tp), near = TRAPS.filter(x => x !== t && x.tp !== t.tp && topicOf(x).s === topicOf(t).s);
+    const h = hash(t.id), pool = [...same, ...near].map(x => x.ten).filter((v, i, a) => v !== t.ten && a.indexOf(v) === i);
+    const pick = [];
+    const ns = Math.min(same.length, pool.length); if (ns) pick.push(pool[h % ns]);
+    const st = (h >>> 3) % Math.max(1, pool.length);
+    for (let k = 0; pick.length < 2 && k < pool.length; k++){ const v = pool[(st + k) % pool.length]; if (!pick.includes(v)) pick.push(v); }
+    ch = [t.ten, ...pick];
+  }
+  const ord = r ? r.shuffle([0, 1, 2]) : [[0, 1, 2], [1, 0, 2], [2, 0, 1], [1, 2, 0], [0, 2, 1], [2, 1, 0]][hash(t.id + 'h') % 6];
+  return { ch: ord.map(i => ch[i]), k: ord.indexOf(0) };
+}
 
 /* ---------- một câu hỏi: 3 cột đề | hình | lời giải, hàng cuối là 3 bẫy ---------- */
 function qBlock(q, o){
@@ -1476,9 +1634,20 @@ function qBlock(q, o){
   const hinh = q.fig ? `<div class="hinh">${M(q.fig)}</div>` : '';
   const hinhA = q.figA ? `<div class="hinh hA">${M(q.figA)}</div>` : '';
   el.innerHTML = `<div class="c1"><div class="ct">Đề bài</div>${o.head || ''}<div class="de">${M(q.de)}</div>${hinh ? `<div class="qfig">${hinh}</div>` : ''}
-      <div class="opts">${q.opts.map((x, i) => `<button class="opt" data-i="${i}"><b class="lt">${L[i]}</b><span>${M(x.t)}</span></button>`).join('')}</div><div class="vd"></div></div>
+      ${o.hoi ? `<div class="hoi"><div class="hq">🪤 Trước khi giải: theo em, <b>bẫy của câu này nằm ở đâu?</b></div><div class="hcs">${o.hoi.ch.map((c, i) => `<button class="hc" data-h="${i}"><b>${i + 1}</b><span>${M(esc(c))}</span></button>`).join('')}</div><div class="hkq"></div></div>` : ''}
+      <div class="opts"${o.hoi ? ' hidden' : ''}>${q.opts.map((x, i) => `<button class="opt" data-i="${i}"><b class="lt">${L[i]}</b><span>${M(x.t)}</span></button>`).join('')}</div><div class="vd"></div></div>
     <div class="c2"><div class="ct">Hình</div>${hinh}</div><div class="c3"></div>
     <div class="c4" hidden></div>`;
+  if (o.hoi) el.querySelector('.hcs').addEventListener('click', e => {
+    const b = e.target.closest('.hc'); if (!b || el.dataset.hoi) return;
+    el.dataset.hoi = 1; const i = +b.dataset.h, ok = i === o.hoi.k;
+    el.querySelectorAll('.hc').forEach((x, j) => { x.disabled = true; if (j === o.hoi.k) x.classList.add('right'); });
+    if (!ok) b.classList.add('wrong');
+    el.querySelector('.hkq').innerHTML = ok ? '✅ Em nhìn ra đúng bẫy! Giờ chọn đáp án, nhớ né bẫy đó nhé.' : '⚠️ Bẫy chính là ý tô xanh. Giờ chọn đáp án, nhớ né bẫy đó nhé.';
+    el.querySelector('.hkq').className = 'hkq ' + (ok ? 'ok' : 'no');
+    const op = el.querySelector('.opts'); op.hidden = false; op.classList.add('hien');
+    o.onHoi && o.onHoi(ok);
+  });
   el.querySelector('.opts').addEventListener('click', e => {
     const b = e.target.closest('.opt'); if (!b || el.dataset.done) return;
     el.dataset.done = 1; el.classList.add('done'); const i = +b.dataset.i, ok = !!q.opts[i].ok;
@@ -1502,16 +1671,17 @@ function home(){
   <header class="hero">${inFrame ? '' : '<a class="home" href="cong.html">← Trang chính</a>'}
     <span class="hi">🪤 Học từ lỗi sai</span>
     <h1>Bẫy sai <span>Toán 12</span></h1>
-    <p class="lede">Mỗi câu là một <b>bẫy hay gặp</b> khi thi. Em chọn đáp án trước, rồi xem vì sao dễ sai, lời giải đúng và mẹo nhớ. Mỗi bẫy có câu gốc và 3 câu tương tự đổi số.</p>
+    <p class="lede">Mỗi câu là một <b>bẫy hay gặp</b> khi thi. Em đoán <b>bẫy nằm ở đâu</b>, rồi chọn đáp án, sau đó mới xem vì sao dễ sai, lời giải đúng và mẹo nhớ. Mỗi bẫy có câu gốc và 3 câu tương tự đổi số.</p>
   </header>
-  <div class="me card"><div>Em: <b>${t ? esc(t) : 'chưa có tên'}</b> · đã làm đúng <b>${dung}/${tong}</b> câu
+  ${ss.get('bs_teacher_ok') ? '' : `<div class="me card"><div>Em: <b>${t ? esc(t) : 'chưa có tên'}</b> · đã làm đúng <b>${dung}/${tong}</b> câu
     <div class="bar"><i style="width:${(100 * dung / tong).toFixed(1)}%"></i></div></div>
-    <div class="row"><button class="btn" data-go="kq">📋 Kết quả của em</button><button class="btn ghost" data-go="ten">✏️ ${t ? 'Đổi tên' : 'Nhập tên'}</button></div></div>
+    <div class="row"><button class="btn" data-go="kq">📋 Kết quả của em</button>${ls.get('mt_me') ? '' : `<button class="btn ghost" data-go="ten">✏️ ${t ? 'Đổi tên' : 'Nhập tên'}</button>`}</div></div>`}
+  ${THAY ? '<button class="btn primary wide thay" data-go="thay">📊 Thầy xem tiến độ cả lớp</button>' : ''}
   <div class="secs">${SECTIONS.map(S => { const ts = trapsOf(S.k), n = ts.length, d = ts.reduce((s, x) => s + diem(x.id), 0);
     return `<button class="sec" style="--c:${S.c}" data-go="p=${S.k}"><span class="ic">${S.ic}</span><b>${S.ten}</b><span class="mo">${S.mo}</span>
       <span class="cnt"><b>${n}</b> dạng bẫy · <b>${4 * n}</b> câu</span><span class="bar"><i style="width:${(100 * d / (4 * n)).toFixed(1)}%"></i></span><span class="mo">Đúng ${d}/${4 * n} câu</span></button>`; }).join('')}</div>
   <button class="btn primary wide" data-go="tron">🎲 Trộn 10 câu ngẫu nhiên</button>
-  <p class="foot">Tiến độ chỉ lưu trên máy này. Chúc em tránh hết bẫy! 💪</p>`;
+  <p class="foot"><span id="fbst">${FB.msg()}</span> Chúc em tránh hết bẫy! 💪</p>`;
 }
 
 /* ---------- một phần ---------- */
@@ -1535,7 +1705,7 @@ function trap(id){
     <article class="card big" style="--c:${S.c}"><div class="chip">Câu gốc · ${k + 1}/${list.length}</div>${t.kho ? '<div class="chip kho">📌 Từ kho câu sai</div>' : ''}<div id="q0"></div>
     <div id="more" hidden><button class="btn primary wide" id="b3">🔁 Luyện 3 câu tương tự (đổi số)</button></div><div id="vs"></div>
     <div class="nav2">${k > 0 ? `<a class="btn" href="#b=${list[k - 1].id}">← Bẫy trước</a>` : '<span></span>'}${k < list.length - 1 ? `<a class="btn" href="#b=${list[k + 1].id}">Bẫy tiếp →</a>` : `<a class="btn" href="#p=${S.k}">Về ${S.ten}</a>`}</div></article>`;
-  $('#q0').appendChild(qBlock(q, { ten: t.ten, on: ok => { rec(id, p => { p.n++; if (ok) p.o = 1; }); $('#more').hidden = false; } }));
+  $('#q0').appendChild(qBlock(q, { ten: t.ten, hoi: hoiBay(t), onHoi: ok => { if (ok) rec(id, p => { p.d = 1; }); }, on: ok => { rec(id, p => { p.n++; if (ok) p.o = 1; }); $('#more').hidden = false; } }));
   $('#b3').addEventListener('click', () => variants(t));
   scrollTo(0, 0);
 }
@@ -1566,7 +1736,7 @@ function tron(){
   const box = $('#mix');
   pick.forEach((t, j) => {
     const q = make(t, r.int(1, 1e8)), S = secOf(t);
-    box.appendChild(qBlock(q, { mini: 1, ten: t.ten, head: `<div class="chip sm" style="--c:${S.c}">Câu ${j + 1} · ${S.ten}</div>`, on: ok => {
+    box.appendChild(qBlock(q, { mini: 1, ten: t.ten, hoi: hoiBay(t, r), head: `<div class="chip sm" style="--c:${S.c}">Câu ${j + 1} · ${S.ten}</div>`, on: ok => {
       done++; if (ok) right++;
       if (done === 10){ box.insertAdjacentHTML('beforeend', `<div class="score ${right >= 7 ? 'ok' : 'no'}">Em đúng <b>${right}/10</b> câu. ${right >= 9 ? 'Xuất sắc! 🎉' : right >= 7 ? 'Khá lắm! 👍' : 'Xem lại các bẫy đã mắc nhé 💪'}</div><button class="btn primary wide" data-go="tron">🎲 Trộn 10 câu khác</button>`); }
     } }));
@@ -1590,8 +1760,35 @@ function doiTen(){
   const d = document.createElement('dialog'); d.className = 'dlg';
   d.innerHTML = `<form method="dialog"><h3>✏️ Tên của em</h3><input class="input" maxlength="40" value="${esc(ten())}" placeholder="Họ và tên"><div class="row"><button class="btn primary" value="ok">Lưu</button><button class="btn ghost" value="">Huỷ</button></div></form>`;
   document.body.appendChild(d);
-  d.addEventListener('close', () => { if (d.returnValue === 'ok'){ const v = d.querySelector('input').value.trim(); if (v) ls.set(KTEN, v); route(); } d.remove(); });
+  d.addEventListener('close', () => { if (d.returnValue === 'ok'){ const v = d.querySelector('input').value.trim(); if (v){ ls.set(KTEN, v); FB.pull().then(() => { FB.push(); route(); }); } } d.remove(); });
   d.showModal(); d.querySelector('input').focus();
+}
+
+/* ---------- thầy xem tiến độ cả lớp (đọc bay_sai trên Firebase) ---------- */
+const tg = ms => { if (!ms) return ''; const d = new Date(ms); return d.toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }); };
+async function thay(){
+  app.innerHTML = `<nav class="crumb"><a href="#">← Trang bẫy</a><span>Tiến độ cả lớp</span></nav><header class="shead" style="--c:#16A34A"><span class="ic">📊</span><div><h2>Tiến độ cả lớp</h2><p>Vượt bẫy = đúng câu gốc và ít nhất 2/3 câu tương tự. Bấm tên em để xem từng bẫy.</p></div></header><div id="tv" class="card">Đang tải…</div>`;
+  if (!THAY && !(await kiemThay())){ $('#tv').innerHTML = 'Chỉ thầy xem được trang này. Thầy đăng nhập ở trang Thi Toán rồi mở tab Bẫy sai.'; return; }
+  let L0;
+  try { L0 = await FB.list(); } catch(e){ $('#tv').innerHTML = 'Không tải được. Kiểm tra mạng rồi bấm lại <button class="btn" data-go="thay">Tải lại</button>'; return; }
+  const ds = L0.filter(x => x && x.name).map(x => { const p = x.p || {}, my = id => p[id] || null;
+      const vuot = TRAPS.filter(t => { const q = my(t.id); return q && q.o && (q.b || 0) >= 2; }), mac = TRAPS.filter(t => { const q = my(t.id); return q && !(q.o && (q.b || 0) >= 2); });
+      return { ...x, vuot, mac, doan: TRAPS.filter(t => my(t.id) && my(t.id).d).length, lam: TRAPS.filter(t => my(t.id)).length }; })
+    .sort((a, b) => (a.cls || '').localeCompare(b.cls || '', 'vi') || a.name.localeCompare(b.name, 'vi'));
+  if (!ds.length){ $('#tv').innerHTML = 'Chưa có em nào làm bẫy.'; return; }
+  const dem = {}; ds.forEach(x => x.mac.forEach(t => dem[t.id] = (dem[t.id] || 0) + 1));
+  const top = Object.entries(dem).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const N = TRAPS.length;
+  $('#tv').innerHTML = `<div class="tw"><table class="tbl"><thead><tr><th>Em</th><th>Đã vượt</th><th>Còn mắc</th><th>Đoán đúng bẫy</th><th>Lần cuối</th></tr></thead><tbody>${ds.map((x, i) => `<tr class="hs" data-i="${i}"><td><b>${esc(x.name)}</b>${x.cls ? ` <small>${esc(x.cls)}</small>` : ''}</td><td><b>${x.vuot.length}</b>/${N}</td><td class="${x.mac.length ? 'no' : ''}">${x.mac.length}</td><td>${x.doan}/${x.lam}</td><td><small>${tg(x.upd)}</small></td></tr><tr class="ct2" data-c="${i}" hidden><td colspan="5"></td></tr>`).join('')}</tbody></table></div>
+    ${top.length ? `<h4>Bẫy cả lớp còn mắc nhiều nhất</h4><ol class="top">${top.map(([id, n]) => { const t = TRAPS.find(x => x.id === id); return t ? `<li><a href="#b=${id}">${esc(t.ten)}</a> <small>(${esc(topicOf(t).ten)}) · ${n} em</small></li>` : ''; }).join('')}</ol>` : ''}
+    <button class="btn" data-go="thay">🔄 Tải lại</button>`;
+  $('#tv').addEventListener('click', e => {
+    const tr = e.target.closest('tr.hs'); if (!tr) return;
+    const i = +tr.dataset.i, x = ds[i], row = $(`tr[data-c="${i}"]`); row.hidden = !row.hidden; if (row.hidden) return;
+    row.firstElementChild.innerHTML = SECTIONS.map(S => { const ts = trapsOf(S.k), p = x.p || {};
+      const lam = ts.filter(t => p[t.id]), chua = ts.length - lam.length;
+      return `<div class="ds"><b>${S.ic} ${S.ten}</b> ${lam.map(t => { const q = p[t.id], v = q.o && (q.b || 0) >= 2; return `<a class="pt ${v ? 'ok' : 'no'}" href="#b=${t.id}">${v ? '✓' : '✗'} ${esc(t.ten)}</a>`; }).join('')}<small class="chua">${lam.length ? '· ' : ''}chưa làm ${chua}/${ts.length} bẫy</small></div>`; }).join('') + '<p class="hint">✓ đã vượt · ✗ làm rồi, còn mắc</p>';
+  });
 }
 
 /* ---------- điều hướng ---------- */
@@ -1601,17 +1798,24 @@ function route(){
   if (h.startsWith('p=')) section(h.slice(2));
   else if (h.startsWith('b=')) trap(h.slice(2));
   else if (h === 'tron') tron();
+  else if (h === 'thay') thay();
   else home();
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-go]'); if (!b) return;
   const g = b.dataset.go;
   if (g === 'kq') ketqua(); else if (g === 'ten') doiTen();
+  else if (g === 'thay'){ if (location.hash === '#thay') thay(); else location.hash = 'thay'; }
   else if (g === 'tron'){ if (location.hash === '#tron') tron(); else location.hash = 'tron'; }
   else location.hash = g;
 });
 window.addEventListener('hashchange', route);
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', route); else route();
+function boot(){
+  route();
+  /* lấy tiến độ trên Firebase về (đổi máy không mất), rồi xem có phải thầy không */
+  Promise.all([FB.pull(), kiemThay()]).then(([doi, gv]) => { if ((doi || gv) && !/^#?(b=|tron)/.test(location.hash)) route(); });
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
 
 </script>
