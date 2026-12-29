@@ -23,8 +23,8 @@
   --on:#FFFFFF;
   --font:"Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --bar:66px; color-scheme:light;
-  --m1:#4F46E5; --m2:#EA580C; --m3:#0D9488; --m4:#16A34A; --m5:#7C3AED; --m6:#059669;
-  --g1:linear-gradient(135deg,#3B82F6,#4F46E5); --g2:linear-gradient(135deg,#F59E0B,#EA580C 55%,#E11D48); --g3:linear-gradient(135deg,#10B981,#0D9488); --g5:linear-gradient(135deg,#A855F7,#7C3AED 55%,#4F46E5); --g4:linear-gradient(135deg,#22C55E,#16A34A 55%,#0F766E); --g6:linear-gradient(135deg,#34D399,#059669 55%,#0E7490);
+  --m1:#4F46E5; --m2:#EA580C; --m3:#0D9488; --m4:#16A34A; --m5:#7C3AED; --m6:#059669; --m7:#0891B2;
+  --g1:linear-gradient(135deg,#3B82F6,#4F46E5); --g2:linear-gradient(135deg,#F59E0B,#EA580C 55%,#E11D48); --g3:linear-gradient(135deg,#10B981,#0D9488); --g5:linear-gradient(135deg,#A855F7,#7C3AED 55%,#4F46E5); --g4:linear-gradient(135deg,#22C55E,#16A34A 55%,#0F766E); --g6:linear-gradient(135deg,#34D399,#059669 55%,#0E7490); --g7:linear-gradient(135deg,#22D3EE,#0891B2 55%,#1D4ED8);
   --hero:linear-gradient(135deg,#3B82F6 0%,#4F46E5 55%,#7C3AED 100%); --deco:"∑π";
 }
 @media (prefers-color-scheme: dark){
@@ -86,6 +86,7 @@ a{color:inherit}
 .error{color:var(--red);font-size:14px;font-weight:600;min-height:20px;margin:4px 0 0}
 .bay-link{display:flex;align-items:center;gap:12px;margin-top:18px;padding:14px 16px;border-radius:18px;text-decoration:none;color:#fff;background:var(--g4);box-shadow:0 10px 24px rgba(22,163,74,.28)}
 .bay-link.cd-link{margin-top:10px;background:var(--g5);box-shadow:0 10px 24px rgba(124,58,237,.26)}
+.bay-link.b10-link{margin-top:10px;background:var(--g7);box-shadow:0 10px 24px rgba(8,145,178,.26)}
 .bay-link>span:first-child{font-size:28px}.bay-link small{opacity:.92;font-size:13.5px}.bay-link i{margin-left:auto;font-style:normal;font-size:22px;font-weight:800}
 .cheer{text-align:center;color:var(--muted);font-size:14px;margin:22px 8px 0}
 :focus-visible{outline:3px solid var(--pen);outline-offset:2px}
@@ -112,7 +113,8 @@ body.exam #frames{top:0}
 #frames iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--paper)}
 .badge{background:#E11D48;color:#fff;border-radius:99px;font-size:12px;font-weight:800;min-width:22px;padding:1px 6px;line-height:18px;text-align:center;box-shadow:0 0 0 2px var(--surface)}
 .badge[hidden]{display:none}
-@media (max-width:1000px){ .logo span{display:none} }
+@media (max-width:1240px){ .tab{padding:8px 12px;font-size:15px;gap:6px} }
+@media (max-width:1000px){ .logo span{display:none} .tab .full{display:none} .tab .short{display:inline} .tab .lg{display:none} .tab{padding:7px 10px} }
 /* Điện thoại: một hàng gọn, mỗi mục là một ô có biểu tượng ở trên, chữ ở dưới. */
 @media (max-width:700px){
   :root{--bar:64px}
@@ -130,7 +132,8 @@ body.exam #frames{top:0}
   .out .t2{display:block}
   .out .t3{display:none}
 }
-@media (max-width:420px){ .roles{grid-template-columns:1fr} .role{flex-direction:row;align-items:center} }
+@media (max-width:420px){ .roles{grid-template-columns:1fr} .role{flex-direction:row;align-items:center}
+  .mbar{gap:4px;padding:0 4px} .tabs{gap:3px} .tab{font-size:10.5px;letter-spacing:-.3px;padding:5px 1px} .tab .ic{font-size:18px} .tab .nh{font-size:10px} .out{padding:4px 5px;font-size:11px} }
 @media (prefers-reduced-motion: reduce){ *{transition:none!important} }
 /* lời chúc chuỗi ngày học, hiện vài giây lần đầu vào trong ngày */
 .hc-toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;z-index:99;pointer-events:none;background:linear-gradient(135deg,#F59E0B,#EA580C 55%,#E11D48);color:#fff;font-weight:800;font-size:15px;padding:11px 18px;border-radius:99px;box-shadow:0 12px 30px rgba(234,88,12,.35);transition:opacity .35s,transform .35s;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
@@ -143,9 +146,9 @@ body.exam #frames{top:0}
   <section class="hero">
     <span class="hi">👋 Chào em!</span>
     <h1>Thi Toán Online</h1>
-    <p class="lede">Đăng nhập một lần, dùng được cả 6 mục: Thi Toán, Đề 9-10 điểm, Học, Bẫy sai, Chuyên đề 12 và Chuyên đề 10.</p>
+    <p class="lede">Đăng nhập một lần, dùng được cả 7 mục: Thi Toán, Đề 9-10 điểm, Học, Bẫy sai 12, Bẫy sai 10, Chuyên đề 12 và Chuyên đề 10.</p>
     <div class="subs">
-      <span class="sub" style="--c:var(--m1)"><i>📐</i>Thi Toán</span><span class="sub" style="--c:var(--m2)"><i>🔥</i>Đề 9-10 điểm</span><span class="sub" style="--c:var(--m3)"><i>📖</i>Học</span><span class="sub" style="--c:var(--m4)"><i>🪤</i>Bẫy sai</span><span class="sub" style="--c:var(--m5)"><i>📘</i>Chuyên đề 12</span><span class="sub" style="--c:var(--m6)"><i>📗</i>Chuyên đề 10</span>
+      <span class="sub" style="--c:var(--m1)"><i>📐</i>Thi Toán</span><span class="sub" style="--c:var(--m2)"><i>🔥</i>Đề 9-10 điểm</span><span class="sub" style="--c:var(--m3)"><i>📖</i>Học</span><span class="sub" style="--c:var(--m4)"><i>🪤</i>Bẫy sai 12</span><span class="sub" style="--c:var(--m7)"><i>🪤</i>Bẫy sai 10</span><span class="sub" style="--c:var(--m5)"><i>📘</i>Chuyên đề 12</span><span class="sub" style="--c:var(--m6)"><i>📗</i>Chuyên đề 10</span>
     </div>
   </section>
   <div id="pick" class="roles">
@@ -165,6 +168,7 @@ body.exam #frames{top:0}
     <div class="row"><button class="btn primary" type="submit">Vào</button><button class="btn ghost" type="button" data-act="back">Quay lại</button></div>
   </form>
   <a class="bay-link" href="bay-sai.html"><span>🪤</span><span><b>Bẫy sai Toán 12</b><br><small>Luyện ngay, không cần đăng nhập</small></span><i>→</i></a>
+  <a class="bay-link b10-link" href="bay-sai-10.html"><span>🪤</span><span><b>Bẫy sai Toán 10</b><br><small>Cả năm học: 9 chương, luyện ngay</small></span><i>→</i></a>
   <a class="bay-link cd-link" href="chuyen-de-12.html"><span>📘</span><span><b>Chuyên đề Toán 12</b><br><small>Học lí thuyết, xem ví dụ, tự luyện</small></span><i>→</i></a>
   <a class="bay-link cd-link" href="chuyen-de-10.html"><span>📗</span><span><b>Chuyên đề Toán 10</b><br><small>Học lí thuyết, xem ví dụ, tự luyện</small></span><i>→</i></a>
   <p class="cheer">Mỗi ngày một đề, điểm 9 không còn xa 💪</p>
@@ -177,7 +181,8 @@ body.exam #frames{top:0}
       <button class="tab" role="tab" data-mon="toan" style="--c:var(--m1);--g:var(--g1)"><span class="ic">📐</span><span>Thi Toán</span></button>
       <button class="tab" role="tab" data-mon="dd" style="--c:var(--m2);--g:var(--g2)"><span class="ic">🔥</span><span>Đề 9-10<span class="lg"> điểm</span></span></button>
       <button class="tab" role="tab" data-mon="hoc" style="--c:var(--m3);--g:var(--g3)"><span class="ic">📖</span><span>Học</span></button>
-      <button class="tab" role="tab" data-mon="bay" style="--c:var(--m4);--g:var(--g4)"><span class="ic">🪤</span><span>Bẫy sai</span></button>
+      <button class="tab" role="tab" data-mon="bay" style="--c:var(--m4);--g:var(--g4)"><span class="ic">🪤</span><span class="nh"><span class="full">Bẫy sai 12</span><span class="short">Bẫy 12</span></span></button>
+      <button class="tab" role="tab" data-mon="bay10" style="--c:var(--m7);--g:var(--g7)"><span class="ic">🪤</span><span class="nh"><span class="full">Bẫy sai 10</span><span class="short">Bẫy 10</span></span></button>
       <button class="tab" role="tab" data-mon="cd" style="--c:var(--m5);--g:var(--g5)"><span class="ic">📘</span><span class="nh"><span class="full">Chuyên đề 12</span><span class="short">CĐ 12</span></span></button>
       <button class="tab" role="tab" data-mon="cd10" style="--c:var(--m6);--g:var(--g6)"><span class="ic">📗</span><span class="nh"><span class="full">Chuyên đề 10</span><span class="short">CĐ 10</span></span></button>
     </div>
@@ -195,7 +200,8 @@ const MON = {
   toan: { file: 'index.html',   name: 'Thi Toán',     me: 'tt_student',   pin: 'tt_pin_',   t: 'tt_teacher_ok' },
   dd:   { file: 'du-doan.html', name: 'Đề 9-10 điểm', me: 'ttdd_student', pin: 'ttdd_pin_', t: 'ttdd_teacher_ok' },
   hoc:  { file: 'hoc.html',     name: 'Học',          me: 'hoc_student',  pin: 'hoc_pin_',  t: 'hoc_teacher_ok', own: true },
-  bay:  { file: 'bay-sai.html', name: 'Bẫy sai',      me: 'bs_student',   pin: 'bs_pin_',   t: 'bs_teacher_ok',  own: true },
+  bay:  { file: 'bay-sai.html', name: 'Bẫy sai 12',   me: 'bs_student',   pin: 'bs_pin_',   t: 'bs_teacher_ok',  own: true },
+  bay10: { file: 'bay-sai-10.html', name: 'Bẫy sai 10', me: 'bs_student', pin: 'bs_pin_', t: 'bs_teacher_ok', own: true },
   cd:   { file: 'chuyen-de-12.html', name: 'Chuyên đề 12', me: 'cd_student', pin: 'cd_pin_', t: 'cd_teacher_ok', own: true },
   cd10: { file: 'chuyen-de-10.html', name: 'Chuyên đề 10', me: 'cd_student', pin: 'cd_pin_', t: 'cd_teacher_ok', own: true }
 };
@@ -286,7 +292,7 @@ document.addEventListener('click', e => {
   if (a === 'hs') openStudent();
   else if (a === 'gv'){ $('#pick').hidden = true; $('#f-gv').hidden = false; $('#gv-err').textContent = ''; $('#gv-pass').focus(); }
   else if (a === 'back') showLogin();
-  else if (a === 'logout'){ if (confirm('Đăng xuất khỏi cả 6 mục?')) logout(); }
+  else if (a === 'logout'){ if (confirm('Đăng xuất khỏi cả 7 mục?')) logout(); }
 });
 
 /* ---------- 2 mục ---------- */
