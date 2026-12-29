@@ -297,7 +297,7 @@ function mo(id, den){
   try { history.pushState({ cd: id }, '', '#cd=' + encodeURIComponent(id)); } catch(e){}
   if (xf) xf.remove();
   xf = document.createElement('iframe'); xf.title = m.ten; xf.setAttribute('allow', 'fullscreen; camera'); xf.addEventListener('load', daMo);
-  xf.src = `cd/${LOP}/${encodeURIComponent(id)}.html?v=${m.ban || ''}`;
+  xf.src = `${encodeURIComponent(id)}.html?v=${m.ban || ''}`;
   $('#xem').appendChild(xf);
   if (!THAY && !daXem(id)){ (HS[id] || (HS[id] = {}))._xem = { t: Date.now() }; luuHS(); FB.push(); }
 }
