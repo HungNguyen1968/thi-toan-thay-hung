@@ -1405,6 +1405,39 @@ const HOI = {
 };
 TRAPS.forEach(t => { if (!t.hoi && HOI[t.id]) t.hoi = [t.ten, ...HOI[t.id]]; });
 /*BAY-MOI: bẫy mới thêm ở dưới dòng này (skill "bẫy hay gặp"). Mỗi bẫy có id mới, có hoi: [tên bẫy, nhiễu 1, nhiễu 2]. */
+T({ id: 'tt9', tp: 'to', ten: 'Lấy max của doanh thu thay cho lợi nhuận',
+  hoi: ['Lấy max của doanh thu thay cho lợi nhuận', 'Lấy nghiệm nằm ngoài đoạn cho phép của x', 'Nhầm tổng chi phí với chi phí trung bình'],
+  gen(r){
+  let a, xs, c, M;
+  if (r.goc){ a = 2; xs = 1250; c = 350; M = 2000; }
+  else { a = r.pick([1, 2, 3, 4, 5]); xs = r.pick([400, 500, 600, 750, 800, 900, 1000, 1200, 1250, 1500]); const cs = []; for (let v = 50; v <= 0.3 * a * xs; v += 50) if (v >= 0.14 * a * xs && v % a === 0) cs.push(v); c = cs.length ? r.pick(cs) : 0; M = Math.ceil((xs + c / a) / 500) * 500 + 500; }
+  const b = 2 * a * xs + c, Lm = a * xs * xs, v1 = xs + c / (2 * a), v2 = xs + c / a;
+  const t1 = Number.isInteger(v1) ? v1 : Math.ceil(v1), so = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\\,');
+  const ax = a === 1 ? '' : a, tp = t => String(t).replace('.', '{,}');
+  /* hình: đơn vị trục x là trăm sản phẩm, trục y là triệu đồng */
+  const k = 100, m = 1e6, P = x => (-a * (x * k) ** 2 + b * x * k) / m, Cf = x => c * x * k / m, L = x => P(x) - Cf(x);
+  const yM = P(v1 / k), X1 = Math.min(M, 1.6 * xs) / k;
+  const base = { xmin: -X1 * 0.05, xmax: X1 * 1.08, ymin: -yM * 0.08, ymax: yM * 1.32, ystep: yM > 4 ? 1 : 0.5, xn: 'x', yn: 'tiền', grid: false, alt: 'Đồ thị số tiền thu được và chi phí' };
+  const fig = plot({ ...base, curves: [{ f: P, a: 0, b: X1, c: C.blue, lab: [X1 * 0.08, yM * 1.12, 'thu được p(x)'] }, { f: Cf, a: 0, b: X1, c: C.amber, lab: [X1 * 0.66, Cf(X1 * 0.66) + yM * 0.2, 'chi phí ' + c + 'x'] }] });
+  const figA = plot({ ...base, curves: [{ f: P, a: 0, b: X1, c: C.blue, w: 2, dash: 1 }, { f: Cf, a: 0, b: X1, c: C.amber, w: 2 }, { f: L, a: 0, b: X1, c: C.green }],
+    xl: [[xs / k, String(xs)]], texts: [[xs / k - X1 * 0.03, L(xs / k) * 0.45, 'lợi nhuận L(x)', 'end', C.green]],
+    guides: [[xs / k, 0, xs / k, L(xs / k)], [v1 / k, L(v1 / k), v1 / k, yM]],
+    pts: [{ x: xs / k, y: L(xs / k), c: C.green, t: 'lãi lớn nhất', dx: 8, dy: 34 }, { x: v1 / k, y: yM, c: C.red, t: 'đỉnh p(x): bẫy', dx: 6, dy: -10 }] });
+  return {
+    de: `Một doanh nghiệp nhận thấy nếu sản xuất và bán $x$ $(0\\le x\\le ${M})$ sản phẩm trong tháng thì thu được số tiền tương ứng là $p(x)=-${ax}x^2+${b}x$ (nghìn đồng). Biết rằng chi phí để sản xuất mỗi sản phẩm là $${c}$ nghìn đồng. Hàng tháng doanh nghiệp cần sản xuất và bán bao nhiêu sản phẩm để lợi nhuận thu được là lớn nhất?`,
+    fig, figA,
+    opts: [
+      { t: `$${xs}$`, ok: 1 },
+      { t: `$${t1}$`, why: `Em tìm max của số tiền thu được $p(x)$${Number.isInteger(v1) ? ` được $x=${v1}$` : ` được $x=${tp(v1)}$ rồi làm tròn`}. Lợi nhuận là thu được <b>trừ</b> chi phí: $L(x)=p(x)-${c}x$.` },
+      { t: `$${v2}$`, why: `Em <b>cộng</b> chi phí vào: $-${ax}x^2+${b + c}x$. Chi phí làm lợi nhuận giảm, phải trừ: $L(x)=p(x)-${c}x$.` },
+      { t: `$${so(Lm)}$`, why: `$${so(Lm)}$ nghìn đồng là <b>lợi nhuận lớn nhất</b>. Đề hỏi số sản phẩm $x$.` }],
+    giai: [`Chi phí sản xuất $x$ sản phẩm: $${c}x$ (nghìn đồng). Lợi nhuận: $L(x)=p(x)-${c}x=-${ax}x^2+${b - c}x$.`,
+      `$L'(x)=-${2 * a}x+${b - c}=0\\iff x=${xs}\\in[0;${M}]$. $L'$ đổi dấu từ $+$ sang $-$ tại $x=${xs}$.`,
+      `Vậy cần sản xuất và bán $${xs}$ sản phẩm, lợi nhuận lớn nhất là $L(${xs})=${so(Lm)}$ nghìn đồng.`],
+    meo: '<b>Lợi nhuận = thu được − chi phí.</b> Viết hàm lợi nhuận trước rồi mới đạo hàm. Đề hỏi số sản phẩm thì trả lời $x$, không trả lời số tiền.',
+    chk: { a, b, c, M, ans: xs }, ok: c > 0 && c % a === 0 };
+}});
+
 
 /* ---------- hình minh họa cho từng bẫy (cột Hình). FX[id](chk) -> SVG/HTML ---------- */
 const hl = (x1, y1, x2, y2) => [x1, y1, x2, y2];
