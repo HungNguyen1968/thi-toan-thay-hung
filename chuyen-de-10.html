@@ -104,6 +104,18 @@ h2.nhom::after{content:"";flex:1;height:2px;background:var(--line);border-radius
 .tbl th{font-size:12.5px;color:var(--muted);font-weight:700;vertical-align:bottom;white-space:normal;min-width:84px}
 .dots{display:inline-flex;gap:3px}.dots i{width:11px;height:11px;border-radius:50%;background:var(--line);display:inline-block}
 .dots i.dung{background:var(--ok)}.dots i.sai{background:var(--no)}.dots i.dang{background:var(--tip)}
+.nkb{border:1.5px solid var(--line);background:var(--surface);border-radius:10px;padding:3px 8px;font-size:13px;font-weight:700;cursor:pointer;margin-left:6px}.nkb:hover{border-color:var(--ac)}
+#nkv:empty{display:none}
+.nk{margin-top:14px;padding:12px 14px;border:1.5px solid var(--line);border-radius:16px;background:var(--surface)}
+.nk h3{margin:0 0 8px;font-size:17px}
+.nkf{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.nkf label{font-weight:600;font-size:14px;display:flex;gap:8px;align-items:center}
+.nkf .input{width:auto;padding:6px 10px}
+.nks{margin:8px 0;font-size:14px}
+.nkn{margin:6px 0;border-top:1px dashed var(--line);padding-top:6px}.nkn summary{cursor:pointer;font-size:14px}
+.nkl{display:grid;grid-template-columns:46px 1fr auto;gap:2px 10px;align-items:baseline;font-size:13.5px;padding:6px 2px;border-bottom:1px solid var(--line)}
+.nkl .g{font-variant-numeric:tabular-nums;color:var(--muted)}.nkl .c{min-width:0}.nkl .c small{color:var(--muted)}
+.nkl .kq{font-weight:700;text-align:right}.nkl.no .kq{color:var(--no)}.nkl.ok .kq{color:var(--ok)}.nkl.xem .kq,.nkl.dang .kq{color:var(--muted);font-weight:600}
+@media (max-width:560px){.nkl{grid-template-columns:42px 1fr}.nkl .kq{grid-column:2;text-align:left}}
 .legend{font-size:13px;color:var(--muted);margin-top:8px}.legend .dots{vertical-align:middle;margin-right:4px}
 /* khung xem chuyên đề */
 #xem{position:fixed;inset:0;z-index:50;background:#0E1B2E;display:flex;flex-direction:column}
@@ -228,15 +240,19 @@ const FB = (() => {
     for (const id in HS) for (const k in HS[id]){ const y = HS[id][k], x = (q[id] || {})[k]; if (+y.t > (x ? +x.t || 0 : 0)) them = true; }
     luuHS(); if (them) push(); return doi;
   }
+  const NKCHO = [['chuyen_de', 'nk' + LOP + '_'], ['bay_sai', 'cdnk' + LOP + '_']];   // nhật ký: <tiền tố><mã em>_<năm tháng>
   async function list(){
-    const out = [];
-    for (const [col, pre] of CHO){
+    const out = [], nk = {};
+    const mask = ['name', 'cls', 'key', 'lop', 'upd', 'lam', 'dung', 'p'].map(f => '&mask.fieldPaths=' + f).join('');   // không tải mảng nhật ký
+    for (let i = 0; i < CHO.length; i++){
+      const [col, pre] = CHO[i], npre = NKCHO[i][1];
       let tok = '';
-      try { do { const r = await fetch(`${URL0}/${col}?pageSize=300&key=${K}${tok ? '&pageToken=' + encodeURIComponent(tok) : ''}`); if (!r.ok) break;
-        const j = await r.json(); (j.documents || []).forEach(x => { const id = x.name.split('/').pop(); if (id.startsWith(pre)) out.push(docOf(x)); }); tok = j.nextPageToken || ''; } while (tok); } catch(e){}
+      try { do { const r = await fetch(`${URL0}/${col}?pageSize=300${mask}&key=${K}${tok ? '&pageToken=' + encodeURIComponent(tok) : ''}`); if (!r.ok) break;
+        const j = await r.json(); (j.documents || []).forEach(x => { const id = x.name.split('/').pop(); if (id.startsWith(pre)) out.push(docOf(x));
+          else if (id.startsWith(npre)){ const k = id.slice(npre.length).split('_')[0]; (nk[k] = nk[k] || []).push([col, id]); } }); tok = j.nextPageToken || ''; } while (tok); } catch(e){}
     }
     const m = new Map(); for (const x of out) if (x && x.key && (!m.has(x.key) || (+x.upd || 0) > (+m.get(x.key).upd || 0))) m.set(x.key, x);
-    return [...m.values()];
+    const ds = [...m.values()]; ds.nk = nk; return ds;
   }
   async function get(col, id){ const r = await fetch(`${URL0}/${col}/${encodeURIComponent(id)}?key=${K}`); if (!r.ok) return null; return docOf(await r.json()); }
   /* "Bài tuần này": thầy ghim vài chuyên đề, lưu một tài liệu riêng của lớp (không lẫn với tiến độ học sinh) */
@@ -251,8 +267,86 @@ const FB = (() => {
     for (const [col, id] of GHIM){ try { const r = await fetch(`${URL0}/${col}/${id}?key=${K}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body }); if (r.ok) return true; if (r.status !== 401 && r.status !== 403) return false; } catch(e){ return false; } }
     return false;
   }
-  return { push, pull, list, get, msg, ghimDoc, ghimLuu };
+  return { push, pull, list, get, msg, ghimDoc, ghimLuu, URL0, K, on, enc, docOf, NKCHO };
 })();
+/* ---------- Nhật ký làm bài: mỗi lần em làm một câu luyện (hoặc mở một chuyên đề) ghi một dòng.
+   Firebase chuyen_de/nk<LOP>_<mã em>_<năm tháng> (dự phòng bay_sai/cdnk...), mảng e, chỉ thêm vào cuối, không ghi đè.
+   Mỗi tài liệu tối đa 2500 dòng (dưới 1 MB). Mất mạng thì giữ trên máy, lần sau gửi tiếp. Tiến độ cũ không đổi. ---------- */
+const NK = (() => {
+  const QK = 'cd_nk_' + LOP, CK = 'cd_nk_dem_' + LOP, TRUONG = ['name', 'cls', 'key', 'lop', 'thang', 'upd'];
+  const base = col => `projects/thi-online-toan-thayhung/databases/(default)/documents/${col}/`;
+  let cho = [], dem = {}, timer = 0, busy = false, ch = ls.get('cd_nk_cho') === '1' ? 1 : 0;
+  try { cho = JSON.parse(ls.get(QK) || '[]') || []; } catch(e){ cho = []; }
+  try { dem = JSON.parse(ls.get(CK) || '{}') || {}; } catch(e){ dem = {}; }
+  const thang = ms => { const d = new Date(ms); return d.getFullYear() * 100 + d.getMonth() + 1; };
+  const luu = () => { ls.set(QK, JSON.stringify(cho)); ls.set(CK, JSON.stringify(dem)); };
+  const hen = (ms = 1500) => { clearTimeout(timer); timer = setTimeout(gui, ms); };
+  /* câu làm dở, chưa chấm đúng/sai (ví dụ câu đúng sai mới chọn vài ý): chờ, chấm xong thì chỉ ghi dòng kết quả;
+     em đóng chuyên đề mà vẫn chưa chấm thì ghi một dòng "đã làm" với lần trả lời cuối */
+  const tre = {};
+  function add(e){
+    const kk = e.id + '|' + e.k;
+    if (tre[kk]){ clearTimeout(tre[kk].tm); delete tre[kk]; }
+    if (e.k !== '_mo' && e.d === -1){ tre[kk] = { e, tm: 0 }; return; }
+    them(e);
+  }
+  const xa = () => { for (const kk in tre){ clearTimeout(tre[kk].tm); const e = tre[kk].e; delete tre[kk]; them(e); } };
+  function them(e){
+    const me = meInfo(); if (THAY || !me || !me.key) return;
+    const t = Date.now(), th = thang(t), k2 = me.key + '|' + th; dem[k2] = (dem[k2] || 0) + 1;
+    const phan = Math.floor((dem[k2] - 1) / 2500) + 1, a = String(e.a || '');
+    cho.push({ t, id: e.id, k: e.k, d: e.d, a: a.length > 80 ? a.slice(0, 80) + '…' : a, lan: +e.lan || 0, th, doc: `${me.key}_${th}${phan > 1 ? '_' + phan : ''}` });
+    if (cho.length > 1500) cho = cho.slice(-1500);
+    luu(); hen();
+  }
+  const dong = e => ({ t: e.t, id: e.id, k: e.k, d: e.d, a: e.a, lan: e.lan });
+  async function guiCho(i, nhom, meta){
+    const [col, pre] = FB.NKCHO[i];
+    try {
+      const writes = Object.entries(nhom).map(([doc, g]) => ({ update: { name: base(col) + pre + doc, fields: meta(g.th) }, updateMask: { fieldPaths: TRUONG },
+        updateTransforms: [{ fieldPath: 'e', appendMissingElements: { values: g.es.map(e => FB.enc(dong(e))) } }] }));
+      const r = await fetch(`${FB.URL0}:commit?key=${FB.K}`, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ writes }) });
+      if (r.ok) return 'ok'; if (r.status === 401 || r.status === 403) return 'cam';
+    } catch(e){ return 'loi'; }
+    /* cách dự phòng: đọc tài liệu tháng, gộp (bỏ dòng trùng), ghi lại cả tài liệu */
+    try {
+      for (const [doc, g] of Object.entries(nhom)){
+        const u = `${FB.URL0}/${col}/${encodeURIComponent(pre + doc)}?key=${FB.K}`, r0 = await fetch(u);
+        let cu = [];
+        if (r0.ok){ const d0 = FB.docOf(await r0.json()); cu = (d0 && Array.isArray(d0.e)) ? d0.e : []; }
+        else if (r0.status === 401 || r0.status === 403) return 'cam'; else if (r0.status !== 404) return 'loi';
+        const co = new Set(cu.map(c => c.t + '|' + c.id + '|' + c.k)), moi = cu.concat(g.es.filter(e => !co.has(e.t + '|' + e.id + '|' + e.k)).map(dong));
+        const r1 = await fetch(u, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: { ...meta(g.th), e: { arrayValue: { values: moi.map(x => FB.enc(x)) } } } }) });
+        if (!r1.ok) return (r1.status === 401 || r1.status === 403) ? 'cam' : 'loi';
+      }
+      return 'ok';
+    } catch(e){ return 'loi'; }
+  }
+  async function gui(){
+    if (busy || !cho.length || !FB.on) return;
+    const me = meInfo(); if (!me || !me.key) return;
+    busy = true;
+    const goi = cho.slice(), nhom = {};
+    goi.forEach(e => (nhom[e.doc] = nhom[e.doc] || { th: e.th, es: [] }).es.push(e));
+    const meta = th => ({ name: FB.enc(me.name), cls: FB.enc(me.cls), key: FB.enc(me.key), lop: FB.enc(LOP), thang: FB.enc(th), upd: FB.enc(Date.now()) });
+    let kq = await guiCho(ch, nhom, meta);
+    if (kq === 'cam' && ch === 0){ ch = 1; ls.set('cd_nk_cho', '1'); kq = await guiCho(1, nhom, meta); }
+    if (kq === 'ok'){ cho = cho.filter(e => !goi.includes(e)); luu(); }
+    busy = false;
+    if (cho.length) hen(kq === 'ok' ? 1500 : 30000);
+  }
+  addEventListener('pagehide', () => { xa(); if (cho.length) gui(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden'){ xa(); if (cho.length) gui(); } });
+  addEventListener('online', () => hen(500));
+  /* thầy đọc nhật ký của một em */
+  async function doc(ids){
+    const all = await Promise.all(ids.map(async ([col, id]) => { const r = await fetch(`${FB.URL0}/${col}/${encodeURIComponent(id)}?key=${FB.K}`); if (!r.ok) return []; const d = FB.docOf(await r.json()); return (d && Array.isArray(d.e)) ? d.e : []; }));
+    const seen = new Set();
+    return all.flat().filter(e => e && e.t && !seen.has(e.t + '|' + e.id + '|' + e.k) && seen.add(e.t + '|' + e.id + '|' + e.k)).sort((a, b) => b.t - a.t);
+  }
+  return { add, gui, doc, xa };
+})();
+
 async function sha(s){
   try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('thitoan:' + s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
   catch(e){ let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return 'x' + h; }
@@ -333,11 +427,13 @@ function mo(id, den){
   $('#xten').textContent = m.ten; tdBar(); $('#cho').hidden = false;
   $('#xem').hidden = false; document.body.classList.add('mo');
   try { history.pushState({ cd: id }, '', '#cd=' + encodeURIComponent(id)); } catch(e){}
+  NK.xa();
   if (xf) xf.remove();
   xf = document.createElement('iframe'); xf.title = m.ten; xf.setAttribute('allow', 'fullscreen; camera'); xf.addEventListener('load', daMo);
   xf.src = `${encodeURIComponent(id)}.html?v=${m.ban || ''}`;   // file chuyên đề nằm ở thư mục gốc của trang
   $('#xem').appendChild(xf);
   if (!THAY && !daXem(id)){ (HS[id] || (HS[id] = {}))._xem = { t: Date.now() }; luuHS(); FB.push(); }
+  NK.add({ id, k: '_mo', d: -1 });
 }
 function daMo(){
   if (!CUR || !xf) return; $('#cho').hidden = true;
@@ -348,6 +444,7 @@ function daMo(){
   try { xf.contentWindow.focus(); } catch(e){}
 }
 function dong(){
+  NK.xa();
   if (!CUR) return; CUR = null; $('#xem').hidden = true; document.body.classList.remove('mo'); if (xf){ xf.remove(); xf = null; } veDS();
 }
 $('#ve').onclick = () => { if (history.state && history.state.cd) history.back(); else dong(); };
@@ -374,7 +471,7 @@ window.addEventListener('message', e => {
     if (THAY) return;   // thầy xem thử thì không ghi tiến độ
     const st = doc(d.v), h = HS[CUR.id] || (HS[CUR.id] = {}); let doi = false;
     for (const k of CUR.m.q){ const c = gon(st[k]), o = h[k];
-      if (!giong(c, o)){ if (c) h[k] = Object.assign(c, { t: Date.now() }); else if (o && o.tl) h[k] = { tl: '', d: -1, lan: 0, diem: -1, kq: '', t: Date.now() }; else continue; doi = true; } }
+      if (!giong(c, o)){ if (c){ h[k] = Object.assign(c, { t: Date.now() }); NK.add({ id: CUR.id, k, d: c.d, a: c.tl, lan: c.lan }); } else if (o && o.tl) h[k] = { tl: '', d: -1, lan: 0, diem: -1, kq: '', t: Date.now() }; else continue; doi = true; } }
     if (doi){ luuHS(); FB.push(); tdBar(); }
   }
 });
@@ -389,8 +486,41 @@ async function veThay(){
   const tt = (x, id, k) => { const e = ((x.p || {})[id] || {})[k]; return !e || !e.tl ? '' : e.d === 1 ? 'dung' : e.d === 0 ? 'sai' : 'dang'; };
   const ngay = t => t ? new Date(+t).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '';
   el.innerHTML = `<div class="box"><h2>Tiến độ học sinh lớp ${LOP}</h2><div class="tbl"><table><tr><th>Học sinh</th>${MUC.map((m, i) => `<th title="${esc(m.ten)}">#${i + 1} ${esc(m.ten.length > 28 ? m.ten.slice(0, 26) + '…' : m.ten)}</th>`).join('')}<th>Đúng ngay</th><th>Lần cuối</th></tr>
-    ${ds.map(x => `<tr><td><b>${esc(x.name)}</b>${x.cls ? ' <small>' + esc(x.cls) + '</small>' : ''}</td>${MUC.map(m => `<td><span class="dots">${m.q.length ? m.q.map(k => `<i class="${tt(x, m.id, k)}" title="${esc(QT(m.id, k))}"></i>`).join('') : `<i class="${((x.p || {})[m.id] || {})._xem ? 'dung' : ''}" title="Đã xem"></i>`}</span></td>`).join('')}<td><b>${+x.dung || 0}</b>/${+x.lam || 0}</td><td><small>${ngay(x.upd)}</small></td></tr>`).join('')}</table></div>
-    <p class="legend"><span class="dots"><i class="dung"></i></span>đúng ngay · <span class="dots"><i class="sai"></i></span>sai · <span class="dots"><i class="dang"></i></span>đang làm · <span class="dots"><i></i></span>chưa làm. Mỗi chấm là một câu luyện của chuyên đề (rê chuột lên chấm để xem tên câu); chuyên đề chỉ đọc có một chấm: xanh là em đã mở xem.</p></div>`;
+    ${ds.map((x, i) => `<tr><td><b>${esc(x.name)}</b>${x.cls ? ' <small>' + esc(x.cls) + '</small>' : ''}<button class="nkb" data-i="${i}" title="Nhật ký làm bài">📜 Nhật ký</button></td>${MUC.map(m => `<td><span class="dots">${m.q.length ? m.q.map(k => `<i class="${tt(x, m.id, k)}" title="${esc(QT(m.id, k))}"></i>`).join('') : `<i class="${((x.p || {})[m.id] || {})._xem ? 'dung' : ''}" title="Đã xem"></i>`}</span></td>`).join('')}<td><b>${+x.dung || 0}</b>/${+x.lam || 0}</td><td><small>${ngay(x.upd)}</small></td></tr>`).join('')}</table></div>
+    <p class="legend"><span class="dots"><i class="dung"></i></span>đúng ngay · <span class="dots"><i class="sai"></i></span>sai · <span class="dots"><i class="dang"></i></span>đang làm · <span class="dots"><i></i></span>chưa làm. Mỗi chấm là một câu luyện của chuyên đề (rê chuột lên chấm để xem tên câu); chuyên đề chỉ đọc có một chấm: xanh là em đã mở xem. Bấm 📜 Nhật ký cạnh tên em để xem từng lần làm bài.</p><div id="nkv"></div></div>`;
+  el.querySelectorAll('.nkb').forEach(b => b.onclick = async () => {
+    const x = ds[+b.dataset.i], box = $('#nkv'), ids = (ds.nk || {})[x.key] || [];
+    box.innerHTML = `<div class="nk"><h3>📜 Nhật ký của ${esc(x.name)}</h3><p class="pnote">Đang tải…</p></div>`; box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (!ids.length){ box.innerHTML = `<div class="nk"><h3>📜 Nhật ký của ${esc(x.name)}</h3><p class="pnote">Chưa có nhật ký. Nhật ký ghi từ khi trang có tính năng này: mỗi lần em làm một câu luyện hoặc mở một chuyên đề là một dòng.</p></div>`; return; }
+    let es; try { es = await NK.doc(ids); } catch(err){ box.innerHTML = `<div class="nk"><p class="pnote">Không tải được nhật ký. Kiểm tra mạng rồi bấm lại.</p></div>`; return; }
+    nkVe(box, x.name, es, '');
+  });
+}
+
+/* nhật ký của một em: tóm tắt, lọc theo ngày, nhóm theo ngày (mới nhất trước) */
+const ngayK = ms => { const d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const THU = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
+function nkVe(box, ten, all, loc){
+  const es = loc ? all.filter(e => ngayK(e.t) === loc) : all, cacNgay = [...new Set(all.map(e => ngayK(e.t)))];
+  const cau = es.filter(e => e.k !== '_mo'), cham = cau.filter(e => e.d === 1 || e.d === 0), dung = cham.filter(e => e.d === 1).length, mo = es.length - cau.length;
+  const nhom = {}; es.forEach(e => (nhom[ngayK(e.t)] = nhom[ngayK(e.t)] || []).push(e));
+  const gio = ms => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  const ngVN = k => { const [y, m, d] = k.split('-'); return `${THU[new Date(+y, +m - 1, +d).getDay()]}, ${d}/${m}/${y}`; };
+  const tenCD = id => MID[id] ? esc(MID[id].ten) : esc(id);
+  const dongNK = e => {
+    if (e.k === '_mo') return `<div class="nkl xem"><span class="g">${gio(e.t)}</span><span class="c">${tenCD(e.id)}</span><span class="kq">📖 mở học</span></div>`;
+    const lop = e.d === 1 ? 'ok' : e.d === 0 ? 'no' : 'dang';
+    if (/^ds\d$/.test(e.k) && /^[DS?]{2,6}$/.test(e.a || '')) e = Object.assign({}, e, { a: e.a.split('').map(c => c === 'D' ? 'Đ' : c === 'S' ? 'S' : '–').join(' ') });
+    const kq = e.d === 1 ? '✅ đúng' : e.d === 0 ? '❌ sai' + (e.a ? ': ' + esc(e.a) : '') : '📝 đã làm' + (e.a ? ': ' + esc(e.a) : '');
+    return `<div class="nkl ${lop}"><span class="g">${gio(e.t)}</span><span class="c">${tenCD(e.id)} <small>· ${esc(QT(e.id, e.k))}${+e.lan > 1 ? ' · lần ' + e.lan : ''}</small></span><span class="kq">${kq}</span></div>`;
+  };
+  box.innerHTML = `<div class="nk"><h3>📜 Nhật ký của ${esc(ten)}</h3>
+    <div class="nkf"><label>Lọc ngày <input type="date" class="input nkd" value="${loc}" min="${cacNgay[cacNgay.length - 1] || ''}" max="${cacNgay[0] || ''}"></label>${loc ? '<button class="btn nka" style="flex:0 0 auto">Xem tất cả</button>' : ''}</div>
+    <p class="nks">${loc ? '' : `Vào học <b>${cacNgay.length}</b> ngày · `}làm <b>${cau.length}</b> lần câu luyện${cham.length ? ` · đúng <b>${dung}/${cham.length}</b> (${Math.round(100 * dung / cham.length)}%)` : ''}${mo ? ` · mở chuyên đề <b>${mo}</b> lần` : ''}</p>
+    ${es.length ? Object.keys(nhom).map((k, j) => { const g = nhom[k], gc = g.filter(e => e.k !== '_mo'), gd = gc.filter(e => e.d === 1).length;
+      return `<details class="nkn"${j < 2 ? ' open' : ''}><summary><b>${ngVN(k)}</b> · ${gc.length} câu, đúng ${gd}</summary>${g.map(dongNK).join('')}</details>`; }).join('') : '<p class="pnote">Ngày này em không học.</p>'}</div>`;
+  const inp = box.querySelector('.nkd'); inp.addEventListener('change', () => nkVe(box, ten, all, inp.value));
+  const a = box.querySelector('.nka'); if (a) a.addEventListener('click', () => nkVe(box, ten, all, ''));
 }
 
 /* ---------- vào trang: chọn tên (khi mở riêng, không qua trang chung) ---------- */
@@ -431,6 +561,7 @@ async function vao(){
   const sang = $('#sang'), khac = LOP === '12' ? '10' : '12';
   if (THAY){ sang.hidden = false; sang.href = `chuyen-de-${khac}.html`; sang.textContent = `Sang trang lớp ${khac} →`; }
   veDS();
+  NK.gui();
   napGhim().then(doi => { if (doi) veDS(); });
   if (THAY) veThay();
   else if (!me){ if (inFrame) $('#fbst').textContent = 'Em đăng nhập ở trang Thi Toán Online để thầy xem được tiến độ.'; else veLogin(); }
