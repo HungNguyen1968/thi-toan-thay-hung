@@ -612,6 +612,7 @@ async function startExam(id, preview){
     if (!preview){ LS.setJSON(sessKey(id), sess); pushProgress(E, sess, true); }
   } else if (!preview){ sess.reopen = (sess.reopen || 0) + 1; }
   S.x = { E, sess, preview };
+  getKey(id).catch(() => {});
   go('exam');
   clearInterval(S.xTick); S.xTick = setInterval(tick, 1000); tick();
   if (sess.awayAt) awayEnd(); else if (sess.reopen && !preview) pushProgress(E, sess, true);
@@ -720,15 +721,25 @@ function pick(n, l){
   markCurBlank(); paintNums();
 }
 async function submitExam(auto){
-  const { E, sess, preview } = S.x;
+  const X = S.x; if (!X || X.sending) return;
+  const { E, sess, preview } = X;
   if (!auto){
     const left = E.questions.length - Object.keys(sess.answers).length;
     const fl = Object.keys(sess.flags).filter(k => sess.flags[k]).length;
     const ok = await modal({ title: 'Nộp bài?', html: `${left ? `<p>Còn <b>${left}</b> câu chưa chọn đáp án.</p>` : '<p>Em đã làm hết các câu.</p>'}${fl ? `<p>Có ${fl} câu đang đánh dấu xem lại.</p>` : ''}`, ok: 'Nộp bài', cancel: 'Làm tiếp' });
     if (!ok) return;
+    if (S.x !== X || X.sending) return;
   }
+  X.sending = true;
   clearInterval(S.xTick);
-  let K; try { K = await getKey(E.id); } catch(e){ K = { key: {}, expl: {} }; }
+  let K = null; for (let i = 0; i < 3 && !K; i++){ try { K = await getKey(E.id); } catch(e){ if (i < 2) await new Promise(r => setTimeout(r, 2000)); } }
+  if (!K){
+    sess.done = true;
+    if (!preview){ LS.setJSON(sessKey(E.id), sess); LS.setJSON('ta_unsent_' + sess.subId, { ...subBase(E, sess), status: 'done', answers: sess.answers, flags: sess.flags, submittedAt: Date.now(), timeUsed: Math.min(Date.now(), preview ? sess.endAt : endOf(E, sess)) - sess.startedAt, auto: !!auto, needGrade: true }); }
+    S.x = null;
+    await modal({ title: 'Bài đã lưu trên máy', body: 'Mạng đang mất nên chưa chấm được điểm. Bài làm của em đã lưu trên máy này. Khi có mạng, mở lại trang này trên đúng máy này, bài sẽ tự gửi cho thầy và được chấm.', ok: 'Đã hiểu', cancel: '' });
+    return go('student');
+  }
   const g = grade(E, K, sess.answers);
   const doc = { ...subBase(E, sess), status: 'done', answers: sess.answers, flags: sess.flags, submittedAt: Date.now(), timeUsed: Math.min(Date.now(), preview ? sess.endAt : endOf(E, sess)) - sess.startedAt, score: g.score, correct: g.correct, total: g.total, per: g.per, wrong: g.wrong, auto: !!auto };
   sess.done = true;
@@ -744,13 +755,22 @@ async function submitExam(auto){
   S.x = null;
   openResult({ ...doc, id: sess.subId }, preview);
 }
+let resending = false;
 async function resendUnsent(){
+  if (!S.be || resending) return; resending = true;
+  try {
   for (let i = 0; i < localStorage.length; i++){
     const k = localStorage.key(i); if (!k || !k.startsWith('ta_unsent_')) continue;
     const doc = LS.getJSON(k); if (!doc) continue;
-    try { await S.be.set('en_subs', k.slice(10), doc); LS.del(k); i--; } catch(e){}
+    try {
+      if (doc.needGrade){ const E = await getExam(doc.examId); const K = await getKey(doc.examId); const g = grade(E, K, doc.answers || {}); Object.assign(doc, { score: g.score, correct: g.correct, total: g.total, per: g.per, wrong: g.wrong }); delete doc.needGrade; }
+      await S.be.set('en_subs', k.slice(10), doc); LS.del(k); i--;
+      if (S.me && doc.studentKey === S.me.key){ S.subs = S.subs.filter(x => x.id !== k.slice(10)).concat([{ ...doc, id: k.slice(10) }]); if (S.view === 'student') render(); }
+    } catch(e){}
   }
+  } finally { resending = false; }
 }
+window.addEventListener('online', () => resendUnsent());
 
 /* ---- kết quả & xem lại ---- */
 async function openResult(sub, preview){
