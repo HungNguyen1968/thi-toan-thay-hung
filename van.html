@@ -643,8 +643,9 @@ function tick(){
 }
 /* ---- ghi lại khi rời trang làm bài (không tính lúc đang chụp/chọn ảnh) ---- */
 function awayStart(){ if (S.view !== 'exam' || !S.x || S.x.preview || S.x.sess.awayAt || S.picking) return; S.x.sess.awayAt = Date.now(); LS.setJSON(sessKey(S.x.E.id), S.x.sess); }
+function pickDone(){ clearTimeout(S.pickT); S.pickT = setTimeout(() => { S.picking = false; }, 1500); }
 function awayEnd(){
-  if (S.picking){ if (S.x) delete S.x.sess.awayAt; return; }
+  if (S.picking){ if (S.x) delete S.x.sess.awayAt; pickDone(); return; }
   if (!S.x || !S.x.sess.awayAt) return;
   const { E, sess } = S.x; const d = Date.now() - sess.awayAt; delete sess.awayAt;
   if (d < 1500 || S.x.preview){ save(); return; }
@@ -732,7 +733,9 @@ async function compress(file){
   return data;
 }
 async function addImages(n, files){
-  const { E, sess, preview } = S.x; const st = $('#up' + n);
+  const x = S.x; const { E, sess, preview } = x; const st = $('#up' + n);
+  S.upN = (S.upN || 0) + 1;
+  try {
   for (const f of files){
     if (st) st.textContent = 'Đang tải ảnh lên…';
     try {
@@ -741,9 +744,11 @@ async function addImages(n, files){
       S.imgs[id] = data;
       if (!preview){ let ok = false; for (let i = 0; i < 3 && !ok; i++){ try { await S.be.set('vn_imgs', id, { data, subId: sess.subId, n, at: Date.now() }); ok = true; } catch(e){ await new Promise(r => setTimeout(r, 1500)); } } if (!ok) throw new Error('Mạng yếu, chưa tải được ảnh. Em thử lại.'); }
       const a = sess.answers[n] = sess.answers[n] || {}; a.img = (a.img || []).concat([id]);
-      save();
+      if (S.x === x) save();
     } catch(e){ toast(e.message, 'err'); }
   }
+  } finally { S.upN--; }
+  if (S.x !== x) return;
   if (st) st.textContent = '';
   const q = E._q[n]; const box = $('#q' + n); if (box) box.outerHTML = qBlock(E, q, ansHTML(E, q, sess.answers[n]));
   const nb = $('#q' + n); if (nb){ nb.classList.add('cur'); paintImgs(nb); }
@@ -757,13 +762,18 @@ async function paintImgs(root){
   }
 }
 async function submitExam(auto){
-  const { E, sess, preview } = S.x;
+  if (!S.x || S.x.submitting) return;
+  const x = S.x; const { E, sess, preview } = x;
   if (!auto){
     const left = E.questions.filter(q => !hasAns(sess.answers[q.n])).map(q => q.n);
     const ok = await modal({ title: 'Nộp bài?', html: `${left.length ? `<p>Còn <b>${left.length}</b> câu chưa làm: câu ${left.join(', ')}.</p>` : '<p>Em đã làm đủ các câu.</p>'}<p class="hint">Nộp rồi thì không sửa được nữa.</p>`, ok: 'Nộp bài', cancel: 'Làm tiếp' });
-    if (!ok) return;
+    if (!ok || S.x !== x || x.submitting) return;
   }
-  clearInterval(S.xTick); clearTimeout(typeT);
+  x.submitting = true; clearInterval(S.xTick); clearTimeout(typeT);
+  if (S.upN > 0){ /* còn ảnh đang tải lên: chờ tải xong (tối đa 60 giây) rồi mới nộp */
+    toast('Đang chờ ảnh tải xong rồi nộp bài…');
+    const t0 = Date.now(); while (S.upN > 0 && Date.now() - t0 < 60000) await new Promise(r => setTimeout(r, 300));
+  }
   const doc = { ...subBase(E, sess), status: 'done', answers: sess.answers, submittedAt: Date.now(), timeUsed: Math.min(Date.now(), endOf(E, sess)) - sess.startedAt, total: E.questions.length, answered: E.questions.filter(q => hasAns(sess.answers[q.n])).length, esPending: E.questions.length, marks: {}, score: 0, auto: !!auto };
   sess.done = true;
   if (!preview){
@@ -958,7 +968,7 @@ document.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.act === 't-resexam'){ S.resExam = t.value; return render(); }
   if (t.dataset.act === 't-upload' && t.files.length){ uploadExams([...t.files]); t.value = ''; }
-  if (t.dataset.act === 'x-img'){ const fs = [...t.files]; const n = +t.dataset.n; t.value = ''; setTimeout(() => { S.picking = false; }, 1500); if (fs.length && S.x) addImages(n, fs); }
+  if (t.dataset.act === 'x-img'){ const fs = [...t.files]; const n = +t.dataset.n; t.value = ''; pickDone(); if (fs.length && S.x) addImages(n, fs); }
 });
 document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.act === 'x-type' && S.x) onType(e.target); });
 document.addEventListener('click', async e => {
