@@ -1011,8 +1011,10 @@ document.addEventListener('click', async ev => {
   }
 });
 /* ====== trình chiếu ====== */
-let SL = [], SI = 0, PDF = null;
+let SL = [], SI = 0, PDF = null, LUOT_MO = 0;   // LUOT_MO: đếm lượt mở/đóng, để bản tải xong muộn không đè chuyên đề đang mở
+function freePdf(){ const p = PDF; PDF = null; if (p) try { p.destroy(); } catch(e){} }   // giải phóng PDF cũ (đỡ trắng trang trên điện thoại)
 function openShow(title, i, nav){
+  LUOT_MO++; freePdf(); SL = [];
   document.querySelectorAll('#show .xv-hoi').forEach(x => x.remove());
   $('#show-t').textContent = title; $('#show-open').hidden = true; $('#show-foot').hidden = !nav;
   document.querySelectorAll('#show [data-s="prev"],#show [data-s="next"],#show [data-s="zoom"],#show-n').forEach(x => x.hidden = !nav);
@@ -1022,16 +1024,16 @@ function openShow(title, i, nav){
 async function drawSlide(){
   const s = SL[SI], st = $('#stage'); if (!s) return;
   $('#show-n').textContent = (SI + 1) + ' / ' + SL.length;
-  const my = SI;
+  const my = SI, doc = PDF;
   st.innerHTML = `<div class="nav l" data-s="prev"></div><div class="nav r" data-s="next"></div><div class="slide">${s.html || (s.page ? '<canvas></canvas>' : `<div class="cap">${esc(s.cap)}</div><div class="imgs"></div>`)}</div>`;
-  if (s.page && PDF){
-    const pg = await PDF.getPage(s.page); if (my !== SI) return;
+  if (s.page && doc) try {
+    const pg = await doc.getPage(s.page); if (my !== SI || doc !== PDF) return;
     const zoom = $('#show').classList.contains('zoom'), vp0 = pg.getViewport({ scale: 1 });
     const W = st.clientWidth - 24, H = st.clientHeight - 24, k = zoom ? (W * 1.8) / vp0.width : Math.min(W / vp0.width, H / vp0.height);
     const dpr = Math.min(window.devicePixelRatio || 1, 2.5), vp = pg.getViewport({ scale: k * dpr });
     const cv = st.querySelector('canvas'); cv.width = vp.width; cv.height = vp.height; cv.style.width = (vp.width / dpr) + 'px'; cv.style.height = (vp.height / dpr) + 'px';
     await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
-  }
+  } catch(e){ if (doc !== PDF) return; }
   st.scrollTop = 0;
 }
 const pdfCache = {};
@@ -1069,12 +1071,14 @@ async function openCd(c, which){
   if (which !== 'video' && c.file){
     if (/\.html?$/i.test(c.file.name || '')) return openWeb(title, c.file.id);
     openShow(title, 0, true); SL = []; $('#stage').innerHTML = '<div class="slide"><div class="cap">Đang mở chuyên đề…</div></div>'; $('#show-n').textContent = '';
+    const my = LUOT_MO;
     try {
       if (!window.pdfjsLib){ await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'); pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; }
-      const data = await loadPdfData(c.file.id);
-      PDF = await pdfjsLib.getDocument({ data: data.slice() }).promise;
-      SL = Array.from({ length: PDF.numPages }, (_, i) => ({ page: i + 1 })); SI = 0; drawSlide();
-    } catch(e){ $('#stage').innerHTML = '<div class="slide"><div class="cap">Chưa mở được chuyên đề. Kiểm tra mạng rồi thử lại.</div></div>'; }
+      const data = await loadPdfData(c.file.id); if (my !== LUOT_MO) return;   // em đã đóng hoặc mở chuyên đề khác
+      const doc = await pdfjsLib.getDocument({ data: data.slice() }).promise;
+      if (my !== LUOT_MO){ doc.destroy(); return; }
+      PDF = doc; SL = Array.from({ length: PDF.numPages }, (_, i) => ({ page: i + 1 })); SI = 0; drawSlide();
+    } catch(e){ if (my === LUOT_MO) $('#stage').innerHTML = '<div class="slide"><div class="cap">Chưa mở được chuyên đề. Kiểm tra mạng rồi thử lại.</div></div>'; }
     return;
   }
   const L = parseLink(which === 'video' ? c.video : c.link); if (!L) return;
@@ -1086,7 +1090,7 @@ async function openCd(c, which){
     XEM.theo(meta, $('#stage iframe')); o.onclick = () => XEM.ngoai(meta); XEM.hoi(meta, $('#show'));
   } else if (which === 'video') XEM.hoi(null, $('#show'));
 }
-function closeShow(){ document.querySelectorAll('#show .xv-hoi').forEach(x => x.remove()); $('#show').hidden = true; $('#stage').innerHTML = ''; document.body.style.overflow = ''; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
+function closeShow(){ LUOT_MO++; freePdf(); SL = []; document.querySelectorAll('#show .xv-hoi').forEach(x => x.remove()); $('#show').hidden = true; $('#stage').innerHTML = ''; document.body.style.overflow = ''; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
 function go(d){ if (!SL.length) return; const n = SI + d; if (n < 0 || n >= SL.length) return; SI = n; drawSlide(); }
 $('#show').addEventListener('click', ev => {
   const b = ev.target.closest('[data-s]'); if (!b) return;
