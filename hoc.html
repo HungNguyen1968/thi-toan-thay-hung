@@ -174,10 +174,10 @@ details.de>.than{padding:0 18px 16px}
 .q,.q:first-of-type{border-top:1px solid var(--line);padding-top:12px}
 .seen{opacity:1}
 .q .hoc{justify-content:flex-start;border-color:var(--blue);color:var(--blue);background:var(--blue-soft);white-space:normal;text-align:left;min-height:46px}
-#v-cd .cd,#v-ref .cd{background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 0}
-#v-cd .cds,#v-ref .cds{gap:0}
-#v-ref .card{padding-top:4px;padding-bottom:4px}
-#v-ref .cd:first-child{border-top:0}
+#v-cd .cd,:is(#v-ref,#v-vt) .cd{background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 0}
+#v-cd .cds,:is(#v-ref,#v-vt) .cds{gap:0}
+:is(#v-ref,#v-vt) .card{padding-top:4px;padding-bottom:4px}
+:is(#v-ref,#v-vt) .cd:first-child{border-top:0}
 /* ôn câu cũ */
 #on-lai{border:2px solid var(--gold);padding-bottom:6px}
 #on-lai .nhom{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;margin-top:10px}
@@ -228,26 +228,26 @@ body,body.khung{-webkit-tap-highlight-color:transparent;
 .muc{display:flex;align-items:center;gap:8px;font-size:18px;color:var(--ink);font-weight:800}
 .muc::before{content:"📚";font-size:22px}
 /* danh sách chuyên đề: mỗi chuyên đề một thẻ có số thứ tự màu */
-#v-ref .card:has(.cds){background:none;border:0;box-shadow:none;padding:0}
-#v-ref .cds{counter-reset:cd;gap:12px}
-#v-ref .cd,#v-ref .cd:first-child{--cc:linear-gradient(135deg,#10B981,#0D9488);counter-increment:cd;position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:14px;row-gap:10px;
+:is(#v-ref,#v-vt) .card:has(.cds){background:none;border:0;box-shadow:none;padding:0}
+:is(#v-ref,#v-vt) .cds{counter-reset:cd;gap:12px}
+:is(#v-ref,#v-vt) .cd,:is(#v-ref,#v-vt) .cd:first-child{--cc:linear-gradient(135deg,#10B981,#0D9488);counter-increment:cd;position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:14px;row-gap:10px;
   background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--shadow);transition:transform .15s,box-shadow .15s}
-#v-ref .cd:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg)}
-#v-ref .cd:nth-child(4n+2){--cc:linear-gradient(135deg,#3B82F6,#4F46E5)}
-#v-ref .cd:nth-child(4n+3){--cc:linear-gradient(135deg,#F59E0B,#EA580C)}
-#v-ref .cd:nth-child(4n+4){--cc:linear-gradient(135deg,#F43F5E,#A855F7)}
-#v-ref .cd::before{content:counter(cd);grid-row:1 / span 2;align-self:start;width:46px;height:46px;border-radius:14px;background:var(--cc);color:#fff;display:grid;place-items:center;font-weight:800;font-size:20px;box-shadow:0 6px 14px rgba(0,0,0,.12)}
-#v-ref .cd .t{min-width:0}
-#v-ref .cd,#v-ref .cd:first-child{grid-template-columns:auto auto minmax(0,1fr)}
-#v-ref .cd .t{grid-column:2 / -1}
-#v-ref .cd .btn{grid-column:2;justify-self:start;min-height:42px}
-#v-ref .cd .btn + .btn{grid-column:3}
-#v-ref .cd [data-act="refopen"]::before{content:"▶";font-size:12px}
-#v-ref .cd [data-act="refvideo"]::before{content:"🎬"}
+:is(#v-ref,#v-vt) .cd:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg)}
+:is(#v-ref,#v-vt) .cd:nth-child(4n+2){--cc:linear-gradient(135deg,#3B82F6,#4F46E5)}
+:is(#v-ref,#v-vt) .cd:nth-child(4n+3){--cc:linear-gradient(135deg,#F59E0B,#EA580C)}
+:is(#v-ref,#v-vt) .cd:nth-child(4n+4){--cc:linear-gradient(135deg,#F43F5E,#A855F7)}
+:is(#v-ref,#v-vt) .cd::before{content:counter(cd);grid-row:1 / span 2;align-self:start;width:46px;height:46px;border-radius:14px;background:var(--cc);color:#fff;display:grid;place-items:center;font-weight:800;font-size:20px;box-shadow:0 6px 14px rgba(0,0,0,.12)}
+:is(#v-ref,#v-vt) .cd .t{min-width:0}
+:is(#v-ref,#v-vt) .cd,:is(#v-ref,#v-vt) .cd:first-child{grid-template-columns:auto auto minmax(0,1fr)}
+:is(#v-ref,#v-vt) .cd .t{grid-column:2 / -1}
+:is(#v-ref,#v-vt) .cd .btn{grid-column:2;justify-self:start;min-height:42px}
+:is(#v-ref,#v-vt) .cd .btn + .btn{grid-column:3}
+:is(#v-ref,#v-vt) .cd [data-act="refopen"]::before{content:"▶";font-size:12px}
+:is(#v-ref,#v-vt) .cd [data-act="refvideo"]::before{content:"🎬"}
 @media (min-width:640px){
-  #v-ref .cd,#v-ref .cd:first-child{display:flex;flex-wrap:nowrap;gap:12px}
-  #v-ref .cd::before{flex:none}
-  #v-ref .cd .t{flex:1}
+  :is(#v-ref,#v-vt) .cd,:is(#v-ref,#v-vt) .cd:first-child{display:flex;flex-wrap:nowrap;gap:12px}
+  :is(#v-ref,#v-vt) .cd::before{flex:none}
+  :is(#v-ref,#v-vt) .cd .t{flex:1}
 }
 .lops button{border-radius:18px;box-shadow:var(--shadow);transition:transform .12s}
 .lops button:active{transform:scale(.98)}
@@ -256,6 +256,11 @@ body,body.khung{-webkit-tap-highlight-color:transparent;
 .item,.item.ref{border-radius:14px}
 .empty{border-radius:18px}
 @media (prefers-reduced-motion:reduce){ *{transition:none!important} }
+/* video đề thi thử */
+#vt-form{display:grid;gap:10px}
+#vt-form h2{margin:0}
+#v-vt .cd .nut{grid-column:2 / -1}
+#v-vt .cds{margin-top:0}
 </style>
 </head>
 <body>
@@ -274,12 +279,24 @@ body,body.khung{-webkit-tap-highlight-color:transparent;
       <button class="btn small" id="out">Đăng xuất</button>
     </div>
         <div class="seg" role="tablist">
-      <button role="tab" data-tab="cd" aria-selected="true">Chuyên đề</button>
+      <button role="tab" data-tab="cd" aria-selected="true">📚 Chuyên đề</button>
+      <button role="tab" data-tab="vt" aria-selected="false">🎬 Video đề thi thử</button>
       <button role="tab" data-tab="admin" aria-selected="false" id="tab-admin" hidden>Đăng bài</button>
       <button role="tab" data-tab="hs" aria-selected="false" id="tab-hs" hidden>Học sinh</button>
     </div>
     <input class="input" type="search" id="lib-q" placeholder="Tìm chuyên đề theo tên" aria-label="Tìm chuyên đề" hidden>
     <section id="v-ref" hidden></section>
+    <section id="v-vt" hidden>
+      <div id="vt-lops"></div>
+      <form class="card" id="vt-form" novalidate hidden>
+        <h2 id="vt-h">Đăng video mới</h2>
+        <input class="input" id="vt-link" type="url" placeholder="Dán link video YouTube vào đây" aria-label="Link video">
+        <input class="input" id="vt-ten" maxlength="150" placeholder="Tên đề, ví dụ: Đề thi thử Sở Phú Thọ" aria-label="Tên đề">
+        <select class="input" id="vt-lop" aria-label="Lớp"><option value="12">Lớp 12</option><option value="10">Lớp 10</option></select>
+        <div class="row"><button class="btn primary" id="vt-luu">Đăng video</button><button type="button" class="btn" id="vt-huy" hidden>Thôi sửa</button><span class="meta" id="vt-msg" role="status"></span></div>
+      </form>
+      <div id="vt-list"></div>
+    </section>
     <section id="v-admin" hidden></section>
   </div>
 </div>
@@ -521,7 +538,7 @@ async function enter(){
     $('#hello').textContent = 'Trang Học · Thầy Hùng';
     $('.seg').hidden = false; $('#tab-admin').hidden = false; $('#tab-hs').hidden = false; document.body.classList.remove('hs'); $('#sim-on').hidden = false;
   } else {
-    ['.seg', '#tab-admin', '#tab-hs', '#sim-on'].forEach(x => $(x).hidden = true); TAB = 'cd';
+    ['#tab-admin', '#tab-hs', '#sim-on'].forEach(x => $(x).hidden = true); $('.seg').hidden = false; if (TAB !== 'vt') TAB = 'cd';
     document.body.classList.add('hs');
     $('#hello').textContent = 'Chào ' + niceName(ME.name || (ROSTER.find(s => s.key === ME.key) || {}).name || '');
     viewKey = ME.key; luotAct = Date.now(); luotTick();
@@ -579,7 +596,7 @@ async function refresh(){
     const cd = {}; (await db.collection('hoc_cd').get()).forEach(d => { cd[d.id] = d.data(); });
     FRESH = Date.now();
     if (!$('#show').hidden || JSON.stringify(cd) === JSON.stringify(CD)) return;
-    CD = cd; if (TAB === 'cd') render();
+    CD = cd; if (TAB === 'cd' || TAB === 'vt') render();
   } catch(e){} finally { BUSY = false; }
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
@@ -592,11 +609,13 @@ const hasDoc = x => x && (x.file || x.link || x.video);
 let TAB = 'cd', ADMIN = null;
 document.querySelector('.seg').addEventListener('click', ev => { const b = ev.target.closest('[data-tab]'); if (!b) return; TAB = b.dataset.tab; render(); });
 function render(){
-  if (SIM){ TAB = 'cd'; simApply(); }
+  if (SIM){ if (TAB !== 'vt') TAB = 'cd'; simApply(); }
   document.querySelectorAll('.seg [data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === TAB));
   $('#v-ref').hidden = $('#lib-q').hidden = TAB !== 'cd';
-  $('#v-admin').hidden = TAB === 'cd';
+  $('#v-vt').hidden = TAB !== 'vt';
+  $('#v-admin').hidden = TAB !== 'admin' && TAB !== 'hs';
   if (TAB === 'cd'){ renderRef(); locChuyenDe(); }
+  else if (TAB === 'vt') renderVT();
   else { $('#v-admin').dataset.mode = TAB; ADMIN = renderAdmin(); }
 }
 const khongDau = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/đ/g, 'd');
@@ -644,6 +663,66 @@ function adminRef(){
     <div class="row" style="margin-top:12px"><button class="btn small primary" data-ad="save">Lưu lớp ${l}</button><span class="meta" data-ad="msg"></span></div></div>`; }).join('')}</div>`;
 }
 
+/* ====== video đề thi thử: lưu ở hoc_cd/de_thi_thu ====== */
+const VT = 'de_thi_thu';
+const vtList = () => ((CD[VT] || {}).items || []).filter(c => c && parseLink(c.video));
+let VT_SUA = '';   // mã video thầy đang sửa, rỗng là đăng mới
+function renderVT(){
+  const all = vtList(), lop = refLop(), list = all.filter(c => lopOf(c) === lop);
+  $('#vt-lops').innerHTML = !asT() ? '' : `<div class="lops">${LOPS.map(l => `<button type="button" data-vt="lop" data-lop="${l}" aria-pressed="${l === lop}">LỚP ${l}<small>${all.filter(c => lopOf(c) === l).length} video</small></button>`).join('')}</div>`;
+  $('#vt-form').hidden = !asT();
+  if (asT() && !VT_SUA) $('#vt-lop').value = lop;
+  $('#vt-list').innerHTML = list.length ? `<div class="cds">${list.map(c => `<div class="cd" data-vid="${esc(c.id)}">
+    <span class="t">${esc(c.ten)}${!isT() && daXem().includes(c.video) ? ' <span class="chip done">✓ Đã xem video</span>' : ''}<small>Đăng ngày ${fmtDay(c.at)}</small></span>
+    <div class="row nut"><button type="button" class="btn small primary" data-vt="xem">▶ Xem video</button>${asT() ? '<button type="button" class="btn small" data-vt="sua">Sửa</button><button type="button" class="btn small" data-vt="xoa">Xoá</button>' : ''}</div></div>`).join('')}</div>`
+    : `<div class="card empty">${lop ? `Chưa có video đề thi thử lớp ${lop}.` : 'Trang chưa biết em học lớp nào. Em báo thầy ghi lớp giúp.'}</div>`;
+}
+/* đọc bản mới nhất rồi mới ghi, để máy khác vừa đăng không bị mất */
+async function vtGhi(doi){
+  const d = await db.collection('hoc_cd').doc(VT).get();
+  const items = doi(((d.exists && d.data().items) || []).slice());
+  await db.collection('hoc_cd').doc(VT).set({ items, updatedAt: Date.now() });
+  CD[VT] = { items };
+}
+function vtMoi(){ VT_SUA = ''; $('#vt-link').value = $('#vt-ten').value = ''; $('#vt-h').textContent = 'Đăng video mới'; $('#vt-luu').textContent = 'Đăng video'; $('#vt-huy').hidden = true; }
+$('#vt-huy').onclick = () => { vtMoi(); $('#vt-msg').textContent = ''; renderVT(); };
+$('#vt-form').addEventListener('submit', async ev => {
+  ev.preventDefault(); if (!asT()) return;
+  const say = t => $('#vt-msg').textContent = t;
+  const video = $('#vt-link').value.trim(), lop = $('#vt-lop').value, id = VT_SUA;
+  if (!parseLink(video)) return say('Link chưa đúng. Thầy dán lại link bắt đầu bằng https://');
+  const ten = $('#vt-ten').value.trim() || 'Đề thi thử ngày ' + fmtDay(Date.now());
+  const b = $('#vt-luu'); b.disabled = true; say('Đang lưu…');
+  try {
+    await vtGhi(a => {
+      const i = a.findIndex(c => c.id === id);
+      if (id && i >= 0) a[i] = { ...a[i], ten, video, lop };
+      else a.unshift({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ten, video, lop, at: Date.now() });
+      return a;
+    });
+    vtMoi(); REFLOP = lop; renderVT(); say(`Đã lưu. Các em lớp ${lop} xem được ngay.`);
+  } catch(e){ say('Chưa lưu được, thầy bấm lại.'); }
+  b.disabled = false;
+});
+$('#v-vt').addEventListener('click', async ev => {
+  const b = ev.target.closest('[data-vt]'); if (!b) return;
+  const a = b.dataset.vt;
+  if (a === 'lop'){ REFLOP = b.dataset.lop; vtMoi(); $('#vt-msg').textContent = ''; return renderVT(); }
+  const c = vtList().find(x => x.id === b.closest('[data-vid]').dataset.vid); if (!c) return;
+  if (a === 'xem') return openCd(c, 'video');
+  if (!asT()) return;
+  if (a === 'sua'){
+    VT_SUA = c.id; $('#vt-link').value = c.video; $('#vt-ten').value = c.ten; $('#vt-lop').value = lopOf(c);
+    $('#vt-h').textContent = 'Sửa video'; $('#vt-luu').textContent = 'Lưu lại'; $('#vt-huy').hidden = false; $('#vt-msg').textContent = '';
+    $('#vt-form').scrollIntoView({ block: 'start' }); return $('#vt-link').focus();
+  }
+  if (a === 'xoa'){
+    if (!confirm('Xoá "' + c.ten + '" khỏi trang? Video trên YouTube vẫn còn.')) return;
+    try { await vtGhi(l => l.filter(x => x.id !== c.id)); if (VT_SUA === c.id) vtMoi(); $('#vt-msg').textContent = 'Đã xoá.'; renderVT(); }
+    catch(e){ alert('Chưa xoá được, thầy bấm lại.'); }
+  }
+});
+
 /* ====== quản lý (thầy) ====== */
 async function renderAdmin(){
   const v = $('#v-admin'); if (!isT()){ v.innerHTML = ''; return; }
@@ -676,7 +755,7 @@ async function renderAdmin(){
   drawLuot(); taiXem();
 }
 /* Chuyên đề trước đây gắn với đề thi: thầy bấm nút để xoá hẳn (kèm file). File còn dùng ở Tham khảo thì giữ lại. */
-const oldKeys = () => Object.keys(CD).filter(k => k !== REF);
+const oldKeys = () => Object.keys(CD).filter(k => k !== REF && k !== VT);
 const oldItems = () => oldKeys().flatMap(k => (CD[k].items || []).filter(hasDoc));
 function oldCd(){
   const a = oldItems();
@@ -809,7 +888,7 @@ function simDraw(){
 }
 function simApply(){   // phần khung: lời chào, nút, màn đăng nhập
   document.body.classList.toggle('phone', SIM.phone);
-  ['.seg', '#tab-admin', '#tab-hs', '#sim-on'].forEach(x => $(x).hidden = true);
+  ['#tab-admin', '#tab-hs', '#sim-on'].forEach(x => $(x).hidden = true); $('.seg').hidden = false;
   $('#hello').textContent = 'Chào ' + niceName((ROSTER.find(s => s.key === viewKey) || {}).name || 'Em');
   if (SIM.wait) loginForm();
   else { $('#gate').hidden = true; $('#app').hidden = false; }
@@ -927,7 +1006,7 @@ const XEM = (() => {
 })();
 const daXemKey = () => 'hoc_daxem_' + (ME && ME.key);
 const daXem = () => { try { return JSON.parse(ls.get(daXemKey()) || '[]'); } catch(e){ return []; } };
-setInterval(() => { if (!ME || ME.role !== 'student') return; XEM.xem().forEach(c => { if (c.sec >= 30){ const a = daXem(); if (!a.includes(c.de)){ ls.set(daXemKey(), JSON.stringify([...a, c.de])); if (TAB === 'cd'){ renderRef(); locChuyenDe(); } } } }); }, 3000);
+setInterval(() => { if (!ME || ME.role !== 'student') return; XEM.xem().forEach(c => { if (c.sec >= 30){ const a = daXem(); if (!a.includes(c.de)){ ls.set(daXemKey(), JSON.stringify([...a, c.de])); if (TAB === 'cd'){ renderRef(); locChuyenDe(); } if (TAB === 'vt') renderVT(); } } }); }, 3000);
 /* ====== thống kê xem video (thầy) ====== */
 const NGUON = { toan: 'Thi Toán', dd: 'Đề 9-10', hoc: 'Trang Học' };
 const XEM_DU = 5;                       // nghe từ 5 giây mới tính là một lần
