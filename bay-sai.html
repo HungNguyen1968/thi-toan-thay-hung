@@ -1416,6 +1416,305 @@ const HOI = {
 };
 TRAPS.forEach(t => { if (!t.hoi && HOI[t.id]) t.hoi = [t.ten, ...HOI[t.id]]; });
 /*BAY-MOI: bẫy mới thêm ở dưới dòng này (skill "bẫy hay gặp"). Mỗi bẫy có id mới, có hoi: [tên bẫy, nhiễu 1, nhiễu 2]. */
+/* ================= PHẦN XÁC SUẤT (thêm 30/12/2026) ================= */
+SECTIONS.push({ k: 'xs', ten: 'Xác suất', ic: '🎲', mo: 'Xác suất cổ điển, xác suất có điều kiện, công thức toàn phần và Bayes', c: '#DB2777' });
+TOPICS.push(
+  { k: 'xsc', s: 'xs', ten: 'Xác suất cổ điển, quy tắc cộng và nhân' },
+  { k: 'xsd', s: 'xs', ten: 'Xác suất có điều kiện' },
+  { k: 'xsb', s: 'xs', ten: 'Toàn phần và Bayes' }
+);
+/* ---------- hàm vẽ riêng cho xác suất ---------- */
+const xsR = v => Math.round(v * 10000) / 10000;
+const xsD = v => String(xsR(v)).replace('.', '{,}');      // số thập phân trong công thức
+const xsS = v => String(xsR(v)).replace('.', ',');        // số thập phân trong hình
+const xsC = (n, k) => { let v = 1; for (let i = 1; i <= k; i++) v = v * (n - k + i) / i; return Math.round(v); };
+const xsSV = (H, s, alt) => `<svg class="fig" viewBox="0 0 340 ${H}" role="img" aria-label="${alt}">${s}</svg>`;
+const xsT = (x, y, t, o = {}) => `<text x="${x}" y="${y}" class="lb" text-anchor="${o.a || 'middle'}" style="${o.c ? 'fill:' + o.c + ';' : ''}${o.s ? 'font-size:' + o.s + 'px;' : ''}${o.b ? 'font-weight:700;' : ''}">${t}</text>`;
+const xsL = (x1, y1, x2, y2, c = 'currentColor', w = 1.6) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+const xsBox = (x, y, w, h, c, op = 0.12, rx = 8) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${c}" fill-opacity="${op}" stroke="${c}" stroke-width="1.6"/>`;
+const xsBi = (x, y, c, r = 9) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><circle cx="${x - r * 0.32}" cy="${y - r * 0.34}" r="${r * 0.28}" fill="#fff" fill-opacity=".75"/>`;
+/* hộp bi: do viên đỏ, xanh viên xanh */
+function xsHop(x, y, w, do_, xanh, ten){
+  const n = do_ + xanh, cot = Math.max(1, Math.min(n, Math.floor((w - 8) / 21))), hang = Math.ceil(n / cot), h = hang * 22 + 14;
+  let s = `<path d="M${x} ${y} v${h - 8} q0 8 8 8 h${w - 16} q8 0 8 -8 v${8 - h}" fill="currentColor" fill-opacity=".05" stroke="currentColor" stroke-width="2"/>`;
+  for (let i = 0; i < n; i++){ const d = Math.floor(i / cot), k = i % cot; s += xsBi(x + w / 2 - (cot - 1) * 10.5 + k * 21, y + h - 15 - d * 22, i < do_ ? C.red : C.blue); }
+  return s + xsT(x + w / 2, y + h + 18, ten, { b: 1 }) + xsT(x + w / 2, y + h + 35, `${do_} đỏ, ${xanh} xanh`, { s: 12 });
+}
+/* sơ đồ cây 2 tầng: nh = [{t, p, c, con:[{t, p, on, kq}]}] */
+function xsCay(nh, alt, goc = ''){
+  const H = 236, O = [16, 114];
+  let s = '', nhan = '';
+  const the = (x, y, chu, c) => `<rect x="${x - chu.length * 3.6 - 5}" y="${y - 10}" width="${chu.length * 7.2 + 10}" height="19" rx="6" fill="#fff" stroke="${c}" stroke-width="1.2"/>` + `<text x="${x}" y="${y + 4}" text-anchor="middle" style="font-size:12px;font-weight:700;fill:#111">${chu}</text>`;
+  nh.forEach((n, i) => {
+    const P = [112, i ? 172 : 58];
+    s += xsL(O[0], O[1], P[0] - 22, P[1], n.c, 2.4);
+    nhan += the((O[0] + P[0] - 22) / 2 + 2, (O[1] + P[1]) / 2, n.p, n.c);
+    s += xsBox(P[0] - 22, P[1] - 13, 50, 26, n.c, 0.18) + xsT(P[0] + 3, P[1] + 5, n.t, { b: 1, s: 12 });
+    n.con.forEach((m, j) => {
+      const Q = [228, P[1] + (j ? 34 : -34)], c = m.on ? C.green : 'currentColor';
+      s += xsL(P[0] + 28, P[1], Q[0] - 8, Q[1], c, m.on ? 2.6 : 1.3);
+      nhan += the(170, (P[1] + Q[1]) / 2 + (j ? 1 : -1), m.p, m.on ? C.green : '#94A3B8');
+      s += xsT(Q[0] - 2, Q[1] + 4, m.t, { a: 'start', c: m.on ? C.green : '', b: m.on, s: 12 });
+      if (m.kq) s += xsT(338, Q[1] + 4, m.kq, { a: 'end', c: m.on ? C.green : '', b: m.on, s: 12 });
+    });
+  });
+  s += `<circle cx="${O[0]}" cy="${O[1]}" r="5" fill="currentColor"/>` + (goc ? xsT(2, 232, goc, { a: 'start', s: 12 }) : '');
+  return xsSV(H, s + nhan, alt);
+}
+/* lưới 36 kết quả gieo xúc xắc hai lần */
+function xsLuoi(mau){
+  const x0 = 70, y0 = 36, d = 34;
+  let s = xsT(x0 + 3 * d, 13, 'Lần 2', { b: 1 }) + xsT(24, y0 + 3 * d - 4, 'Lần', { b: 1 }) + xsT(24, y0 + 3 * d + 14, '1', { b: 1 });
+  for (let i = 1; i <= 6; i++){
+    s += xsT(x0 + (i - 0.5) * d, y0 - 6, String(i), { b: 1 }) + xsT(x0 - 12, y0 + (i - 0.5) * d + 5, String(i), { b: 1 });
+    for (let j = 1; j <= 6; j++){
+      const m = mau ? mau(i, j) : '';
+      s += `<rect x="${x0 + (j - 1) * d + 1}" y="${y0 + (i - 1) * d + 1}" width="${d - 2}" height="${d - 2}" rx="5" fill="${m || 'currentColor'}" fill-opacity="${m ? 0.85 : 0.06}" stroke="currentColor" stroke-opacity=".35"/>`
+        + xsT(x0 + (j - 0.5) * d, y0 + (i - 0.5) * d + 4, `${i};${j}`, { s: 10, c: m ? '#fff' : '', b: !!m });
+    }
+  }
+  return xsSV(mau ? 262 : 246, s + (mau ? xsBi(84, 253, C.amber, 6) + xsT(95, 257, 'thỏa điều kiện', { a: 'start', s: 12 }) + xsBi(214, 253, C.green, 6) + xsT(225, 257, 'cần đếm', { a: 'start', s: 12 }) : ''), 'Bảng 36 kết quả khi gieo xúc xắc hai lần');
+}
+/* bảng hai chiều CLB */
+function xsBang(a, b, c, d, to){
+  const X = [6, 96, 186, 262, 334], Y = [10, 46, 82, 118, 154];
+  let s = '';
+  if (to) s += `<rect x="${X[1]}" y="${Y[1]}" width="${X[2] - X[1]}" height="${Y[4] - Y[1]}" fill="${C.amber}" fill-opacity=".28"/><rect x="${X[1]}" y="${Y[2]}" width="${X[2] - X[1]}" height="${Y[3] - Y[2]}" fill="${C.green}" fill-opacity=".55"/>`;
+  s += `<rect x="${X[0]}" y="${Y[0]}" width="${X[4] - X[0]}" height="${Y[1] - Y[0]}" fill="${C.violet}" fill-opacity=".18"/>`;
+  Y.forEach(y => s += xsL(X[0], y, X[4], y, 'currentColor', 1)); X.forEach(x => s += xsL(x, Y[0], x, Y[4], 'currentColor', 1));
+  [['', 'Có CLB', 'Không', 'Tổng'], ['Nam', a, b, a + b], ['Nữ', c, d, c + d], ['Tổng', a + c, b + d, a + b + c + d]]
+    .forEach((h, i) => h.forEach((v, j) => s += xsT((X[j] + X[j + 1]) / 2, Y[i] + 23, String(v), { b: !i || !j })));
+  if (to) s += xsT(141, 174, 'chỉ xét cột này', { c: C.amber, b: 1, s: 12 });
+  return xsSV(to ? 182 : 164, s, 'Bảng thống kê nam, nữ tham gia câu lạc bộ');
+}
+/* một bạn học sinh (hình người) */
+const xsNguoi = (x, y, c) => `<circle cx="${x}" cy="${y}" r="7" fill="${c}"/><path d="M${x - 11} ${y + 30} v-10 q0 -11 11 -11 q11 0 11 11 v10 z" fill="${c}"/>`;
+
+/* ---------- XÁC SUẤT CỔ ĐIỂN ---------- */
+T({ id: 'xs1', tp: 'xsc', ten: 'Ít nhất một mà cộng thẳng hai xác suất',
+  hoi: ['Ít nhất một mà cộng thẳng hai xác suất', 'Lấy không hoàn lại mà tính như có hoàn lại', 'Nhầm xác suất của A khi biết B với của B khi biết A'],
+  gen(r){
+  const a = r.goc ? 6 : r.int(2, 7), b = r.goc ? 3 : r.int(2, 7), p = a / 10, q = b / 10;
+  const ans = xsR(p + q - p * q), cong = xsR(p + q), ca = xsR(p * q), mot = xsR(p * (1 - q) + (1 - p) * q);
+  const ro = (x, ten, v, c) => `<rect x="${x + 24}" y="14" width="92" height="58" rx="4" fill="currentColor" fill-opacity=".06" stroke="currentColor" stroke-width="2"/><rect x="${x + 52}" y="42" width="36" height="24" fill="none" stroke="${C.red}" stroke-width="2"/><ellipse cx="${x + 70}" cy="72" rx="22" ry="6" fill="none" stroke="${C.amber}" stroke-width="3.5"/><path d="M${x + 50} 74 l8 28 h24 l8 -28 M${x + 60} 76 l12 26 M${x + 80} 76 l-12 26" fill="none" stroke="currentColor" stroke-opacity=".5"/>`
+    + xsBi(x + 24, 104, C.amber, 14) + xsNguoi(x + 22, 134, c) + xsT(x + 82, 140, ten, { b: 1 }) + xsT(x + 82, 160, 'trúng ' + xsS(v), { c, b: 1 });
+  const fig = xsSV(172, ro(8, 'An', p, C.blue) + ro(178, 'Bình', q, C.violet), 'Hai bạn ném bóng rổ');
+  const figA = xsCay([
+    { t: 'An ✓', p: xsS(p), c: C.blue, con: [{ t: 'Bình ✓', p: xsS(q), on: 1, kq: xsS(p * q) }, { t: 'Bình ✗', p: xsS(1 - q), on: 1, kq: xsS(p * (1 - q)) }] },
+    { t: 'An ✗', p: xsS(1 - p), c: C.red, con: [{ t: 'Bình ✓', p: xsS(q), on: 1, kq: xsS((1 - p) * q) }, { t: 'Bình ✗', p: xsS(1 - q), kq: xsS((1 - p) * (1 - q)) }] }], 'Sơ đồ cây hai lần ném');
+  return {
+    de: `An và Bình mỗi bạn ném bóng vào rổ một lần, hai bạn ném độc lập. Xác suất ném trúng của An là $${xsD(p)}$, của Bình là $${xsD(q)}$. Tính xác suất để <b>ít nhất một</b> bạn ném trúng.`,
+    fig, figA,
+    opts: [
+      { t: `$${xsD(ans)}$`, ok: 1 },
+      { t: `$${xsD(cong)}$`, why: `Em cộng thẳng $${xsD(p)}+${xsD(q)}$. Hai bạn có thể <b>cùng trúng</b>, trường hợp đó bị đếm hai lần: phải trừ đi $${xsD(p)}\\cdot${xsD(q)}$.` },
+      { t: `$${xsD(ca)}$`, why: `$${xsD(p)}\\cdot${xsD(q)}$ là xác suất <b>cả hai</b> cùng trúng. "Ít nhất một" gồm cả trường hợp chỉ một bạn trúng.` },
+      { t: `$${xsD(mot)}$`, why: 'Đây là xác suất <b>đúng một</b> bạn trúng. "Ít nhất một" còn tính cả khi hai bạn cùng trúng.' }],
+    giai: [`Biến cố đối của "ít nhất một bạn trúng" là "cả hai đều trượt": $${xsD(1 - p)}\\cdot${xsD(1 - q)}=${xsD((1 - p) * (1 - q))}$.`,
+      `Xác suất cần tìm: $1-${xsD((1 - p) * (1 - q))}=${xsD(ans)}$.`],
+    meo: 'Thấy chữ <b>"ít nhất một"</b> thì lấy $1-$ xác suất "không có cái nào".',
+    chk: { a, b }, ok: a + b <= 9 };
+}});
+
+T({ id: 'xs2', tp: 'xsc', ten: 'Lấy không hoàn lại mà tính như có hoàn lại',
+  hoi: ['Lấy không hoàn lại mà tính như có hoàn lại', 'Ít nhất một mà cộng thẳng hai xác suất', 'Lấy trung bình cộng hai tỉ lệ'],
+  gen(r){
+  const a = r.goc ? 5 : r.int(3, 7), b = r.goc ? 3 : r.int(2, 6), n = a + b;
+  const ans = F(a * (a - 1), n * (n - 1));
+  const fig = xsSV(158, xsHop(100, 14, 140, a, b, 'Lấy lần lượt 2 viên'), 'Hộp bi');
+  const figA = xsCay([
+    { t: 'Đỏ', p: `${a}/${n}`, c: C.red, con: [{ t: 'Đỏ', p: `${a - 1}/${n - 1}`, on: 1 }, { t: 'Xanh', p: `${b}/${n - 1}` }] },
+    { t: 'Xanh', p: `${b}/${n}`, c: C.blue, con: [{ t: 'Đỏ', p: `${a}/${n - 1}` }, { t: 'Xanh', p: `${b - 1}/${n - 1}` }] }], 'Sơ đồ cây lấy hai viên bi', `Sau viên đầu, hộp còn ${n - 1} viên`);
+  return {
+    de: `Một hộp có $${a}$ viên bi đỏ và $${b}$ viên bi xanh cùng kích thước. Lấy ngẫu nhiên lần lượt $2$ viên, viên lấy ra <b>không bỏ lại</b> hộp. Tính xác suất để cả hai viên đều đỏ.`,
+    fig, figA,
+    opts: [
+      { t: `$${ft(ans)}$`, ok: 1 },
+      { t: `$${ft(F(a * a, n * n))}$`, why: `Em tính $\\left(\\dfrac{${a}}{${n}}\\right)^2$, như thể đã bỏ viên đầu lại vào hộp. Không bỏ lại thì lần hai chỉ còn $${n - 1}$ viên, trong đó $${a - 1}$ viên đỏ.` },
+      { t: `$${ft(F(a * (a - 1), n * n))}$`, why: `Em đã bớt một viên đỏ nhưng quên bớt tổng số bi: lần hai còn $${n - 1}$ viên, không phải $${n}$.` },
+      { t: `$${ft(F(a * a, n * (n - 1)))}$`, why: `Em đã bớt tổng số bi nhưng quên bớt viên đỏ: lấy mất một viên đỏ rồi thì chỉ còn $${a - 1}$ viên đỏ.` }],
+    giai: [`Viên thứ nhất đỏ: $\\dfrac{${a}}{${n}}$.`,
+      `Khi viên thứ nhất đã đỏ, hộp còn $${n - 1}$ viên với $${a - 1}$ viên đỏ: $\\dfrac{${a - 1}}{${n - 1}}$.`,
+      `Nhân lại: $\\dfrac{${a}}{${n}}\\cdot\\dfrac{${a - 1}}{${n - 1}}=${ft(ans)}$.`],
+    meo: '<b>Không bỏ lại</b> thì sau mỗi lần lấy, cả tử và mẫu đều thay đổi.',
+    chk: { a, b } };
+}});
+
+T({ id: 'xs3', tp: 'xsc', ten: 'Ít nhất một nữ mà chọn trước một nữ rồi chọn bù',
+  hoi: ['Ít nhất một nữ mà chọn trước một nữ rồi chọn bù', 'Dùng chỉnh hợp khi nhóm không phân chức vụ', 'Lấy không hoàn lại mà tính như có hoàn lại'],
+  gen(r){
+  const m = r.goc ? 7 : r.int(6, 9), f = r.goc ? 3 : r.int(2, 4), n = m + f, all = xsC(n, 3);
+  const khong = xsC(m, 3), trung = f * xsC(n - 1, 2), mot = f * xsC(m, 2), ans = F(all - khong, all);
+  const cot = Math.ceil(n / 2);
+  let s = '';
+  for (let i = 0; i < n; i++) s += xsNguoi(170 - (Math.min(cot, n - Math.floor(i / cot) * cot) - 1) * 26 + (i % cot) * 52, 18 + Math.floor(i / cot) * 50, i < m ? C.blue : C.red);
+  const fig = xsSV(140, s + xsT(170, 132, `${m} nam (xanh), ${f} nữ (đỏ) – chọn 3 bạn`, { b: 1, s: 12 }), 'Nhóm học sinh nam và nữ');
+  const so = [khong, mot, xsC(f, 2) * m, xsC(f, 3)], max = Math.max(...so);
+  let t = '';
+  so.forEach((v, i) => { const h = Math.max(3, 100 * v / max), x = 22 + i * 80, c = i ? C.green : C.red;
+    t += xsBox(x, 128 - h, 56, h, c, 0.35, 4) + xsT(x + 28, 122 - h, String(v), { b: 1 }) + xsT(x + 28, 146, i + ' nữ', { b: 1 }); });
+  const figA = xsSV(176, t + xsT(170, 170, `tổng ${all} cách; ba cột xanh lá là "có nữ"`, { s: 12 }), 'Số cách chọn theo số bạn nữ');
+  return {
+    de: `Một nhóm gồm $${m}$ học sinh nam và $${f}$ học sinh nữ. Chọn ngẫu nhiên $3$ bạn đi trực nhật. Tính xác suất để trong $3$ bạn được chọn có <b>ít nhất một</b> bạn nữ.`,
+    fig, figA,
+    opts: [
+      { t: `$${ft(ans)}$`, ok: 1 },
+      { t: `$${ft(F(trung, all))}$`, why: `Em lấy $C_{${f}}^1\\cdot C_{${n - 1}}^2$: chọn trước 1 nữ rồi chọn thêm 2 bạn bất kỳ. Nhóm có hai bạn nữ bị <b>đếm hai lần</b> (bạn nữ nào cũng có lúc được "chọn trước").` },
+      { t: `$${ft(F(mot, all))}$`, why: 'Đây là xác suất có <b>đúng một</b> bạn nữ. "Ít nhất một" gồm 1, 2 hoặc 3 bạn nữ.' },
+      { t: `$${ft(F(khong, all))}$`, why: 'Đây là xác suất <b>không có</b> bạn nữ nào (biến cố đối). Còn thiếu bước lấy $1$ trừ đi.' }],
+    giai: [`Số cách chọn $3$ bạn: $C_{${n}}^3=${all}$.`,
+      `Biến cố đối "không có bạn nữ nào": $C_{${m}}^3=${khong}$ cách.`,
+      `Xác suất cần tìm: $1-\\dfrac{${khong}}{${all}}=${ft(ans)}$.`],
+    meo: '"Ít nhất một" thì đếm <b>phần bù</b>. Đừng "giữ chỗ trước một người" rồi chọn bù: sẽ đếm trùng.',
+    chk: { m, f }, ok: trung < all };
+}});
+
+/* ---------- XÁC SUẤT CÓ ĐIỀU KIỆN ---------- */
+T({ id: 'xs4', tp: 'xsd', ten: 'Nhầm xác suất của A khi biết B với của B khi biết A',
+  hoi: ['Nhầm xác suất của A khi biết B với của B khi biết A', 'Nghĩ hai biến cố xung khắc thì độc lập', 'Lấy không hoàn lại mà tính như có hoàn lại'],
+  gen(r){
+  const a = r.goc ? 15 : r.int(8, 18), b = r.goc ? 9 : r.int(5, 14), c = r.goc ? 5 : r.int(3, 12), d = r.goc ? 11 : r.int(4, 15);
+  const N = a + b + c + d, ans = F(c, a + c);
+  return {
+    de: `Một lớp có $${N}$ học sinh, số bạn tham gia và không tham gia câu lạc bộ (CLB) bóng rổ cho trong bảng. Chọn ngẫu nhiên một học sinh. <b>Biết rằng bạn đó tham gia CLB</b>, tính xác suất bạn đó là nữ.`,
+    fig: xsBang(a, b, c, d), figA: xsBang(a, b, c, d, 1),
+    opts: [
+      { t: `$${ft(ans)}$`, ok: 1 },
+      { t: `$${ft(F(c, c + d))}$`, why: `Đây là xác suất "tham gia CLB <b>khi biết là nữ</b>" (chia cho $${c + d}$ bạn nữ). Đề cho biết bạn đó <b>tham gia CLB</b> nên phải chia cho $${a + c}$.` },
+      { t: `$${ft(F(c, N))}$`, why: `Đây là xác suất "vừa là nữ vừa tham gia CLB" trên cả lớp. Đã biết bạn đó tham gia CLB thì chỉ còn xét $${a + c}$ bạn.` },
+      { t: `$${ft(F(c + d, N))}$`, why: 'Đây là tỉ lệ nữ của cả lớp, chưa dùng thông tin "bạn đó tham gia CLB".' }],
+    giai: [`Điều đã biết: bạn được chọn tham gia CLB. Không gian mẫu thu hẹp còn $${a}+${c}=${a + c}$ bạn.`,
+      `Trong đó có $${c}$ bạn nữ. Xác suất: $\\dfrac{${c}}{${a + c}}${F(c, a + c).d !== a + c ? '=' + ft(ans) : ''}$.`],
+    meo: 'Phần đứng sau chữ <b>"biết rằng"</b> là mẫu số.',
+    chk: { a, b, c, d } };
+}});
+
+T({ id: 'xs5', tp: 'xsd', ten: 'Đã biết điều kiện mà vẫn chia cho cả 36 kết quả',
+  hoi: ['Đã biết điều kiện mà vẫn chia cho cả 36 kết quả', 'Nhầm biến cố độc lập với biến cố xung khắc', 'Lấy trung bình cộng hai tỉ lệ'],
+  gen(r){
+  const k = r.goc ? 6 : r.int(4, 6), s = r.goc ? 10 : r.int(7, 2 * k);
+  let dk = 0, tl = 0, tong = 0;
+  for (let i = 1; i <= 6; i++) for (let j = 1; j <= 6; j++){ const co = i === k || j === k; if (co) dk++; if (i + j >= s) tong++; if (co && i + j >= s) tl++; }
+  const ans = F(tl, dk);
+  return {
+    de: `Gieo một con xúc xắc cân đối hai lần. <b>Biết rằng có ít nhất một lần</b> xuất hiện mặt $${k}$ chấm, tính xác suất để tổng số chấm của hai lần gieo không nhỏ hơn $${s}$.`,
+    fig: xsLuoi(), figA: xsLuoi((i, j) => (i === k || j === k) ? (i + j >= s ? C.green : C.amber) : ''),
+    opts: [
+      { t: `$${ft(ans)}$`, ok: 1 },
+      { t: `$${ft(F(tl, 36))}$`, why: `Em chia cho $36$. Đã biết có mặt $${k}$ chấm thì chỉ còn $${dk}$ kết quả có thể xảy ra.` },
+      { t: `$${ft(F(tong, 36))}$`, why: `Em tính xác suất tổng không nhỏ hơn $${s}$ mà bỏ qua thông tin đã biết có mặt $${k}$ chấm.` },
+      { t: `$${ft(F(tl + 1, 12))}$`, why: `Em đếm $6+6=12$ kết quả có mặt $${k}$ chấm, nhưng $(${k};${k})$ chỉ là <b>một</b> kết quả. Đúng là $${dk}$ kết quả.` }],
+    giai: [`Các kết quả có ít nhất một mặt $${k}$: $6+6-1=${dk}$ (không đếm $(${k};${k})$ hai lần).`,
+      `Trong $${dk}$ kết quả đó, có $${tl}$ kết quả có tổng không nhỏ hơn $${s}$ (ô xanh lá).`,
+      `Xác suất: $\\dfrac{${tl}}{${dk}}${ans.d !== dk ? '=' + ft(ans) : ''}$.`],
+    meo: 'Có chữ <b>"biết rằng"</b>: gạch bỏ mọi kết quả không thỏa điều kiện rồi mới đếm.',
+    chk: { k, s } };
+}});
+
+T({ id: 'xs6', tp: 'xsd', ten: 'Nghĩ P(B khi không A) bằng 1 trừ P(B khi có A)',
+  hoi: ['Nghĩ P(B khi không A) bằng 1 trừ P(B khi có A)', 'Đã biết điều kiện mà vẫn chia cho cả không gian mẫu', 'Nghĩ hai biến cố xung khắc thì độc lập'],
+  gen(r){
+  const a = r.goc ? 4 : r.int(2, 6), u = r.goc ? 7 : r.int(5, 9), v = r.goc ? 2 : r.int(1, 4);
+  const pa = a / 10, x = u / 10, y = v / 10, pb = xsR(pa * x + (1 - pa) * y), ab = xsR(pa * x);
+  const cay = lo => xsCay([
+    { t: 'CLB', p: xsS(pa), c: C.blue, con: [{ t: 'đạt', p: xsS(x), kq: lo ? xsS(ab) : '' }, { t: 'chưa', p: xsS(1 - x) }] },
+    { t: 'Không', p: xsS(1 - pa), c: C.violet, con: [{ t: 'đạt', p: lo ? xsS(y) : '?', on: 1, kq: lo ? xsS(pb - ab) : '' }, { t: 'chưa', p: lo ? xsS(1 - y) : '?' }] }], 'Sơ đồ cây câu lạc bộ tiếng Anh', 'Cả trường đạt: ' + xsS(pb));
+  return {
+    de: `Ở một trường, $${a * 10}\\%$ học sinh tham gia CLB tiếng Anh. Trong số các bạn tham gia CLB có $${u * 10}\\%$ đạt chứng chỉ. Tính chung cả trường có $${xsD(pb * 100)}\\%$ học sinh đạt chứng chỉ. Chọn ngẫu nhiên một học sinh <b>không</b> tham gia CLB, tính xác suất bạn đó đạt chứng chỉ.`,
+    fig: cay(false), figA: cay(true),
+    opts: [
+      { t: `$${xsD(y)}$`, ok: 1 },
+      { t: `$${xsD(1 - x)}$`, why: `$1-${xsD(x)}=${xsD(1 - x)}$ là xác suất <b>chưa đạt của bạn có tham gia CLB</b>. Đổi nhóm (không tham gia CLB) thì không lấy $1$ trừ được.` },
+      { t: `$${xsD(pb - ab)}$`, why: `$${xsD(pb - ab)}$ là tỉ lệ "không tham gia CLB <b>và</b> đạt" trên cả trường. Còn phải chia cho tỉ lệ không tham gia là $${xsD(1 - pa)}$.` },
+      { t: `$${xsD(pb)}$`, why: 'Đây là tỉ lệ đạt của cả trường, gộp cả hai nhóm. Đề hỏi riêng nhóm không tham gia CLB.' }],
+    giai: [`Gọi $A$: tham gia CLB, $B$: đạt chứng chỉ. Công thức toàn phần: $P(B)=P(A)P(B|A)+P(\\overline A)P(B|\\overline A)$.`,
+      `$${xsD(pb)}=${xsD(pa)}\\cdot${xsD(x)}+${xsD(1 - pa)}\\cdot P(B|\\overline A)$.`,
+      `$P(B|\\overline A)=\\dfrac{${xsD(pb - ab)}}{${xsD(1 - pa)}}=${xsD(y)}$.`],
+    meo: 'Chỉ có $P(\\overline B|A)=1-P(B|A)$ (cùng điều kiện $A$). Đổi điều kiện thành $\\overline A$ là chuyện khác.',
+    chk: { a, u, v }, ok: Math.abs(x + y - 1) > 0.001 };
+}});
+
+/* ---------- TOÀN PHẦN VÀ BAYES ---------- */
+T({ id: 'xs7', tp: 'xsb', ten: 'Lấy trung bình cộng hai tỉ lệ mà quên phần đóng góp',
+  hoi: ['Lấy trung bình cộng hai tỉ lệ mà quên phần đóng góp', 'Lấy không hoàn lại mà tính như có hoàn lại', 'Ít nhất một mà đếm thành đúng một'],
+  gen(r){
+  const w = r.goc ? 60 : r.pick([30, 40, 60, 70, 75, 80]), p = r.goc ? 2 : r.int(1, 4), q = r.goc ? 5 : r.int(3, 8);
+  const ans = xsR((w * p + (100 - w) * q) / 10000);
+  const may = (x, ten, tl, loi, c) => `<path d="M${x} 96 v-48 l28 18 v-18 l28 18 v-42 h18 v72 z" transform="translate(30,0)" fill="${c}" fill-opacity=".22" stroke="${c}" stroke-width="2"/>`
+    + [0, 1, 2].map(i => `<rect x="${x + 38 + i * 24}" y="74" width="12" height="12" fill="${c}"/>`).join('')
+    + xsT(x + 67, 118, ten, { b: 1 }) + xsT(x + 67, 137, `làm ${tl}% sản phẩm`, { s: 12 }) + xsT(x + 67, 155, `lỗi ${loi}%`, { s: 12, c: C.red, b: 1 });
+  const fig = xsSV(166, may(6, 'Máy I', w, p, C.blue) + may(178, 'Máy II', 100 - w, q, C.violet), 'Hai máy sản xuất');
+  const figA = xsCay([
+    { t: 'Máy I', p: xsS(w / 100), c: C.blue, con: [{ t: 'lỗi', p: xsS(p / 100), on: 1, kq: xsS(w * p / 10000) }, { t: 'tốt', p: xsS(1 - p / 100) }] },
+    { t: 'Máy II', p: xsS(1 - w / 100), c: C.violet, con: [{ t: 'lỗi', p: xsS(q / 100), on: 1, kq: xsS((100 - w) * q / 10000) }, { t: 'tốt', p: xsS(1 - q / 100) }] }], 'Sơ đồ cây hai máy');
+  return {
+    de: `Một xưởng có hai máy. Máy I làm ra $${w}\\%$ tổng số sản phẩm, trong đó $${p}\\%$ bị lỗi. Máy II làm ra $${100 - w}\\%$ tổng số sản phẩm, trong đó $${q}\\%$ bị lỗi. Lấy ngẫu nhiên một sản phẩm của xưởng, tính xác suất sản phẩm đó bị lỗi.`,
+    fig, figA,
+    opts: [
+      { t: `$${xsD(ans)}$`, ok: 1 },
+      { t: `$${xsD((p + q) / 200)}$`, why: `Em lấy trung bình $\\dfrac{${p}\\%+${q}\\%}{2}$. Hai máy làm số sản phẩm <b>không bằng nhau</b> nên phải nhân mỗi tỉ lệ lỗi với phần sản phẩm của máy đó.` },
+      { t: `$${xsD((p + q) / 100)}$`, why: `Em cộng $${p}\\%+${q}\\%$. Hai tỉ lệ này tính trên hai nhóm sản phẩm khác nhau, không cộng thẳng được.` },
+      { t: `$${xsD(w * p / 10000)}$`, why: 'Em mới tính phần lỗi do máy I. Sản phẩm lỗi còn có thể đến từ máy II.' }],
+    giai: [`Lỗi từ máy I: $${xsD(w / 100)}\\cdot${xsD(p / 100)}=${xsD(w * p / 10000)}$.`,
+      `Lỗi từ máy II: $${xsD(1 - w / 100)}\\cdot${xsD(q / 100)}=${xsD((100 - w) * q / 10000)}$.`,
+      `Công thức toàn phần: cộng hai nhánh, được $${xsD(ans)}$.`],
+    meo: 'Đi theo từng nhánh cây: <b>nhân dọc nhánh, cộng các nhánh</b>.',
+    chk: { w, p, q }, ok: p < q };
+}});
+
+T({ id: 'xs8', tp: 'xsb', ten: 'Chuyển bi mà coi viên chuyển sang chắc chắn là đỏ',
+  hoi: ['Chuyển bi mà coi viên chuyển sang chắc chắn là đỏ', 'Nhầm xác suất của A khi biết B với của B khi biết A', 'Ít nhất một mà cộng thẳng hai xác suất'],
+  gen(r){
+  const a = r.goc ? 3 : r.int(2, 6), b = r.goc ? 2 : r.int(1, 5), c = r.goc ? 4 : r.int(2, 6), d = r.goc ? 5 : r.int(2, 6);
+  const n = a + b, m = c + d, ans = F(a * (c + 1) + b * c, n * (m + 1));
+  const fig = xsSV(172, xsHop(8, 34, 118, a, b, 'Hộp I') + xsHop(214, 34, 118, c, d, 'Hộp II')
+    + `<path d="M84 26 Q 170 -8 250 24" fill="none" stroke="${C.amber}" stroke-width="3" stroke-dasharray="7 5"/><path d="M256 29 l-15 -3 8 -11 z" fill="${C.amber}"/>` + xsT(170, 40, 'chuyển 1 viên', { b: 1, s: 12, c: C.amber }), 'Chuyển một viên bi từ hộp I sang hộp II');
+  const figA = xsCay([
+    { t: '→Đỏ', p: `${a}/${n}`, c: C.red, con: [{ t: 'Đỏ', p: `${c + 1}/${m + 1}`, on: 1 }, { t: 'Xanh', p: `${d}/${m + 1}` }] },
+    { t: '→Xanh', p: `${b}/${n}`, c: C.blue, con: [{ t: 'Đỏ', p: `${c}/${m + 1}`, on: 1 }, { t: 'Xanh', p: `${d + 1}/${m + 1}` }] }], 'Sơ đồ cây chuyển bi', '→ : màu viên bi được chuyển');
+  return {
+    de: `Hộp I có $${a}$ bi đỏ và $${b}$ bi xanh. Hộp II có $${c}$ bi đỏ và $${d}$ bi xanh. Lấy ngẫu nhiên $1$ viên từ hộp I bỏ sang hộp II, rồi lấy ngẫu nhiên $1$ viên từ hộp II. Tính xác suất viên lấy ra sau cùng là bi đỏ.`,
+    fig, figA,
+    opts: [
+      { t: `$${ft(ans)}$`, ok: 1 },
+      { t: `$${ft(F(c + 1, m + 1))}$`, why: `Em coi viên chuyển sang <b>chắc chắn</b> đỏ. Nó đỏ với xác suất $\\dfrac{${a}}{${n}}$, xanh với xác suất $\\dfrac{${b}}{${n}}$.` },
+      { t: `$${ft(F(c, m))}$`, why: `Em quên viên bi vừa chuyển sang: hộp II lúc này có $${m + 1}$ viên, không phải $${m}$.` },
+      { t: `$${ft(F(2 * c + 1, 2 * (m + 1)))}$`, why: `Em coi hai trường hợp (chuyển đỏ, chuyển xanh) khả năng như nhau. Hộp I có $${a}$ đỏ, $${b}$ xanh nên trọng số là $\\dfrac{${a}}{${n}}$ và $\\dfrac{${b}}{${n}}$.` }],
+    giai: [`Chuyển bi đỏ ($\\dfrac{${a}}{${n}}$): hộp II có $${c + 1}$ đỏ trên $${m + 1}$ viên.`,
+      `Chuyển bi xanh ($\\dfrac{${b}}{${n}}$): hộp II có $${c}$ đỏ trên $${m + 1}$ viên.`,
+      `$P=\\dfrac{${a}}{${n}}\\cdot\\dfrac{${c + 1}}{${m + 1}}+\\dfrac{${b}}{${n}}\\cdot\\dfrac{${c}}{${m + 1}}=${ft(ans)}$.`],
+    meo: 'Chưa biết viên chuyển màu gì thì phải <b>xét cả hai màu</b> rồi cộng.',
+    chk: { a, b, c, d } };
+}});
+
+T({ id: 'xs9', tp: 'xsb', ten: 'Lấy xác suất máy báo khi có lỗi làm xác suất có lỗi khi máy báo',
+  hoi: ['Lấy xác suất máy báo khi có lỗi làm xác suất có lỗi khi máy báo', 'Lấy trung bình cộng hai tỉ lệ mà quên phần đóng góp', 'Lấy không hoàn lại mà tính như có hoàn lại'],
+  gen(r){
+  const l = r.goc ? 2 : r.int(1, 5), s = r.goc ? 95 : r.pick([90, 92, 95, 96, 98]), e = r.goc ? 3 : r.pick([2, 3, 4, 5, 6]);
+  const A = l * s, B = (100 - l) * e, x = A / (A + B), h = v => (Math.round(v * 100 + 1e-9) / 100).toFixed(2).replace('.', '{,}');
+  const fig = xsSV(176, `<rect x="10" y="118" width="320" height="22" rx="11" fill="currentColor" fill-opacity=".12" stroke="currentColor" stroke-width="2"/>`
+    + [30, 90, 150, 210, 270, 310].map(v => `<circle cx="${v}" cy="129" r="6" fill="currentColor" fill-opacity=".45"/>`).join('')
+    + [34, 98, 250, 296].map((v, i) => xsBox(v - 13, 92, 26, 26, i === 2 ? C.red : C.teal, 0.45, 4)).join('')
+    + `<path d="M130 118 v-84 h80 v84 h-14 v-56 h-52 v56 z" fill="${C.violet}" fill-opacity=".25" stroke="${C.violet}" stroke-width="2"/><circle cx="170" cy="18" r="10" fill="${C.red}"/><path d="M148 12 l-12 -6 M192 12 l12 -6 M146 26 l-13 3 M194 26 l13 3" stroke="${C.red}" stroke-width="2.5"/>`
+    + xsBox(157, 92, 26, 26, C.red, 0.45, 4) + xsT(170, 52, 'MÁY KIỂM', { b: 1, s: 11 }) + xsT(170, 166, 'Máy vừa báo lỗi một sản phẩm', { b: 1, s: 12, c: C.red }), 'Máy kiểm tra sản phẩm trên băng chuyền');
+  const figA = xsCay([
+    { t: 'Lỗi', p: String(l * 100), c: C.red, con: [{ t: 'báo', p: String(A), on: 1 }, { t: 'không', p: String(l * 100 - A) }] },
+    { t: 'Tốt', p: String(10000 - l * 100), c: C.teal, con: [{ t: 'báo', p: String(B), on: 1 }, { t: 'không', p: String(10000 - l * 100 - B) }] }], 'Sơ đồ 10000 sản phẩm', 'Xét 10 000 sản phẩm');
+  return {
+    de: `Một lô hàng có $${l}\\%$ sản phẩm lỗi. Máy kiểm tra báo lỗi đúng $${s}\\%$ số sản phẩm lỗi, nhưng cũng báo nhầm $${e}\\%$ số sản phẩm tốt. Một sản phẩm bị máy báo lỗi. Tính xác suất sản phẩm đó <b>lỗi thật</b> (làm tròn đến hàng phần trăm).`,
+    fig, figA,
+    opts: [
+      { t: `$${h(x)}$`, ok: 1 },
+      { t: `$${h(s / 100)}$`, why: `$${s}\\%$ là xác suất máy báo <b>khi biết sản phẩm lỗi</b>. Đề hỏi ngược lại: biết máy đã báo, xác suất sản phẩm lỗi.` },
+      { t: `$${h(A / 10000)}$`, why: 'Đây là xác suất "vừa lỗi vừa bị báo". Còn phải chia cho xác suất máy báo lỗi.' },
+      { t: `$${h((A + B) / 10000)}$`, why: 'Đây là xác suất máy báo lỗi (gồm cả báo đúng và báo nhầm). Đó mới là mẫu số.' }],
+    giai: [`Xét $10\\,000$ sản phẩm: có $${l * 100}$ sản phẩm lỗi, máy báo $${A}$ sản phẩm trong số đó.`,
+      `Có $${10000 - l * 100}$ sản phẩm tốt, máy báo nhầm $${B}$ sản phẩm.`,
+      `Xác suất cần tìm (Bayes): $\\dfrac{${A}}{${A}+${B}}=\\dfrac{${A}}{${A + B}}\\approx ${h(x)}$.`],
+    meo: 'Hỏi "đã báo lỗi, có lỗi thật không" thì <b>mẫu là tất cả sản phẩm bị báo</b>, kể cả báo nhầm.',
+    chk: { l, s, e }, ok: Math.abs((x * 100) % 1 - 0.5) > 0.02 };
+}});
+
 T({ id: 'tt9', tp: 'to', ten: 'Lấy max của doanh thu thay cho lợi nhuận',
   hoi: ['Lấy max của doanh thu thay cho lợi nhuận', 'Lấy nghiệm nằm ngoài đoạn cho phép của x', 'Nhầm tổng chi phí với chi phí trung bình'],
   gen(r){
