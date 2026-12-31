@@ -36,6 +36,11 @@ main a:hover,main a:focus-visible{border-color:#4F46E5}
 #vthem{font:inherit;font-weight:700;border:0;background:#16A34A;color:#fff;border-radius:99px;padding:8px 20px;cursor:pointer;justify-self:start}
 @media (max-width:480px){nav button i{display:none}}
 .phan{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}.phan h2{margin:6px 0 0;font-size:19px;color:#fff;background:linear-gradient(135deg,#EA580C,#E11D48);border-radius:14px;padding:9px 18px}.phan>p{margin:0;color:#5B6385;text-align:center}
+.vmuc{display:grid;gap:6px;grid-template-columns:minmax(0,1fr)}.vnut{display:flex;gap:6px;flex:none;flex-wrap:wrap;justify-content:flex-end}.vmoi{flex:1;min-width:0;font:inherit;font-weight:700;border:1.5px solid #4F46E5;border-radius:10px;padding:10px 12px}
+.vkhung iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:14px;background:#000;display:block}.vxem{display:flex;flex-wrap:wrap;gap:6px;font-size:13px}.vxem span{padding:2px 10px;border-radius:99px;background:#F1F3FA}.vxem .co{background:#DCFCE7}.vxem .ko{background:#FFE4E6}
+.vai{background:#fff;border:1.5px solid #DCE1F0;border-radius:14px;padding:10px 16px}.vai.nhac{border-color:#E11D48;background:#FFE4E6}.vai select,.vai input,.vai button{font:inherit;border:1.5px solid #C9D2EC;background:#fff;border-radius:10px;padding:4px 10px;max-width:100%}
+#vls summary{font-weight:700;cursor:pointer}
+@media (max-width:480px){.vd{flex-wrap:wrap}.vd .vnut{width:100%}}
 </style>
 </head>
 <body>
@@ -206,22 +211,85 @@ function linkDung(s){s=s.trim();if(!s||/\s/.test(s))return'';if(!/^[a-z][a-z0-9+
 const PHAN=['Phần 1. Chuyên đề','Phần 2. Sửa đề thi','Phần 3. Sửa câu sai trong kho sai'];
 let phanChon=0;
 const phanCua=v=>PHAN[v.p]?v.p:0;
+/* ---------- Lịch sử xem video: mỗi em một dòng bay_sai/xv_<lớp>_<tên>; thầy xem thì không ghi ---------- */
+const URLX=k=>`${FS}/bay_sai/xv_${LOP}_${encodeURIComponent(k)}`;
+async function docXem(k){const r=await fetch(`${URLX(k)}?key=${FK}`);if(r.status===404)return[];if(!r.ok)throw 0;return JSON.parse(val((await r.json()).fields,'ds')||'[]')}
+const gopXem=(a,b)=>{const m=new Map();for(const x of[...a,...b]){const y=m.get(x.id);m.set(x.id,y?{...x,s:Math.max(x.s||0,y.s||0),p:Math.max(x.p||0,y.p||0)}:x)}return[...m.values()].sort((a,b)=>a.t-b.t).slice(-300)};
+const nguoiXem=()=>{for(const k of['mt_me','xv_student',LOP==='10'?'ct_student':'bs_student','cd_student']){const m=doc(k);if(m&&m.name)return{key:m.key||chuan(m.name),name:m.name,chinh:k==='mt_me'}}return null};
+/* link nhúng được (YouTube, danh sách phát, Google Drive) thì xem ngay trong trang để đo thời gian */
+function nhung(link){const u=linkDung(link);if(!u)return'';const x=new URL(u),h=x.hostname.replace(/^(www|m)\./,''),list=x.searchParams.get('list')||'';let id='';
+ if(h==='drive.google.com'){const m=x.pathname.match(/\/file\/d\/([\w-]+)/);return m?`https://drive.google.com/file/d/${m[1]}/preview`:''}
+ if(h==='youtu.be')id=x.pathname.slice(1);else if(h==='youtube.com'){const m=x.pathname.match(/^\/(?:shorts|live|embed)\/([\w-]{11})/);id=m?m[1]:x.searchParams.get('v')||''}else return'';
+ if(!/^[\w-]{11}$/.test(id))id='';if(!id&&!list)return'';
+ const q=new URLSearchParams({enablejsapi:'1',rel:'0',autoplay:'1'});if(list)q.set('list',list);if(/^https?:/.test(location.protocol))q.set('origin',location.origin);
+ return`https://www.youtube.com/embed/${id||'videoseries'}?${q}`}
+const XV=(()=>{let me=null,ds=[],co=false,tai=null,c=null;
+ const nap=()=>tai||(tai=docXem(me.key).then(x=>{ds=gopXem(x,ds);co=true;return true}).catch(()=>{tai=null;return false}));
+ function chon(m){if(me&&me.key===m.key)return;dong();me=m;ds=doc(`xv_${LOP}_${m.key}`)||[];co=false;tai=null;nap()}
+ function gui(){const m=me;nho(`xv_${LOP}_${m.key}`,JSON.stringify(ds));
+  const di=()=>fetch(`${URLX(m.key)}?key=${FK}`,{method:'PATCH',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{name:{stringValue:m.name},key:{stringValue:m.key},upd:{integerValue:String(Date.now())},ds:{stringValue:JSON.stringify(ds)}}})}).catch(()=>{});
+  co?di():nap().then(ok=>ok&&me===m&&(nho(`xv_${LOP}_${m.key}`,JSON.stringify(ds)),di()))}   // chưa đọc được bản cũ thì không ghi đè
+ function ghi(x){const r={id:x.id,v:x.v,t:x.t,s:Math.round(x.s),p:Math.round(x.p),o:x.o},i=ds.findIndex(y=>y.id===r.id);i<0?ds.push(r):ds[i]=r;x.gui=Date.now();gui()}
+ const moi=v=>({id:'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),v,t:Date.now(),s:0,p:0,o:0});
+ function theo(v,frame){dong();const x=c={...moi(v),frame,state:-1,nghe:false,moc:Date.now(),yt:/youtube\.com\/embed\//.test(frame.src)};ghi(x);
+  if(x.yt){const chao=()=>{try{frame.contentWindow.postMessage(JSON.stringify({event:'listening',id:x.id,channel:'widget'}),'*')}catch(e){}};let n=0;const h=setInterval(()=>{if(x.nghe||++n>20||c!==x)return clearInterval(h);chao()},500);frame.addEventListener('load',chao)}}
+ function ngoai(v){ghi({...moi(v),o:1})}
+ function dong(){if(c){ghi(c);c=null}}
+ setInterval(()=>{if(!c)return;const now=Date.now(),dt=Math.min(now-c.moc,3000)/1000;c.moc=now;if(!c.frame.isConnected)return dong();
+  /* YouTube: chỉ tính lúc đang phát. Drive không báo trạng thái: tính lúc trang đang hiện, tối đa 60 phút */
+  if(c.nghe?c.state===1:document.visibilityState==='visible'&&(!c.yt||now-c.t>12000)&&now-c.t<36e5){c.s+=dt;if(now-c.gui>15000)ghi(c)}},1000);
+ addEventListener('message',ev=>{if(!c||ev.source!==c.frame.contentWindow||!/youtube/.test(ev.origin))return;let d;try{d=JSON.parse(ev.data)}catch(e){return}const i=d&&d.info;if(!i||typeof i!=='object')return;c.nghe=true;
+  if(typeof i.playerState==='number'){const cu=c.state;c.state=i.playerState;if(cu===1&&c.state!==1)ghi(c)}if(i.duration>0)c.dai=i.duration;if(i.currentTime>0&&c.dai&&c.state===1)c.p=Math.max(c.p,Math.min(100,i.currentTime/c.dai*100))});
+ addEventListener('pagehide',()=>{if(c)ghi(c)});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&c)ghi(c)});
+ return{chon,theo,ngoai,dong}})();
+const tg=s=>{s=Math.round(s);if(s<60)return s+' giây';const p=Math.floor(s/60),g=s%60;return p+' phút'+(g?' '+g+' giây':'')};
+async function veLichSu(ds){const khung=document.getElementById('vls');if(!khung)return;
+ const hs=await roster(),L=await Promise.all(hs.map(h=>docXem(h.key).then(l=>({...h,l})).catch(()=>({...h,l:null}))));
+ if(!khung.isConnected)return;
+ const em=L.filter(h=>String(h.cls).startsWith(LOP)||(h.l&&h.l.length));
+ document.querySelectorAll('.vxem').forEach(o=>{o.innerHTML=em.map(h=>{if(!h.l)return`<span>${esc(h.name)}: chưa tải được</span>`;
+   const a=h.l.filter(x=>x.v===o.dataset.id),s=a.reduce((t,x)=>t+(x.s||0),0),lan=a.filter(x=>x.s>=5).length,p=Math.max(0,...a.map(x=>x.p||0));
+   const t=s>=5?tg(s)+(lan>1?' · '+lan+' lần':'')+(p>=90?' · xem hết':p?' · tới '+p+'%':''):a.some(x=>x.o)?'đã mở link':a.length?'đã mở, chưa xem':'chưa xem';
+   return`<span class="${s>=5||a.some(x=>x.o)?'co':'ko'}">${esc(h.name)}: ${t}</span>`}).join('')});
+ const ten=new Map(ds.map(v=>[v.id,v.ten])),tat=em.flatMap(h=>(h.l||[]).map(x=>({...x,ai:h.name}))).sort((a,b)=>b.t-a.t);
+ khung.innerHTML=`<summary>📜 Lịch sử xem (${tat.length} lượt)</summary>`+(tat.length?`<div class="gbang"><table><tr><th>Học sinh</th><th>Lúc</th><th>Video</th><th>Thời gian xem</th><th>Xem tới</th></tr>${tat.slice(0,200).map(x=>`<tr><th>${esc(x.ai)}</th><td>${gio(x.t)}</td><td>${esc(ten.get(x.v)||'(video đã xóa)')}</td><td>${x.o?'mở link ngoài':tg(x.s||0)}</td><td>${x.p?x.p+'%':'–'}</td></tr>`).join('')}</table></div>`:'<p>Chưa có em nào xem.</p>')}
+async function veTen(o){const me=nguoiXem();
+ if(me){XV.chon(me);o.innerHTML=`👤 Em đang xem với tên <b>${esc(me.name)}</b>${me.chinh?'':' <button type="button">Đổi tên</button>'}`;const b=o.querySelector('button');if(b)b.onclick=()=>chonTen(o);return}
+ chonTen(o)}
+async function chonTen(o){const hs=await roster();
+ o.innerHTML=hs.length?`<label>Em là <select id="vai"><option value="">— chọn tên —</option>${hs.map(h=>`<option value="${esc(h.key)}">${esc(h.name)}${h.cls?' ('+esc(h.cls)+')':''}</option>`).join('')}</select></label>`:'<label>Em là <input id="vai" maxlength="60" placeholder="Họ tên của em rồi bấm Enter"></label>';
+ o.querySelector('#vai').onchange=e=>{const v=e.target.value.trim();if(!v)return;const h=hs.find(x=>x.key===v)||{key:chuan(v),name:v};nho('xv_student',JSON.stringify({key:h.key,name:h.name}));veTen(o)}}
 async function dsVideo(){
+ XV.dong();
  document.body.innerHTML=`<header><h1>Video Toán ${LOP}</h1><p>Thầy Nguyễn Mộng Hùng · Bấm vào bài để xem</p></header><main><p id="vtai">Đang tải…</p></main>`;
  const main=document.querySelector('main'),gv=laThay();
  let ds=null;try{ds=await docVideo()}catch(e){}
- main.innerHTML=(gv?'<div class="gform"><label>Phần <select id="vphan">'+PHAN.map((t,k)=>`<option value="${k}"${k===phanChon?' selected':''}>${t}</option>`).join('')+'</select></label><label>Tên bài <input id="vten" maxlength="120" placeholder="Ví dụ: Bài 1"></label><label>Link <input id="vlink" inputmode="url" placeholder="Dán link video vào đây"></label><button type="button" id="vthem">➕ Thêm video</button><span id="vloi"></span></div>':'')
+ const muc=v=>`<div class="vmuc"><div class="vd"><a href="${esc(linkDung(v.link)||'#')}" data-id="${esc(v.id)}" target="_blank" rel="noopener noreferrer"><span class="so">▶</span><span class="nd"><b>${esc(v.ten)}</b></span></a>${gv?`<span class="vnut"><button type="button" class="vsua" data-id="${esc(v.id)}">✏️ Sửa tên</button><button type="button" class="vxoa" data-id="${esc(v.id)}">Xóa</button></span>`:''}</div>${gv?`<div class="vxem" data-id="${esc(v.id)}"></div>`:''}<div class="vkhung"></div></div>`;
+ main.innerHTML=(gv?'<div class="gform"><label>Phần <select id="vphan">'+PHAN.map((t,k)=>`<option value="${k}"${k===phanChon?' selected':''}>${t}</option>`).join('')+'</select></label><label>Tên bài <input id="vten" maxlength="120" placeholder="Ví dụ: Bài 1"></label><label>Link <input id="vlink" inputmode="url" placeholder="Dán link video vào đây"></label><button type="button" id="vthem">➕ Thêm video</button><span id="vloi"></span></div>':'<div id="vten-em" class="vai"></div>')
   +(!ds?'<p>Không tải được. Kiểm tra mạng rồi tải lại trang.</p>':PHAN.map((t,k)=>{const l=ds.filter(v=>phanCua(v)===k);
-     return`<section class="phan"><h2>${t}</h2>`+(l.length?l.map(v=>`<div class="vd"><a href="${esc(linkDung(v.link)||'#')}" target="_blank" rel="noopener noreferrer"><span class="so">▶</span><span class="nd"><b>${esc(v.ten)}</b></span></a>${gv?`<button type="button" class="vxoa" data-id="${esc(v.id)}">Xóa</button>`:''}</div>`).join(''):'<p>Chưa có video nào.</p>')+'</section>'}).join(''))
-  +(gv?'<p class="gthay"><button type="button" id="vra">Thoát vai thầy</button></p>':'<p class="gthay"><button type="button" id="vvao">🔑 Thầy thêm video</button></p>');
+     return`<section class="phan"><h2>${t}</h2>`+(l.length?l.map(muc).join(''):'<p>Chưa có video nào.</p>')+'</section>'}).join(''))
+  +(gv?'<details id="vls" class="gform"><summary>📜 Lịch sử xem (đang tải…)</summary></details><p class="gthay"><button type="button" id="vra">Thoát vai thầy</button></p>':'<p class="gthay"><button type="button" id="vvao">🔑 Thầy thêm video</button></p>');
  const loi=document.getElementById('vloi');
  const sua=async f=>{if(loi)loi.textContent='Đang lưu…';try{await ghiVideo(f(await docVideo()));await dsVideo()}catch(e){if(loi)loi.textContent='⚠ Chưa lưu được. Thầy kiểm tra mạng rồi thử lại.'}};
+ const oTen=document.getElementById('vten-em');if(oTen)veTen(oTen);
+ main.querySelectorAll('.vd a').forEach(a=>a.onclick=e=>{const v=(ds||[]).find(x=>x.id===a.dataset.id);if(!v)return;const o=a.closest('.vmuc').querySelector('.vkhung'),src=nhung(v.link);
+  if(!gv){const me=nguoiXem();if(!me){e.preventDefault();oTen.classList.add('nhac');const s=document.getElementById('vai');if(s){s.scrollIntoView({block:'center'});s.focus()}return}XV.chon(me)}
+  if(!src){if(!gv)XV.ngoai(v.id);return}
+  e.preventDefault();const dangMo=o.firstChild;XV.dong();main.querySelectorAll('.vkhung').forEach(x=>x.innerHTML='');if(dangMo)return;
+  o.innerHTML=`<iframe src="${esc(src)}" title="${esc(v.ten)}" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+  if(!gv)XV.theo(v.id,o.firstChild)});
  if(gv){
   const them=()=>{const link=linkDung(document.getElementById('vlink').value);if(!link){loi.textContent='Link chưa đúng, thầy dán lại.';return}
    const ten=document.getElementById('vten').value.trim(),p=phanChon=+document.getElementById('vphan').value;sua(l=>[...l,{id:'v'+Date.now().toString(36),p,ten:ten||'Video '+(l.filter(v=>phanCua(v)===p).length+1),link}])};
   document.getElementById('vthem').onclick=them;document.getElementById('vlink').onkeydown=e=>{if(e.key==='Enter')them()};
+  main.querySelectorAll('.vsua').forEach(b=>b.onclick=()=>{const v=ds.find(x=>x.id===b.dataset.id),hang=b.closest('.vd');
+   hang.innerHTML='<input class="vmoi" maxlength="120" aria-label="Tên mới"><span class="vnut"><button type="button" class="vluu">Lưu</button><button type="button" class="vhuy">Hủy</button></span>';
+   const i=hang.querySelector('.vmoi');i.value=v.ten;i.focus();i.select();
+   const luu=()=>{const t=i.value.trim();if(t)sua(l=>l.map(x=>x.id===v.id?{...x,ten:t}:x))};
+   hang.querySelector('.vluu').onclick=luu;hang.querySelector('.vhuy').onclick=()=>dsVideo();i.onkeydown=e=>{if(e.key==='Enter')luu();if(e.key==='Escape')dsVideo()}});
   main.querySelectorAll('.vxoa').forEach(b=>b.onclick=()=>{if(b.dataset.chac)sua(l=>l.filter(v=>v.id!==b.dataset.id));else{b.dataset.chac=1;b.textContent='Bấm lần nữa để xóa'}});
-  document.getElementById('vra').onclick=()=>{try{['ct_teacher_ok','bs_teacher_ok','cd_teacher_ok','tt_teacher_ok','hoc_teacher_ok'].forEach(k=>sessionStorage.removeItem(k))}catch(e){}dsVideo()}}
+  document.getElementById('vra').onclick=()=>{try{['ct_teacher_ok','bs_teacher_ok','cd_teacher_ok','tt_teacher_ok','hoc_teacher_ok'].forEach(k=>sessionStorage.removeItem(k))}catch(e){}dsVideo()};
+  veLichSu(ds||[])}
  else{const p=document.getElementById('vvao').parentNode;p.firstChild.onclick=()=>{p.innerHTML='<input id="gmk" type="password" placeholder="Mã khóa giáo viên" autocomplete="current-password"> <button type="button" id="gvao">Vào</button> <span id="gloi"></span>';
   document.getElementById('gvao').onclick=vaoThay;const i=document.getElementById('gmk');i.onkeydown=e=>{if(e.key==='Enter')vaoThay()};i.focus()}}}
 function khung(){
