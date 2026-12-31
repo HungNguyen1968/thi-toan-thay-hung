@@ -190,7 +190,7 @@ function nopDe(b){const z=KQ[soDe],lam=D.de[soDe].filter((q,j)=>xong(q,z.a[j])).
  if(n&&!b.dataset.chac){b.dataset.chac=1;b.textContent='Vẫn nộp';$('#thieu').textContent='Còn '+n+' câu chưa làm xong. Câu bỏ trống sẽ không xem được lời giải.';return}
  z.nop=Date.now();luuDe();
  const r=cham(soDe,z),d=Math.round((r[0]+r[1]+r[2])*100)/100,c=P.de[soDe]||{};
- P.de[soDe]={n:(c.n||0)+1,dau:c.n?c.dau:d,cao:Math.max(d,c.cao||0),cuoi:d,lam,ph:z.t0?Math.round((z.nop-z.t0)/60000):0,at:z.nop};luu();ve();scrollTo(0,0)}
+ P.de[soDe]={nop:[...(c.nop||[]),z.nop].slice(-10),n:(c.n||0)+1,dau:c.n?c.dau:d,cao:Math.max(d,c.cao||0),cuoi:d,lam,ph:z.t0?Math.round((z.nop-z.t0)/60000):0,at:z.nop};luu();ve();scrollTo(0,0)}
 
 /* ---------- tiến độ ---------- */
 const oDe=x=>x&&x.n?`lần đầu <b>${fm(x.dau)}</b> · cao nhất <b>${fm(x.cao)}</b> · ${x.n} lần · lần cuối làm ${x.lam}/22 câu, ${x.ph} phút`:'chưa làm';
@@ -261,6 +261,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 document.addEventListener('change',e=>{if(e.target.id==='chon'){i=+e.target.value;const z=ST[ds()[i]];if(z&&!z.xong)z.xem=Date.now();ve()}});
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='nhap')chamTLN();else if(e.target.id==='mk')vaoGV();else if(e.target.id==='pin'||(e.target.id==='chonhs'&&e.target.tagName==='INPUT'))vaoHS()});
 nap();
+{const m=/^#de=(\d+)$/.exec(location.hash),k=m?+m[1]:-1;if(k>=0&&k<D.de.length){soDe=k;che=k<2?'de':'deb';bai=k<2?0:(k-2)>>1}}   // mở thẳng đề thầy giao
 addEventListener('DOMContentLoaded',()=>{ve();hen(300);
  const h=['ct_teacher_ok','bs_teacher_ok','cd_teacher_ok','tt_teacher_ok','hoc_teacher_ok','ttdd_teacher_ok'].map(ss.get).find(Boolean);
  if(h)maGV().then(x=>{if(x===h)thanhGV()}).catch(()=>{})});

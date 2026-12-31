@@ -23,13 +23,18 @@ main a:hover,main a:focus-visible{border-color:#4F46E5}
 .pt{display:block;font-size:14px;margin-top:4px}
 @media (max-width:480px){nav a span{display:none}nav{gap:4px;padding:6px 4px}nav button{font-size:12.5px;padding:6px 7px}}
 @media (max-width:400px){nav button{font-size:11.5px;padding:6px 5px}nav a{font-size:13px}}
+.giao{display:grid;gap:10px}.giao:empty{display:none}.giao h2{margin:0;font-size:19px}.giao a.g-ok{border-color:#16A34A;background:#F0FDF4}.giao a.g-tre{border-color:#E11D48;background:#FFF1F2}.giao a.g-cho{border-color:#F59E0B;background:#FFFBEB}
+.gform,.gmuc{background:#fff;border:1.5px solid #DCE1F0;border-radius:16px;padding:12px 16px;display:grid;gap:8px}.gform label{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.gform select,.gform input:not([type=checkbox]),.gthay input{font:inherit;border:1.5px solid #C9D2EC;border-radius:10px;padding:5px 10px;max-width:100%}.gform fieldset{border:1px solid #DCE1F0;border-radius:10px;display:flex;flex-wrap:wrap;gap:6px 18px}
+.giao button,.gthay button{font:inherit;font-weight:700;border:1.5px solid #C9D2EC;background:#fff;border-radius:99px;padding:6px 16px;cursor:pointer;justify-self:start}#ggiao{background:#16A34A;border-color:#16A34A;color:#fff}
+.gmuc small{color:#5B6385}.gmuc ul{margin:0;padding-left:20px}.gthay{text-align:center}
 </style>
 </head>
 <body>
 <script>
 'use strict';
 /* Thêm chương mới: thêm một dòng [số chương, tên, tổng số câu bài tập + thực tế]. */
-const CHUONG=[[4,'Nguyên hàm và tích phân',52],[5,'Phương pháp tọa độ trong không gian',44],[6,'Xác suất có điều kiện',24]];
+const CHUONG=[[1,'Ứng dụng đạo hàm, khảo sát và vẽ đồ thị',70],[2,'Vectơ và hệ trục tọa độ trong không gian',42],[3,'Mẫu số liệu ghép nhóm: độ phân tán',28],[4,'Nguyên hàm và tích phân',52],[5,'Phương pháp tọa độ trong không gian',44],[6,'Xác suất có điều kiện',24]];
 /* Chuyên đề dùng lại trang chuyen-de-12.html (đủ bài, có lưu lịch sử học sinh), chỉ trình bày lại cho gọn. Bài mới thêm ở đó tự hiện ở đây. */
 /* Ba nút của Lớp 12 */
 const MUC={chuong:['📘 Lý thuyết và bài tập','lop12.html#chuong'],bay:['🪤 Bẫy sai','bay-sai.html'],bai:['📗 Chuyên đề','chuyen-de-12.html']};
@@ -40,7 +45,7 @@ function dsChuong(){
  document.body.innerHTML='<header><h1>Lý thuyết và bài tập Toán 12</h1><p>Thầy Nguyễn Mộng Hùng · Làm bài trước, xem lời giải sau</p></header><main>'
   +CHUONG.map(([c,t])=>`<a href="Toan12_Chuong${c}.html"><span class="so">${c}</span><span class="nd"><b>Chương ${c}. ${t}</b><small>Lý thuyết · Bài tập · Toán thực tế · 2 đề ôn chương</small><span id="c${c}"></span></span></a>`).join('')+'</main>';
  let gv=false;try{gv=!!sessionStorage.getItem('ct_teacher_ok')}catch(e){}
- const me=doc('mt_me')||doc('ct_student'); if(gv||!me||!me.name)return;
+ const me=doc('mt_me')||doc('ct_student'); veGiao(); if(gv||!me||!me.name)return;
  const key=me.key||String(me.name).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/đ/g,'d').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,80);
  const hien=(c,lam,tong)=>{const p=Math.round(Math.min(lam,tong)*100/tong);document.getElementById('c'+c).innerHTML=`<span class="vach"><i style="width:${p}%"></i></span><span class="pt">Em đã làm <b>${lam}/${tong}</b> câu (${p}%)</span>`};
  CHUONG.forEach(([c,,tong])=>{const l=doc(`t12c${c}_p_${key}`);const lam=l&&l.p?Object.keys(l.p).length:0;hien(c,lam,tong);
@@ -78,6 +83,71 @@ function gon(d){
   if(L){const h=[...L.querySelectorAll(':scope>h2.nhom')],xep=[...h].sort((a,b)=>a.dataset.tt-b.dataset.tt);
    if(xep.some((e,k)=>e!==h[k]))xep.map(e=>[e,e.nextElementSibling]).forEach(p=>L.append(...p))}};
  sua();const o=new MutationObserver(sua);for(const id of ['list','tuan','stats']){const e=d.getElementById(id);if(e)o.observe(e,{childList:true,subtree:true})}}
+
+const LOP='12',BAI={"1": ["Bài 1", "Bài 2", "Bài 3", "Bài 4", "Bài 5"], "2": ["Bài 6", "Bài 7", "Bài 8"], "3": ["Bài 9", "Bài 10"], "4": ["Bài 11", "Bài 12", "Bài 13"], "5": ["Bài 14", "Bài 15", "Bài 16", "Bài 17"], "6": ["Bài 18", "Bài 19"]};
+/* ---------- Giao đề có hạn nộp: một tài liệu chung cho cả lớp bay_sai/giao_<lớp> (tên không trùng dòng nào của học sinh) ---------- */
+const FS='https://firestore.googleapis.com/v1/projects/thi-online-toan-thayhung/databases/(default)/documents',FK='AIzaSyBlSLK8KP6TpgMp72FyOSWuE262dfn9vgk';
+const URLG=`${FS}/bay_sai/giao_${LOP}`;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const chuan=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/đ/g,'d').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,80);
+const gio=t=>new Date(t).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'});
+const tenDe=(c,k)=>`Chương ${c} · `+(k<2?`Ôn chương, đề ${k+1}`:`${(BAI[c]||[])[(k-2)>>1]||'Bài'}, đề ${k%2+1}`);
+const val=(f,n)=>f&&f[n]?(f[n].stringValue??f[n].integerValue??''):'';
+async function docGiao(){const r=await fetch(`${URLG}?key=${FK}`);if(r.status===404)return[];if(!r.ok)throw 0;const j=await r.json();try{return JSON.parse(val(j.fields,'ds')||'[]')}catch(e){return[]}}
+async function ghiGiao(ds){const r=await fetch(`${URLG}?key=${FK}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{lop:{stringValue:LOP},upd:{integerValue:String(Date.now())},ds:{stringValue:JSON.stringify(ds)}}})});if(!r.ok)throw 0}
+async function roster(){try{const r=await fetch(`${FS}/roster/main?key=${FK}`);if(!r.ok)return[];const j=await r.json();
+ return((((j.fields||{}).students||{}).arrayValue||{}).values||[]).map(v=>{const f=v.mapValue.fields;return{key:val(f,'key')||chuan(val(f,'name')),name:val(f,'name'),cls:val(f,'cls')}})}catch(e){return[]}}
+/* trạng thái một em với một đề được giao */
+function trangThai(a,o){const ds=o?(o.nop&&o.nop.length?o.nop:o.at?[o.at]:[]):[];const t=ds.filter(x=>x>=a.tao).sort((x,y)=>x-y)[0];
+ const diem=o&&o.cuoi!==undefined?` · điểm ${String(o.cuoi).replace('.',',')}`:'';
+ if(t)return t<=a.han?['ok',`✅ Nộp đúng hạn lúc ${gio(t)}${diem}`]:['tre',`⚠ Nộp trễ lúc ${gio(t)}${diem}`];
+ return Date.now()>a.han?['tre','❌ Quá hạn, chưa nộp']:['cho',ds.length?'⏳ Đã làm trước khi giao, chưa nộp lại':'⏳ Chưa nộp']}
+const laThay=()=>{try{return['ct_teacher_ok','bs_teacher_ok','cd_teacher_ok','tt_teacher_ok','hoc_teacher_ok'].some(k=>sessionStorage.getItem(k))}catch(e){return false}};
+async function vaoThay(){const v=document.getElementById('gmk').value,e=document.getElementById('gloi');e.textContent='Đang kiểm tra…';
+ try{const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('thitoan:'+v)))].map(x=>x.toString(16).padStart(2,'0')).join('');
+  const r=await fetch(`${FS}/config/teacher?key=${FK}`);if(!r.ok)throw 0;if(h!==val((await r.json()).fields,'hash'))return e.textContent='Mã khóa chưa đúng.';sessionStorage.setItem('ct_teacher_ok',h);dsChuong()}
+ catch(x){e.textContent='Không kết nối được, thử lại sau.'}}
+async function veGiao(){const main=document.querySelector('main');const box=document.createElement('section');box.className='giao';main.prepend(box);
+ if(laThay())return veThay(box);
+ const me=doc('mt_me')||doc('ct_student');
+ const nutThay=document.createElement('p');nutThay.className='gthay';nutThay.innerHTML='<button type="button">🔑 Thầy giao đề</button>';main.appendChild(nutThay);
+ nutThay.querySelector('button').onclick=()=>{nutThay.innerHTML='<input id="gmk" type="password" placeholder="Mã khóa giáo viên" autocomplete="current-password"> <button type="button" id="gvao">Vào</button> <span id="gloi"></span>';
+  document.getElementById('gvao').onclick=vaoThay;const i=document.getElementById('gmk');i.onkeydown=e=>{if(e.key==='Enter')vaoThay()};i.focus()};
+ let ds;try{ds=await docGiao()}catch(e){return}
+ const key=me&&me.name?(me.key||chuan(me.name)):'';
+ ds=ds.filter(a=>!a.hs||!a.hs.length||!key||a.hs.includes(key)).sort((a,b)=>b.han-a.han).slice(0,8);
+ if(!ds.length)return;
+ const P={};
+ if(key)await Promise.all([...new Set(ds.map(a=>a.c))].map(async c=>{const l=doc(`t${LOP}c${c}_p_${key}`);const de=(l&&l.de||[]).map(x=>x||{});
+  try{const r=await fetch(`${FS}/bay_sai/ct${LOP}_${c}_${encodeURIComponent(key)}?mask.fieldPaths=de&key=${FK}`);if(r.ok){const s=JSON.parse(val((await r.json()).fields,'de')||'[]');
+   s.forEach((x,k)=>{if(!x)return;const a=de[k]||{},nop=[...new Set([...(a.nop||(a.at?[a.at]:[])),...(x.nop||(x.at?[x.at]:[]))])];de[k]={...((x.at||0)>(a.at||0)?x:a),nop}})}}catch(e){}P[c]=de}));
+ box.innerHTML='<h2>📌 Thầy giao</h2>'+ds.map(a=>{const[cl,t]=key?trangThai(a,(P[a.c]||[])[a.k]):['cho','Vào đề và chọn tên để thầy ghi nhận'];
+  return`<a href="Toan${LOP}_Chuong${a.c}.html#de=${a.k}" class="g-${cl}"><span class="nd"><b>${esc(tenDe(a.c,a.k))}</b><small>Hạn nộp: ${gio(a.han)}${a.ghi?' · '+esc(a.ghi):''}</small><span class="pt">${t}</span></span></a>`}).join('')}
+async function veThay(box){box.innerHTML='<h2>📌 Giao đề</h2><p>Đang tải…</p>';
+ let ds,hs;const P={};
+ try{[ds,hs]=await Promise.all([docGiao(),roster()]);let tok='';
+  do{const r=await fetch(`${FS}/bay_sai?pageSize=300&mask.fieldPaths=name&mask.fieldPaths=key&mask.fieldPaths=chuong&mask.fieldPaths=de&key=${FK}${tok?'&pageToken='+encodeURIComponent(tok):''}`);if(!r.ok)throw 0;const j=await r.json();
+   (j.documents||[]).forEach(d=>{if(!d.name.split('/').pop().startsWith(`ct${LOP}_`))return;let de=[];try{de=JSON.parse(val(d.fields,'de')||'[]')}catch(e){}
+    const k=val(d.fields,'key');P[k+'|'+val(d.fields,'chuong')]=de;if(!hs.some(x=>x.key===k))hs.push({key:k,name:val(d.fields,'name'),cls:LOP})});tok=j.nextPageToken||''}while(tok)}
+ catch(e){box.innerHTML='<h2>📌 Giao đề</h2><p>Không tải được. Thầy kiểm tra mạng rồi tải lại trang.</p>';return}
+ const dungLop=hs.filter(x=>String(x.cls).startsWith(LOP)),chon=new Set((dungLop.length?dungLop:hs).map(x=>x.key));
+ const han=new Date(Date.now()+3*864e5);han.setHours(21,0,0,0);const p2=n=>String(n).padStart(2,'0');
+ box.innerHTML=`<h2>📌 Giao đề</h2><div class="gform"><label>Chương <select id="gc">${CHUONG.map(([c,t])=>`<option value="${c}">${c}. ${esc(t)}</option>`).join('')}</select></label>
+  <label>Đề <select id="gk"></select></label><label>Hạn nộp <input id="gh" type="datetime-local" value="${han.getFullYear()}-${p2(han.getMonth()+1)}-${p2(han.getDate())}T21:00"></label>
+  <label>Lời dặn <input id="gg" maxlength="120" placeholder="không bắt buộc"></label>
+  <fieldset><legend>Giao cho</legend>${hs.map(x=>`<label><input type="checkbox" class="ghs" value="${esc(x.key)}" ${chon.has(x.key)?'checked':''}> ${esc(x.name)}${x.cls?' ('+esc(x.cls)+')':''}</label>`).join('')||'<span>Chưa có danh sách: giao cho tất cả.</span>'}</fieldset>
+  <button type="button" id="ggiao">Giao đề</button> <span id="gloi"></span></div>`
+  +(ds.length?[...ds].sort((a,b)=>b.han-a.han).map(a=>`<div class="gmuc"><b>${esc(tenDe(a.c,a.k))}</b><small>Hạn ${gio(a.han)}${a.ghi?' · '+esc(a.ghi):''}</small><ul>${hs.filter(x=>!a.hs||!a.hs.length||a.hs.includes(x.key)).map(x=>`<li>${esc(x.name)}: ${trangThai(a,(P[x.key+'|'+a.c]||[])[a.k])[1]}</li>`).join('')}</ul><button type="button" data-xoa="${esc(a.id)}">Xóa</button></div>`).join(''):'<p>Chưa giao đề nào.</p>')
+  +'<p><button type="button" id="gra">Thoát vai thầy</button></p>';
+ const gc=box.querySelector('#gc'),gk=box.querySelector('#gk'),loi=box.querySelector('#gloi');
+ const dsDe=()=>{const c=+gc.value,n=2+2*(BAI[c]||[]).length;gk.innerHTML=Array.from({length:n},(_,k)=>`<option value="${k}">${esc(tenDe(c,k).split(' · ')[1])}</option>`).join('')};gc.onchange=dsDe;dsDe();
+ const sua=async f=>{loi.textContent='Đang lưu…';try{await ghiGiao(f(await docGiao()));dsChuong()}catch(e){loi.textContent='⚠ Chưa lưu được. Thầy kiểm tra mạng rồi thử lại.'}};
+ box.querySelector('#ggiao').onclick=()=>{const h=new Date(box.querySelector('#gh').value).getTime();
+  if(!(h>Date.now())){loi.textContent='Thầy chọn hạn nộp ở thời điểm sắp tới.';return}
+  const nhan=[...box.querySelectorAll('.ghs:checked')].map(x=>x.value);if(hs.length&&!nhan.length){loi.textContent='Thầy chọn ít nhất một em.';return}
+  const a={id:'g'+Date.now().toString(36),c:+gc.value,k:+gk.value,han:h,tao:Date.now(),ghi:box.querySelector('#gg').value.trim(),hs:nhan};sua(l=>[...l,a].slice(-60))};
+ box.querySelectorAll('[data-xoa]').forEach(b=>b.onclick=()=>{if(b.dataset.chac){sua(l=>l.filter(a=>a.id!==b.dataset.xoa))}else{b.dataset.chac=1;b.textContent='Bấm lần nữa để xóa'}});
+ box.querySelector('#gra').onclick=()=>{try{['ct_teacher_ok','bs_teacher_ok','cd_teacher_ok','tt_teacher_ok','hoc_teacher_ok'].forEach(k=>sessionStorage.removeItem(k))}catch(e){}dsChuong()}}
 
 function khung(){
  const trongThi=(()=>{try{return window.top!==window}catch(e){return true}})();
