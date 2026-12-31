@@ -47,12 +47,13 @@ function dsChuong(){
   fetch(`https://firestore.googleapis.com/v1/projects/thi-online-toan-thayhung/databases/(default)/documents/bay_sai/ct12_${c}_${encodeURIComponent(key)}?mask.fieldPaths=lam&key=AIzaSyBlSLK8KP6TpgMp72FyOSWuE262dfn9vgk`)
    .then(r=>r.ok?r.json():null).then(j=>{const n=j&&j.fields&&j.fields.lam?+j.fields.lam.integerValue:0;if(n>lam)hien(c,n,tong)}).catch(()=>{})})}
 
-/* số chương của các nhóm chuyên đề 12 (nhóm không có ở đây giữ nguyên tên) */
-const CHUONG_SO={};
+/* tên nhóm chuyên đề → [thứ tự, tên hiện ra] */
+const NHOM={"Ứng dụng đạo hàm":[1,"Chương 1. Ứng dụng đạo hàm, khảo sát và vẽ đồ thị"],"Vectơ trong không gian":[2,"Chương 2. Vectơ và hệ trục tọa độ trong không gian"],"Nguyên hàm và tích phân":[4,"Chương 4. Nguyên hàm và tích phân"],"Toạ độ trong không gian Oxyz":[5,"Chương 5. Phương pháp tọa độ trong không gian"],"Ôn lớp 10: Bất phương trình bậc nhất hai ẩn":[20,"Ôn lớp 10: Bất phương trình bậc nhất hai ẩn"],"Tổ hợp và xác suất":[21,"Ôn lớp 10, 11: Tổ hợp và xác suất"],"Ôn lớp 11: Dãy số, cấp số":[22,"Ôn lớp 11: Dãy số, cấp số"],"Hàm số mũ và lôgarit":[23,"Ôn lớp 11: Hàm số mũ và lôgarit"],"Hình học không gian":[24,"Ôn lớp 11: Hình học không gian"]};
 const GON=`
 .hero{border-radius:16px;padding:14px 18px;background:linear-gradient(135deg,#4F46E5,#0EA5E9)}.hero::after,.hero p,.hero .top,.steps,.timbox,.chips,.foot{display:none!important}
 .hero h1{font-size:22px;margin:0}.stats{margin-top:8px;gap:8px}.stat{padding:4px 12px;min-width:0}.stat b{font-size:18px}
-h2.nhom{font-size:17px;margin:18px 2px 8px}.grid{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+h2.nhom{font-size:22px;font-weight:800;color:#fff;background:linear-gradient(135deg,#EA580C,#E11D48);border-radius:14px;padding:12px 20px;margin:32px 0 14px;box-shadow:0 8px 20px rgba(225,29,72,.3)}h2.nhom::after{display:none}
+.grid{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
 .card{border-radius:14px;cursor:pointer}.card:hover,.card:focus-visible{border-color:var(--ac)}.thumb,.cds,.luyen,.tag,.acts{display:none!important}
 .cbody{padding:12px 14px;gap:5px}.card h3{font-size:16px}.pbar{height:6px;margin-top:auto}
 body:has(#thay:not([hidden])) .card .pbar,body:has(#thay:not([hidden])) .card .pnote,body:has(#thay:not([hidden])) .stats .stat:not(:first-child){display:none}
@@ -71,7 +72,11 @@ function gon(d){
  const sua=()=>{
   d.querySelectorAll('.card:not([data-a])').forEach(c=>{c.dataset.a='mo';c.tabIndex=0;c.onkeydown=e=>{if(e.key==='Enter'&&e.target===c)c.click()}});
   d.querySelectorAll('.card .pnote').forEach(e=>{const t=e.textContent,m=t.startsWith('Chuyên đề để đọc')?'Chưa xem':t.startsWith('✓ Em đã xem')?'✓ Đã xem':null;if(m)e.textContent=m});
-  d.querySelectorAll('h2.nhom').forEach(e=>{const so=CHUONG_SO[e.textContent];if(so)e.textContent=`Chương ${so}. ${e.textContent}`})};
+  d.querySelectorAll('h2.nhom:not([data-tt])').forEach(e=>{const x=NHOM[e.textContent];e.dataset.tt=x?x[0]:99;if(x)e.textContent=x[1]});
+  /* xếp các nhóm theo thứ tự chương */
+  const L=d.getElementById('list');
+  if(L){const h=[...L.querySelectorAll(':scope>h2.nhom')],xep=[...h].sort((a,b)=>a.dataset.tt-b.dataset.tt);
+   if(xep.some((e,k)=>e!==h[k]))xep.map(e=>[e,e.nextElementSibling]).forEach(p=>L.append(...p))}};
  sua();const o=new MutationObserver(sua);for(const id of ['list','tuan','stats']){const e=d.getElementById(id);if(e)o.observe(e,{childList:true,subtree:true})}}
 
 function khung(){
