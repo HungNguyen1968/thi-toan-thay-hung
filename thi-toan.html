@@ -146,9 +146,9 @@ body.exam #frames{top:0}
   <section class="hero">
     <span class="hi">👋 Chào em!</span>
     <h1>Thi Toán Online</h1>
-    <p class="lede">Đăng nhập một lần, dùng được cả 5 mục: Thi Toán, Đề 9-10 điểm, Học, Lớp 12 và Lớp 10.</p>
+    <p class="lede">Đăng nhập một lần, dùng được cả 5 mục: Thi Toán, Thi Toán 2, Đề 9-10 điểm, Lớp 12 và Lớp 10.</p>
     <div class="subs">
-      <span class="sub" style="--c:var(--m1)"><i>📐</i>Thi Toán</span><span class="sub" style="--c:var(--m2)"><i>🔥</i>Đề 9-10 điểm</span><span class="sub" style="--c:var(--m3)"><i>📖</i>Học</span><span class="sub" style="--c:var(--m4)"><i>🎓</i>Lớp 12</span><span class="sub" style="--c:var(--m7)"><i>🎒</i>Lớp 10</span>
+      <span class="sub" style="--c:var(--m1)"><i>📐</i>Thi Toán</span><span class="sub" style="--c:var(--m3)"><i>📝</i>Thi Toán 2</span><span class="sub" style="--c:var(--m2)"><i>🔥</i>Đề 9-10 điểm</span><span class="sub" style="--c:var(--m4)"><i>🎓</i>Lớp 12</span><span class="sub" style="--c:var(--m7)"><i>🎒</i>Lớp 10</span>
     </div>
   </section>
   <div id="pick" class="roles">
@@ -177,8 +177,8 @@ body.exam #frames{top:0}
     <a class="logo" href="cong.html" title="Trang chính"><i>📚</i><span>Học cùng thầy Hùng</span></a>
     <div class="tabs" role="tablist">
       <button class="tab" role="tab" data-mon="toan" style="--c:var(--m1);--g:var(--g1)"><span class="ic">📐</span><span>Thi Toán</span></button>
+      <button class="tab" role="tab" data-mon="toan2" style="--c:var(--m3);--g:var(--g3)"><span class="ic">📝</span><span>Thi Toán 2</span></button>
       <button class="tab" role="tab" data-mon="dd" style="--c:var(--m2);--g:var(--g2)"><span class="ic">🔥</span><span>Đề 9-10<span class="lg"> điểm</span></span></button>
-      <button class="tab" role="tab" data-mon="hoc" style="--c:var(--m3);--g:var(--g3)"><span class="ic">📖</span><span>Học</span></button>
       <button class="tab" role="tab" data-mon="lop12" style="--c:var(--m4);--g:var(--g4)"><span class="ic">🎓</span><span class="nh">Lớp 12</span></button>
       <button class="tab" role="tab" data-mon="lop10" style="--c:var(--m7);--g:var(--g7)"><span class="ic">🎒</span><span class="nh">Lớp 10</span></button>
     </div>
@@ -194,8 +194,8 @@ body.exam #frames{top:0}
 /* Mỗi mục: trang cũ; tên học sinh nhớ sẵn (localStorage), mã cá nhân, khoá giáo viên (sessionStorage). */
 const MON = {
   toan: { file: 'index.html',   name: 'Thi Toán',     me: 'tt_student',   pin: 'tt_pin_',   t: 'tt_teacher_ok' },
+  toan2: { file: 'thi-toan-2.html', name: 'Thi Toán 2', me: 'tt2_student', pin: 'tt2_pin_', t: 'tt2_teacher_ok' },
   dd:   { file: 'du-doan.html', name: 'Đề 9-10 điểm', me: 'ttdd_student', pin: 'ttdd_pin_', t: 'ttdd_teacher_ok' },
-  hoc:  { file: 'hoc.html',     name: 'Học',          me: 'hoc_student',  pin: 'hoc_pin_',  t: 'hoc_teacher_ok', own: true },
   lop12: { file: 'lop12.html', name: 'Lớp 12', me: 'bs_student', pin: 'bs_pin_', t: 'bs_teacher_ok', own: true },
   lop10: { file: 'lop10.html', name: 'Lớp 10', me: 'ct_student', pin: 'ct_pin_', t: 'ct_teacher_ok', own: true }
 };
@@ -313,8 +313,8 @@ function enter(){
 }
 /* Học sinh: tải ngầm mục toán còn lại để thẻ nào cũng hiện số đề cần làm. Đang có bài thi dở thì không tải ngầm. */
 function preload(){
-  if (!state || state.role !== 'student' || ls.get('tt_active') || ls.get('ttdd_active')) return;
-  for (const m of ['toan', 'dd']) if (!frames[m]) make(m).hidden = true;
+  if (!state || state.role !== 'student' || ls.get('tt_active') || ls.get('tt2_active') || ls.get('ttdd_active')) return;
+  for (const m of ['toan', 'toan2', 'dd']) if (!frames[m]) make(m).hidden = true;
 }
 window.addEventListener('message', e => {
   if (e.origin !== location.origin || !e.data || typeof e.data.mtTodo !== 'number') return;
@@ -336,7 +336,7 @@ function prepare(f){
   }
   new MutationObserver(examSync).observe(doc.body, { attributes: true, attributeFilter: ['class'] });
   examSync();
-  if (f.dataset.own) return;   // trang Học tự đọc người đăng nhập, không có nút vai trò
+  if (f.dataset.own) return;   // trang tự đọc người đăng nhập, không có nút vai trò
   const want = state && (state.role === 'teacher' ? 'role-teacher' : 'role-student');
   if (!want) return;
   let n = 0;
@@ -350,7 +350,7 @@ function prepare(f){
 }
 function make(m){
     const f = document.createElement('iframe');
-    const qs = [LOCAL && 'local=1', m === 'hoc' && 'v=' + Date.now()].filter(Boolean).join('&');   // trang Học: luôn lấy bản mới nhất
+    const qs = LOCAL ? 'local=1' : '';
     const file = MON[m].file;
     f.src = file + (qs ? '?' + qs : '');
     f.title = MON[m].name;

@@ -1842,7 +1842,8 @@ async function exportExcel(){
 async function refsInUse(exceptCodes){
   const skip = new Set(exceptCodes);
   const used = new Set();
-  const [exams, keys] = await Promise.all([S.be.list('exams'), S.be.list('keys')]);
+  const [exams, keys, e2, k2] = await Promise.all([S.be.list('exams'), S.be.list('keys'), S.be.list('t2_exams'), S.be.list('t2_keys')]);
+  exams.push(...e2); keys.push(...k2);   // ảnh Thi Toán 2 đang dùng lại thì giữ
   exams.forEach(E => { if (skip.has(E.code)) return; (E.questions || []).forEach(q => (q.q || []).forEach(r => used.add(r))); });
   keys.forEach(K => { const c = K.code || K.id; if (skip.has(c)) return; Object.values(K.sol || {}).forEach(list => (list || []).forEach(r => used.add(r))); });
   return used;
