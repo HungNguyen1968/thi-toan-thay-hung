@@ -146,9 +146,9 @@ body.exam #frames{top:0}
   <section class="hero">
     <span class="hi">👋 Chào em!</span>
     <h1>Thi Toán Online</h1>
-    <p class="lede">Đăng nhập một lần, dùng được cả 6 mục: Thi Toán, Đề 9-10 điểm, Học, Bẫy sai 12, Chuyên đề 12 và Lớp 10.</p>
+    <p class="lede">Đăng nhập một lần, dùng được cả 5 mục: Thi Toán, Đề 9-10 điểm, Học, Lớp 12 và Lớp 10.</p>
     <div class="subs">
-      <span class="sub" style="--c:var(--m1)"><i>📐</i>Thi Toán</span><span class="sub" style="--c:var(--m2)"><i>🔥</i>Đề 9-10 điểm</span><span class="sub" style="--c:var(--m3)"><i>📖</i>Học</span><span class="sub" style="--c:var(--m4)"><i>🪤</i>Bẫy sai 12</span><span class="sub" style="--c:var(--m5)"><i>📘</i>Chuyên đề 12</span><span class="sub" style="--c:var(--m7)"><i>🎒</i>Lớp 10</span>
+      <span class="sub" style="--c:var(--m1)"><i>📐</i>Thi Toán</span><span class="sub" style="--c:var(--m2)"><i>🔥</i>Đề 9-10 điểm</span><span class="sub" style="--c:var(--m3)"><i>📖</i>Học</span><span class="sub" style="--c:var(--m4)"><i>🎓</i>Lớp 12</span><span class="sub" style="--c:var(--m7)"><i>🎒</i>Lớp 10</span>
     </div>
   </section>
   <div id="pick" class="roles">
@@ -167,8 +167,7 @@ body.exam #frames{top:0}
     <p class="error" id="gv-err" role="alert"></p>
     <div class="row"><button class="btn primary" type="submit">Vào</button><button class="btn ghost" type="button" data-act="back">Quay lại</button></div>
   </form>
-  <a class="bay-link" href="bay-sai.html"><span>🪤</span><span><b>Bẫy sai Toán 12</b><br><small>Luyện ngay, không cần đăng nhập</small></span><i>→</i></a>
-  <a class="bay-link cd-link" href="chuyen-de-12.html"><span>📘</span><span><b>Chuyên đề Toán 12</b><br><small>Học lí thuyết, xem ví dụ, tự luyện</small></span><i>→</i></a>
+  <a class="bay-link" href="lop12.html"><span>🎓</span><span><b>Toán Lớp 12</b><br><small>Bài tập theo chương, bẫy sai, chuyên đề</small></span><i>→</i></a>
   <a class="bay-link b10-link" href="lop10.html"><span>🎒</span><span><b>Toán Lớp 10</b><br><small>Bài tập theo chương, bẫy sai, chuyên đề</small></span><i>→</i></a>
   <p class="cheer">Mỗi ngày một đề, điểm 9 không còn xa 💪</p>
 </main>
@@ -180,8 +179,7 @@ body.exam #frames{top:0}
       <button class="tab" role="tab" data-mon="toan" style="--c:var(--m1);--g:var(--g1)"><span class="ic">📐</span><span>Thi Toán</span></button>
       <button class="tab" role="tab" data-mon="dd" style="--c:var(--m2);--g:var(--g2)"><span class="ic">🔥</span><span>Đề 9-10<span class="lg"> điểm</span></span></button>
       <button class="tab" role="tab" data-mon="hoc" style="--c:var(--m3);--g:var(--g3)"><span class="ic">📖</span><span>Học</span></button>
-      <button class="tab" role="tab" data-mon="bay" style="--c:var(--m4);--g:var(--g4)"><span class="ic">🪤</span><span class="nh"><span class="full">Bẫy sai 12</span><span class="short">Bẫy 12</span></span></button>
-      <button class="tab" role="tab" data-mon="cd" style="--c:var(--m5);--g:var(--g5)"><span class="ic">📘</span><span class="nh"><span class="full">Chuyên đề 12</span><span class="short">CĐ 12</span></span></button>
+      <button class="tab" role="tab" data-mon="lop12" style="--c:var(--m4);--g:var(--g4)"><span class="ic">🎓</span><span class="nh">Lớp 12</span></button>
       <button class="tab" role="tab" data-mon="lop10" style="--c:var(--m7);--g:var(--g7)"><span class="ic">🎒</span><span class="nh">Lớp 10</span></button>
     </div>
     <span class="sp"></span>
@@ -198,11 +196,12 @@ const MON = {
   toan: { file: 'index.html',   name: 'Thi Toán',     me: 'tt_student',   pin: 'tt_pin_',   t: 'tt_teacher_ok' },
   dd:   { file: 'du-doan.html', name: 'Đề 9-10 điểm', me: 'ttdd_student', pin: 'ttdd_pin_', t: 'ttdd_teacher_ok' },
   hoc:  { file: 'hoc.html',     name: 'Học',          me: 'hoc_student',  pin: 'hoc_pin_',  t: 'hoc_teacher_ok', own: true },
-  bay:  { file: 'bay-sai.html', name: 'Bẫy sai 12',   me: 'bs_student',   pin: 'bs_pin_',   t: 'bs_teacher_ok',  own: true },
-  cd:   { file: 'chuyen-de-12.html', name: 'Chuyên đề 12', me: 'cd_student', pin: 'cd_pin_', t: 'cd_teacher_ok', own: true },
+  lop12: { file: 'lop12.html', name: 'Lớp 12', me: 'bs_student', pin: 'bs_pin_', t: 'bs_teacher_ok', own: true },
   lop10: { file: 'lop10.html', name: 'Lớp 10', me: 'ct_student', pin: 'ct_pin_', t: 'ct_teacher_ok', own: true }
 };
-const ME_KEYS = [...new Set(Object.values(MON).map(m => m.me))], T_KEYS = [...new Set(Object.values(MON).map(m => m.t))];
+/* Chuyên đề 12 nằm trong Lớp 12 nhưng vẫn nhớ đăng nhập bằng khoá riêng của nó. */
+const KHOA = [...Object.values(MON), { me: 'cd_student', pin: 'cd_pin_', t: 'cd_teacher_ok' }];
+const ME_KEYS = [...new Set(KHOA.map(m => m.me))], T_KEYS = [...new Set(KHOA.map(m => m.t))];
 const LOGIN = 'mt_me';   // người đã đăng nhập ở trang chung
 const LOCAL = /[?&]local=1/.test(location.search);
 /* Danh sách học sinh và mã khoá giáo viên: đọc từ dự án Toán, giống trang Thi Toán. */
@@ -232,7 +231,7 @@ function saveTeacher(h){ ls.del(LOGIN); T_KEYS.forEach(k => ss.set(k, h)); }
 function saveStudent(me, pin){
   T_KEYS.forEach(ss.del); ls.set(LOGIN, JSON.stringify(me));
   const v = JSON.stringify({ name: me.name, cls: me.cls || '' });
-  Object.values(MON).forEach(m => { ls.set(m.me, v); if (pin && me.key) ls.set(m.pin + me.key, pin); });
+  KHOA.forEach(m => { ls.set(m.me, v); if (pin && me.key) ls.set(m.pin + me.key, pin); });
 }
 function clearAll(){ ls.del(LOGIN); ME_KEYS.forEach(ls.del); T_KEYS.forEach(ss.del); }
 
@@ -289,7 +288,7 @@ document.addEventListener('click', e => {
   if (a === 'hs') openStudent();
   else if (a === 'gv'){ $('#pick').hidden = true; $('#f-gv').hidden = false; $('#gv-err').textContent = ''; $('#gv-pass').focus(); }
   else if (a === 'back') showLogin();
-  else if (a === 'logout'){ if (confirm('Đăng xuất khỏi cả 6 mục?')) logout(); }
+  else if (a === 'logout'){ if (confirm('Đăng xuất khỏi cả 5 mục?')) logout(); }
 });
 
 /* ---------- 2 mục ---------- */
@@ -307,6 +306,8 @@ function enter(){
   let q = new URLSearchParams(location.search).get('mon');
   const cu = { bay10: 'bay', cd10: 'cd' }[q || ls.get('mt_mon')];
   if (cu){ ls.set('l10_muc', cu); q = 'lop10'; }
+  const cu12 = { bay: 'bay', cd: 'bai' }[q || ls.get('mt_mon')];   // địa chỉ cũ của Bẫy sai 12, Chuyên đề 12
+  if (cu12){ ls.set('l12_muc', cu12); q = 'lop12'; }
   show(MON[q] ? q : MON[ls.get('mt_mon')] ? ls.get('mt_mon') : 'toan');
   setTimeout(preload, 1500);
 }

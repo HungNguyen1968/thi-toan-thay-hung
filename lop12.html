@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toán Lớp 12 · Thầy Nguyễn Mộng Hùng</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%}[hidden]{display:none!important}
+body{font-family:"Be Vietnam Pro",system-ui,"Segoe UI",Arial,sans-serif;background:#F5F7FF;color:#1B1F3B;line-height:1.5}
+body.khung{display:flex;flex-direction:column}
+nav{display:flex;gap:8px;justify-content:center;align-items:center;padding:7px 8px;background:#fff;border-bottom:1px solid #DCE1F0;flex-wrap:wrap}
+nav a{margin-right:auto;font-weight:700;color:#4F46E5;text-decoration:none;font-size:14px}
+nav button{font:inherit;font-weight:700;font-size:15px;color:inherit;border:1.5px solid #DCE1F0;background:#fff;border-radius:99px;padding:6px 16px;cursor:pointer}
+nav button[aria-selected=true]{background:linear-gradient(135deg,#0891B2,#1D4ED8);border-color:transparent;color:#fff}
+#o{flex:1;position:relative;min-height:0}#o iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+header{background:linear-gradient(135deg,#4F46E5,#0EA5E9);color:#fff;padding:16px 20px}h1{margin:0;font-size:22px}header p{margin:4px 0 0;opacity:.95;font-size:14px}
+main{max-width:860px;margin:0 auto;padding:18px 14px 40px;display:grid;gap:14px}
+main a{display:flex;gap:14px;align-items:center;background:#fff;border:1.5px solid #DCE1F0;border-radius:18px;padding:16px;text-decoration:none;color:inherit;box-shadow:0 8px 24px rgba(39,45,110,.08)}
+main a:hover,main a:focus-visible{border-color:#4F46E5}
+.so{flex:none;width:58px;height:58px;border-radius:16px;display:grid;place-items:center;font-size:26px;font-weight:800;color:#fff;background:linear-gradient(135deg,#FB7185,#E11D48)}
+.nd{flex:1;min-width:0}.nd b{font-size:18px}.nd small{display:block;color:#5B6385;font-size:14px}
+.vach{display:block;height:10px;border-radius:9px;background:#DCE1F0;overflow:hidden;margin-top:8px}.vach i{display:block;height:100%;background:#16A34A}
+.pt{display:block;font-size:14px;margin-top:4px}
+@media (max-width:480px){nav a span{display:none}nav{gap:4px;padding:6px 4px}nav button{font-size:12.5px;padding:6px 7px}}
+@media (max-width:400px){nav button{font-size:11.5px;padding:6px 5px}nav a{font-size:13px}}
+</style>
+</head>
+<body>
+<script>
+'use strict';
+/* Thêm chương mới: thêm một dòng [số chương, tên, tổng số câu bài tập + thực tế]. */
+const CHUONG=[[4,'Nguyên hàm và tích phân',52]];
+/* Chuyên đề dùng lại trang chuyen-de-12.html (đủ bài, có lưu lịch sử học sinh), chỉ trình bày lại cho gọn. Bài mới thêm ở đó tự hiện ở đây. */
+/* Ba nút của Lớp 12 */
+const MUC={chuong:['📘 Lý thuyết và bài tập','lop12.html#chuong'],bay:['🪤 Bẫy sai','bay-sai.html'],bai:['📗 Chuyên đề','chuyen-de-12.html']};
+const doc=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+const nho=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+
+function dsChuong(){
+ document.body.innerHTML='<header><h1>Lý thuyết và bài tập Toán 12</h1><p>Thầy Nguyễn Mộng Hùng · Làm bài trước, xem lời giải sau</p></header><main>'
+  +CHUONG.map(([c,t])=>`<a href="Toan12_Chuong${c}.html"><span class="so">${c}</span><span class="nd"><b>Chương ${c}. ${t}</b><small>Lý thuyết · Bài tập · Toán thực tế · 2 đề ôn chương</small><span id="c${c}"></span></span></a>`).join('')+'</main>';
+ let gv=false;try{gv=!!sessionStorage.getItem('ct_teacher_ok')}catch(e){}
+ const me=doc('mt_me')||doc('ct_student'); if(gv||!me||!me.name)return;
+ const key=me.key||String(me.name).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/đ/g,'d').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,80);
+ const hien=(c,lam,tong)=>{const p=Math.round(Math.min(lam,tong)*100/tong);document.getElementById('c'+c).innerHTML=`<span class="vach"><i style="width:${p}%"></i></span><span class="pt">Em đã làm <b>${lam}/${tong}</b> câu (${p}%)</span>`};
+ CHUONG.forEach(([c,,tong])=>{const l=doc(`t12c${c}_p_${key}`);const lam=l&&l.p?Object.keys(l.p).length:0;hien(c,lam,tong);
+  fetch(`https://firestore.googleapis.com/v1/projects/thi-online-toan-thayhung/databases/(default)/documents/bay_sai/ct12_${c}_${encodeURIComponent(key)}?mask.fieldPaths=lam&key=AIzaSyBlSLK8KP6TpgMp72FyOSWuE262dfn9vgk`)
+   .then(r=>r.ok?r.json():null).then(j=>{const n=j&&j.fields&&j.fields.lam?+j.fields.lam.integerValue:0;if(n>lam)hien(c,n,tong)}).catch(()=>{})})}
+
+/* số chương của các nhóm chuyên đề 12 (nhóm không có ở đây giữ nguyên tên) */
+const CHUONG_SO={};
+const GON=`
+.hero{border-radius:16px;padding:14px 18px;background:linear-gradient(135deg,#4F46E5,#0EA5E9)}.hero::after,.hero p,.hero .top,.steps,.timbox,.chips,.foot{display:none!important}
+.hero h1{font-size:22px;margin:0}.stats{margin-top:8px;gap:8px}.stat{padding:4px 12px;min-width:0}.stat b{font-size:18px}
+h2.nhom{font-size:17px;margin:18px 2px 8px}.grid{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.card{border-radius:14px;cursor:pointer}.card:hover,.card:focus-visible{border-color:var(--ac)}.thumb,.cds,.luyen,.tag,.acts{display:none!important}
+.cbody{padding:12px 14px;gap:5px}.card h3{font-size:16px}.pbar{height:6px;margin-top:auto}
+body:has(#thay:not([hidden])) .card .pbar,body:has(#thay:not([hidden])) .card .pnote,body:has(#thay:not([hidden])) .stats .stat:not(:first-child){display:none}
+#lsbtn{display:none;margin:12px 0 0;border:1.5px solid var(--line);background:var(--surface);border-radius:99px;padding:8px 18px;font-weight:700;cursor:pointer}
+body:has(#thay:not([hidden])) #lsbtn{display:inline-block}body:not(.xemls) #thay{display:none!important}
+.nhac{margin:12px 0 0;padding:10px 14px;border-radius:14px;background:var(--tip-soft);border:1.5px solid var(--tip);font-weight:600}`;
+/* sửa chữ, cho bấm cả thẻ bài */
+function gon(d){
+ const st=d.createElement('style');st.textContent=GON;d.head.appendChild(st);
+ const h=d.querySelector('.hero h1');if(h)h.textContent='Chuyên đề Toán 12';
+ const thay=d.getElementById('thay');
+ if(thay){const b=d.createElement('button');b.id='lsbtn';b.type='button';b.textContent='📜 Lịch sử học sinh';
+  b.onclick=()=>{const mo=d.body.classList.toggle('xemls');b.textContent=mo?'✕ Đóng lịch sử':'📜 Lịch sử học sinh'};thay.before(b)}
+ let gv=false;try{gv=['cd_teacher_ok','bs_teacher_ok','hoc_teacher_ok','tt_teacher_ok'].some(k=>sessionStorage.getItem(k))}catch(e){}
+ if(!gv&&!doc('mt_me')&&!doc('cd_student')&&thay){const n=d.createElement('p');n.className='nhac';n.innerHTML='Muốn thầy thấy em đã học gì thì <a href="thi-toan.html?mon=lop12" target="_top">đăng nhập ở đây</a>.';thay.before(n)}
+ const sua=()=>{
+  d.querySelectorAll('.card:not([data-a])').forEach(c=>{c.dataset.a='mo';c.tabIndex=0;c.onkeydown=e=>{if(e.key==='Enter'&&e.target===c)c.click()}});
+  d.querySelectorAll('.card .pnote').forEach(e=>{const t=e.textContent,m=t.startsWith('Chuyên đề để đọc')?'Chưa xem':t.startsWith('✓ Em đã xem')?'✓ Đã xem':null;if(m)e.textContent=m});
+  d.querySelectorAll('h2.nhom').forEach(e=>{const so=CHUONG_SO[e.textContent];if(so)e.textContent=`Chương ${so}. ${e.textContent}`})};
+ sua();const o=new MutationObserver(sua);for(const id of ['list','tuan','stats']){const e=d.getElementById(id);if(e)o.observe(e,{childList:true,subtree:true})}}
+
+function khung(){
+ const trongThi=(()=>{try{return window.top!==window}catch(e){return true}})();
+ document.body.className='khung';
+ document.body.innerHTML='<nav role="tablist" aria-label="Toán lớp 12">'+(trongThi?'':'<a href="cong.html" title="Trang chính">←<span> Trang chính</span></a>')
+  +Object.entries(MUC).map(([k,[t]])=>`<button role="tab" data-muc="${k}">${t}</button>`).join('')+'</nav><div id="o"></div>';
+ const F={};
+ const mo=(k,lai)=>{if(k==='cd')k='bai';if(!MUC[k])k='chuong';
+  if(!F[k]){const f=F[k]=document.createElement('iframe');f.title=MUC[k][0];f.setAttribute('allow','fullscreen; clipboard-write; autoplay');f.setAttribute('allowfullscreen','');
+   f.addEventListener('load',()=>{if(k==='chuong')return;try{const d=f.contentDocument,st=d.createElement('style');st.textContent='#topbar [data-act="home"]{display:none!important} #sang{display:none!important}';d.head.appendChild(st);if(k==='bai')gon(d)}catch(e){}});
+   f.src=MUC[k][1];document.getElementById('o').appendChild(f)}
+  else if(lai)F[k].src=MUC[k][1];          // bấm lại nút đang mở: về trang đầu của phần đó
+  for(const x in F)F[x].hidden=x!==k;
+  document.querySelectorAll('[data-muc]').forEach(b=>b.setAttribute('aria-selected',b.dataset.muc===k));
+  nho('l12_muc',k)};
+ document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('[data-muc]');if(b)mo(b.dataset.muc,b.getAttribute('aria-selected')==='true')});
+ mo(nho('l12_muc')||'chuong')}
+
+location.hash==='#chuong'?dsChuong():khung();
+</script>
+</body>
+</html>
