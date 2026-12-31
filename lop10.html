@@ -38,7 +38,7 @@ main a:hover,main a:focus-visible{border-color:#4F46E5}
 <script>
 'use strict';
 /* Thêm chương mới: thêm một dòng [số chương, tên, tổng số câu bài tập + thực tế]. */
-const CHUONG=[[6,'Hàm số, đồ thị và ứng dụng',74],[7,'Phương pháp tọa độ trong mặt phẳng',62]];
+const CHUONG=[[6,'Hàm số, đồ thị và ứng dụng',74],[7,'Phương pháp tọa độ trong mặt phẳng',62],[8,'Đại số tổ hợp',42],[9,'Tính xác suất theo định nghĩa cổ điển',28]];
 /* Chuyên đề dùng lại trang chuyen-de-10.html (đủ bài, có lưu lịch sử học sinh), chỉ trình bày lại cho gọn. Bài mới thêm ở đó tự hiện ở đây. */
 /* Ba nút của Lớp 10 */
 const MUC={chuong:['📘 Lý thuyết và bài tập','lop10.html#chuong'],bay:['🪤 Bẫy sai','bay-sai-10.html'],bai:['📗 Chuyên đề','chuyen-de-10.html']};
@@ -88,7 +88,7 @@ function gon(d){
    if(xep.some((e,k)=>e!==h[k]))xep.map(e=>[e,e.nextElementSibling]).forEach(p=>L.append(...p))}};
  sua();const o=new MutationObserver(sua);for(const id of ['list','tuan','stats']){const e=d.getElementById(id);if(e)o.observe(e,{childList:true,subtree:true})}}
 
-const LOP='10',BAI={"6": ["Bài 15", "Bài 16", "Bài 17", "Bài 18"], "7": ["Bài 19", "Bài 20", "Bài 21", "Bài 22"]};
+const LOP='10',BAI={"6": ["Bài 15", "Bài 16", "Bài 17", "Bài 18"], "7": ["Bài 19", "Bài 20", "Bài 21", "Bài 22"], "8": ["Bài 23", "Bài 24", "Bài 25"], "9": ["Bài 26", "Bài 27"]};
 /* ---------- Giao đề có hạn nộp: một tài liệu chung cho cả lớp bay_sai/giao_<lớp> (tên không trùng dòng nào của học sinh) ---------- */
 const FS='https://firestore.googleapis.com/v1/projects/thi-online-toan-thayhung/databases/(default)/documents',FK='AIzaSyBlSLK8KP6TpgMp72FyOSWuE262dfn9vgk';
 const URLG=`${FS}/bay_sai/giao_${LOP}`;
