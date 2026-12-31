@@ -88,7 +88,7 @@ function gop(d){let rp={},rd=[],hon=false,doi=false;try{rp=JSON.parse(d.p||'{}')
  for(const k in rp){const a=P.p[k],b=rp[k];if(!a){P.p[k]=b;doi=true;continue}
   if(b.at>a.at){const dau=a.at0<b.at0?a:b;P.p[k]={...b,f:dau.f,at0:dau.at0,v:dau.v,n:Math.max(a.n,b.n)};doi=true}else if(a.at>b.at)hon=true}
  for(const k in P.p)if(!rp[k])hon=true;
- D.de.forEach((_,j)=>{const a=P.de[j]||{},b=rd[j]||{};if((b.at||0)>(a.at||0)){P.de[j]=b;doi=true}else if((a.at||0)>(b.at||0))hon=true});
+ D.de.forEach((_,j)=>{const a=P.de[j]||{},b=rd[j]||{},m=[...new Map([...(a.ls||[]),...(b.ls||[])].map(x=>[x[0],x])).values()].sort((x,y)=>x[0]-y[0]).slice(-30);if((b.at||0)>(a.at||0)){P.de[j]=b;doi=true}else if((a.at||0)>(b.at||0))hon=true;if(m.length){const c=P.de[j]||(P.de[j]={});if((c.ls||[]).length!==m.length){c.ls=m;doi=true}if((b.ls||[]).length!==m.length)hon=true}});
  return{hon,doi}}
 async function dongBo(){if(!ghi()||dang)return;dang=true;const me=ME;let lai=false;
  try{const r=await fetch(URLHS(me.key));
@@ -190,7 +190,7 @@ function nopDe(b){const z=KQ[soDe],lam=D.de[soDe].filter((q,j)=>xong(q,z.a[j])).
  if(n&&!b.dataset.chac){b.dataset.chac=1;b.textContent='Vẫn nộp';$('#thieu').textContent='Còn '+n+' câu chưa làm xong. Câu bỏ trống sẽ không xem được lời giải.';return}
  z.nop=Date.now();luuDe();
  const r=cham(soDe,z),d=Math.round((r[0]+r[1]+r[2])*100)/100,c=P.de[soDe]||{};
- P.de[soDe]={nop:[...(c.nop||[]),z.nop].slice(-10),n:(c.n||0)+1,dau:c.n?c.dau:d,cao:Math.max(d,c.cao||0),cuoi:d,lam,ph:z.t0?Math.round((z.nop-z.t0)/60000):0,at:z.nop};luu();ve();scrollTo(0,0)}
+ P.de[soDe]={ls:[...(c.ls||[]),[z.nop,d]].slice(-30),n:(c.n||0)+1,dau:c.n?c.dau:d,cao:Math.max(d,c.cao||0),cuoi:d,lam,ph:z.t0?Math.round((z.nop-z.t0)/60000):0,at:z.nop};luu();ve();scrollTo(0,0)}
 
 /* ---------- tiến độ ---------- */
 const oDe=x=>x&&x.n?`lần đầu <b>${fm(x.dau)}</b> · cao nhất <b>${fm(x.cao)}</b> · ${x.n} lần · lần cuối làm ${x.lam}/22 câu, ${x.ph} phút`:'chưa làm';

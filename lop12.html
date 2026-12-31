@@ -23,11 +23,15 @@ main a:hover,main a:focus-visible{border-color:#4F46E5}
 .pt{display:block;font-size:14px;margin-top:4px}
 @media (max-width:480px){nav a span{display:none}nav{gap:4px;padding:6px 4px}nav button{font-size:12.5px;padding:6px 7px}}
 @media (max-width:400px){nav button{font-size:11.5px;padding:6px 5px}nav a{font-size:13px}}
-.giao{display:grid;gap:10px}.giao:empty{display:none}.giao h2{margin:0;font-size:19px}.giao a.g-ok{border-color:#16A34A;background:#F0FDF4}.giao a.g-tre{border-color:#E11D48;background:#FFF1F2}.giao a.g-cho{border-color:#F59E0B;background:#FFFBEB}
-.gform,.gmuc{background:#fff;border:1.5px solid #DCE1F0;border-radius:16px;padding:12px 16px;display:grid;gap:8px}.gform label{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.giao{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}.giao>*{min-width:0}.giao:empty{display:none}.giao h2{margin:0;font-size:19px}.giao a.g-ok{border-color:#16A34A;background:#F0FDF4}.giao a.g-tre{border-color:#E11D48;background:#FFF1F2}.giao a.g-cho{border-color:#F59E0B;background:#FFFBEB}
+.gform,.gmuc{background:#fff;border:1.5px solid #DCE1F0;border-radius:16px;padding:12px 16px;display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}.gform>*{min-width:0}.gform label{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .gform select,.gform input:not([type=checkbox]),.gthay input{font:inherit;border:1.5px solid #C9D2EC;border-radius:10px;padding:5px 10px;max-width:100%}.gform fieldset{border:1px solid #DCE1F0;border-radius:10px;display:flex;flex-wrap:wrap;gap:6px 18px}
 .giao button,.gthay button{font:inherit;font-weight:700;border:1.5px solid #C9D2EC;background:#fff;border-radius:99px;padding:6px 16px;cursor:pointer;justify-self:start}#ggiao{background:#16A34A;border-color:#16A34A;color:#fff}
-.gmuc small{color:#5B6385}.gmuc ul{margin:0;padding-left:20px}.gthay{text-align:center}
+.gmuc small{color:#5B6385}.gthay{text-align:center}
+.gbang{overflow:auto;max-height:75vh;background:#fff;border:1.5px solid #DCE1F0;border-radius:14px}.gbang table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
+.gbang th,.gbang td{border-bottom:1px solid #E6EAF6;border-right:1px solid #E6EAF6;padding:6px 10px;text-align:center;white-space:nowrap}.gbang th small,.gbang td small{display:block;font-weight:400;font-size:11px;color:#5B6385}
+.gbang tr:first-child th{position:sticky;top:0;background:#EEF2FF;z-index:1}.gbang tr>th:first-child{position:sticky;left:0;background:#F8FAFF;text-align:left;z-index:2}.gbang tr:first-child>th:first-child{background:#EEF2FF;z-index:3}
+.d-ok{background:#DCFCE7}.d-tre{background:#FFE4C7}.d-qua{background:#FFE4E6}.d-kg{color:#94A3B8}.gchu{margin:0;font-size:13px;color:#5B6385}.gchu span{padding:1px 8px;border-radius:6px}#gxl{background:#2563EB;border-color:#2563EB;color:#fff}
 </style>
 </head>
 <body>
@@ -97,11 +101,15 @@ async function docGiao(){const r=await fetch(`${URLG}?key=${FK}`);if(r.status===
 async function ghiGiao(ds){const r=await fetch(`${URLG}?key=${FK}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{lop:{stringValue:LOP},upd:{integerValue:String(Date.now())},ds:{stringValue:JSON.stringify(ds)}}})});if(!r.ok)throw 0}
 async function roster(){try{const r=await fetch(`${FS}/roster/main?key=${FK}`);if(!r.ok)return[];const j=await r.json();
  return((((j.fields||{}).students||{}).arrayValue||{}).values||[]).map(v=>{const f=v.mapValue.fields;return{key:val(f,'key')||chuan(val(f,'name')),name:val(f,'name'),cls:val(f,'cls')}})}catch(e){return[]}}
-/* trạng thái một em với một đề được giao */
-function trangThai(a,o){const ds=o?(o.nop&&o.nop.length?o.nop:o.at?[o.at]:[]):[];const t=ds.filter(x=>x>=a.tao).sort((x,y)=>x-y)[0];
- const diem=o&&o.cuoi!==undefined?` · điểm ${String(o.cuoi).replace('.',',')}`:'';
- if(t)return t<=a.han?['ok',`✅ Nộp đúng hạn lúc ${gio(t)}${diem}`]:['tre',`⚠ Nộp trễ lúc ${gio(t)}${diem}`];
- return Date.now()>a.han?['tre','❌ Quá hạn, chưa nộp']:['cho',ds.length?'⏳ Đã làm trước khi giao, chưa nộp lại':'⏳ Chưa nộp']}
+/* kết quả một em với một đề được giao: tính theo lần nộp đầu tiên sau khi giao (ls = [[giờ nộp, điểm], ...]) */
+function ketQua(a,o){const l=o?(o.ls&&o.ls.length?o.ls:o.at?[[o.at,o.cuoi]]:[]):[];const s=l.filter(x=>x[0]>=a.tao).sort((x,y)=>x[0]-y[0]);
+ if(s.length)return{loai:s[0][0]<=a.han?'ok':'tre',t:s[0][0],d:s[0][1],cao:Math.max(...s.map(x=>x[1]))};
+ return{loai:Date.now()>a.han?'qua':'cho',cu:l.length>0}}
+const so=d=>String(d).replace('.',',');
+function trangThai(a,o){const r=ketQua(a,o),diem=r.d!==undefined?` · điểm ${so(r.d)}`:'';
+ if(r.loai==='ok')return['ok',`✅ Nộp đúng hạn lúc ${gio(r.t)}${diem}`];
+ if(r.loai==='tre')return['tre',`⚠ Nộp trễ lúc ${gio(r.t)}${diem}`];
+ return r.loai==='qua'?['tre','❌ Quá hạn, chưa nộp']:['cho',r.cu?'⏳ Đã làm trước khi giao, chưa nộp lại':'⏳ Chưa nộp']}
 const laThay=()=>{try{return['ct_teacher_ok','bs_teacher_ok','cd_teacher_ok','tt_teacher_ok','hoc_teacher_ok'].some(k=>sessionStorage.getItem(k))}catch(e){return false}};
 async function vaoThay(){const v=document.getElementById('gmk').value,e=document.getElementById('gloi');e.textContent='Đang kiểm tra…';
  try{const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('thitoan:'+v)))].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -120,7 +128,7 @@ async function veGiao(){const main=document.querySelector('main');const box=docu
  const P={};
  if(key)await Promise.all([...new Set(ds.map(a=>a.c))].map(async c=>{const l=doc(`t${LOP}c${c}_p_${key}`);const de=(l&&l.de||[]).map(x=>x||{});
   try{const r=await fetch(`${FS}/bay_sai/ct${LOP}_${c}_${encodeURIComponent(key)}?mask.fieldPaths=de&key=${FK}`);if(r.ok){const s=JSON.parse(val((await r.json()).fields,'de')||'[]');
-   s.forEach((x,k)=>{if(!x)return;const a=de[k]||{},nop=[...new Set([...(a.nop||(a.at?[a.at]:[])),...(x.nop||(x.at?[x.at]:[]))])];de[k]={...((x.at||0)>(a.at||0)?x:a),nop}})}}catch(e){}P[c]=de}));
+   s.forEach((x,k)=>{if(!x)return;const a=de[k]||{},ls=[...new Map([...(a.ls||[]),...(x.ls||[])].map(y=>[y[0],y])).values()];de[k]={...((x.at||0)>(a.at||0)?x:a),ls}})}}catch(e){}P[c]=de}));
  box.innerHTML='<h2>📌 Thầy giao</h2>'+ds.map(a=>{const[cl,t]=key?trangThai(a,(P[a.c]||[])[a.k]):['cho','Vào đề và chọn tên để thầy ghi nhận'];
   return`<a href="Toan${LOP}_Chuong${a.c}.html#de=${a.k}" class="g-${cl}"><span class="nd"><b>${esc(tenDe(a.c,a.k))}</b><small>Hạn nộp: ${gio(a.han)}${a.ghi?' · '+esc(a.ghi):''}</small><span class="pt">${t}</span></span></a>`}).join('')}
 async function veThay(box){box.innerHTML='<h2>📌 Giao đề</h2><p>Đang tải…</p>';
@@ -137,7 +145,8 @@ async function veThay(box){box.innerHTML='<h2>📌 Giao đề</h2><p>Đang tải
   <label>Lời dặn <input id="gg" maxlength="120" placeholder="không bắt buộc"></label>
   <fieldset><legend>Giao cho</legend>${hs.map(x=>`<label><input type="checkbox" class="ghs" value="${esc(x.key)}" ${chon.has(x.key)?'checked':''}> ${esc(x.name)}${x.cls?' ('+esc(x.cls)+')':''}</label>`).join('')||'<span>Chưa có danh sách: giao cho tất cả.</span>'}</fieldset>
   <button type="button" id="ggiao">Giao đề</button> <span id="gloi"></span></div>`
-  +(ds.length?[...ds].sort((a,b)=>b.han-a.han).map(a=>`<div class="gmuc"><b>${esc(tenDe(a.c,a.k))}</b><small>Hạn ${gio(a.han)}${a.ghi?' · '+esc(a.ghi):''}</small><ul>${hs.filter(x=>!a.hs||!a.hs.length||a.hs.includes(x.key)).map(x=>`<li>${esc(x.name)}: ${trangThai(a,(P[x.key+'|'+a.c]||[])[a.k])[1]}</li>`).join('')}</ul><button type="button" data-xoa="${esc(a.id)}">Xóa</button></div>`).join(''):'<p>Chưa giao đề nào.</p>')
+  +(ds.length?bangDiem(ds,hs,P)+'<h2>Đề đã giao</h2>'+[...ds].sort((a,b)=>b.han-a.han).map(a=>{const g=hs.filter(x=>duoc(a,x)),n=g.filter(x=>ketQua(a,(P[x.key+'|'+a.c]||[])[a.k]).t).length;
+   return`<div class="gmuc"><b>${esc(tenDe(a.c,a.k))}</b><small>Hạn ${gio(a.han)}${a.ghi?' · '+esc(a.ghi):''} · đã nộp ${n}/${g.length} em</small><button type="button" data-xoa="${esc(a.id)}">Xóa</button></div>`}).join(''):'<p>Chưa giao đề nào.</p>')
   +'<p><button type="button" id="gra">Thoát vai thầy</button></p>';
  const gc=box.querySelector('#gc'),gk=box.querySelector('#gk'),loi=box.querySelector('#gloi');
  const dsDe=()=>{const c=+gc.value,n=2+2*(BAI[c]||[]).length;gk.innerHTML=Array.from({length:n},(_,k)=>`<option value="${k}">${esc(tenDe(c,k).split(' · ')[1])}</option>`).join('')};gc.onchange=dsDe;dsDe();
@@ -147,8 +156,44 @@ async function veThay(box){box.innerHTML='<h2>📌 Giao đề</h2><p>Đang tải
   const nhan=[...box.querySelectorAll('.ghs:checked')].map(x=>x.value);if(hs.length&&!nhan.length){loi.textContent='Thầy chọn ít nhất một em.';return}
   const a={id:'g'+Date.now().toString(36),c:+gc.value,k:+gk.value,han:h,tao:Date.now(),ghi:box.querySelector('#gg').value.trim(),hs:nhan};sua(l=>[...l,a].slice(-60))};
  box.querySelectorAll('[data-xoa]').forEach(b=>b.onclick=()=>{if(b.dataset.chac){sua(l=>l.filter(a=>a.id!==b.dataset.xoa))}else{b.dataset.chac=1;b.textContent='Bấm lần nữa để xóa'}});
+ const nx=box.querySelector('#gxl');if(nx)nx.onclick=()=>xuatExcel(ds,hs,P);
  box.querySelector('#gra').onclick=()=>{try{['ct_teacher_ok','bs_teacher_ok','cd_teacher_ok','tt_teacher_ok','hoc_teacher_ok'].forEach(k=>sessionStorage.removeItem(k))}catch(e){}dsChuong()}}
 
+
+/* ---------- bảng điểm cả lớp và xuất Excel ---------- */
+const duoc=(a,x)=>!a.hs||!a.hs.length||a.hs.includes(x.key);
+function lapBang(ds,hs,P){const de=[...ds].sort((a,b)=>b.han-a.han),em=hs.filter(x=>de.some(a=>duoc(a,x))&&(String(x.cls).startsWith(LOP)||de.some(a=>a.hs&&a.hs.includes(x.key)))).sort((a,b)=>String(a.cls).localeCompare(b.cls,'vi')||String(a.name).split(' ').pop().localeCompare(String(b.name).split(' ').pop(),'vi'));
+ const hang=em.map(x=>{const o=de.map(a=>duoc(a,x)?ketQua(a,(P[x.key+'|'+a.c]||[])[a.k]):null),nop=o.filter(r=>r&&r.t);
+  return{x,o,giao:o.filter(Boolean).length,nop:nop.length,tre:nop.filter(r=>r.loai==='tre').length,thieu:o.filter(r=>r&&r.loai==='qua').length,tb:nop.length?Math.round(nop.reduce((s,r)=>s+r.d,0)/nop.length*100)/100:''}});
+ return{de,hang}}
+const tenNgan=(c,k)=>`Ch${c} · `+(k<2?`Ôn ${k+1}`:`${(BAI[c]||[])[(k-2)>>1]||'Bài'} đề ${k%2+1}`);
+function bangDiem(ds,hs,P){const{de,hang}=lapBang(ds,hs,P);if(!hang.length)return'';
+ const o=r=>!r?'<td class="d-kg">–</td>':r.t?`<td class="d-${r.loai}" title="${r.loai==='ok'?'Đúng hạn':'Nộp trễ'} · ${gio(r.t)}">${so(r.d)}${r.cao>r.d?`<small>cao ${so(r.cao)}</small>`:''}</td>`:`<td class="d-${r.loai}" title="${r.loai==='qua'?'Quá hạn, chưa nộp':'Chưa nộp'}">${r.loai==='qua'?'❌':'⏳'}</td>`;
+ return`<h2>📊 Bảng điểm lớp ${LOP}</h2><div class="gbang"><table><tr><th>Học sinh</th><th>Đã nộp</th><th>Điểm TB</th>${de.map(a=>`<th title="${esc(tenDe(a.c,a.k))}">${esc(tenNgan(a.c,a.k))}<small>hạn ${gio(a.han).slice(-5)}</small></th>`).join('')}</tr>
+ ${hang.map(h=>`<tr><th>${esc(h.x.name)}<small>${esc(h.x.cls||'')}</small></th><td>${h.nop}/${h.giao}</td><td><b>${h.tb===''?'–':so(h.tb)}</b></td>${h.o.map(o).join('')}</tr>`).join('')}</table></div>
+ <p class="gchu">Điểm lấy ở lần nộp đầu tiên sau khi giao; TB tính trên các đề đã nộp. <span class="d-ok">Đúng hạn</span> <span class="d-tre">Trễ</span> <span class="d-qua">❌ Quá hạn</span> ⏳ Chưa nộp</p><button type="button" id="gxl">⬇ Xuất Excel</button>`}
+/* tệp .xlsx tự đóng gói (zip không nén), không cần thư viện ngoài */
+const CRC=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^(n>>>1):n>>>1;return n>>>0});
+function zip(tep){const E=new TextEncoder(),ra=[],muc=[];let vt=0;const le=(...a)=>{const b=[];for(const[v,n]of a)for(let i=0;i<n;i++)b.push((v>>>(8*i))&255);return new Uint8Array(b)};
+ for(const[ten,nd]of tep){const t=E.encode(ten),d=E.encode(nd);let c=~0;for(const x of d)c=CRC[(c^x)&255]^(c>>>8);c=~c>>>0;
+  const chung=[[20,2],[0x800,2],[0,2],[0,2],[0x21,2],[c,4],[d.length,4],[d.length,4],[t.length,2],[0,2]];
+  const h=le([0x04034b50,4],...chung);ra.push(h,t,d);muc.push(le([0x02014b50,4],[20,2],...chung,[0,2],[0,2],[0,2],[0,4],[vt,4]),t);vt+=h.length+t.length+d.length}
+ const dai=muc.reduce((s,x)=>s+x.length,0);return new Blob([...ra,...muc,le([0x06054b50,4],[0,4],[tep.length,2],[tep.length,2],[dai,4],[vt,4],[0,2])],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+const tenCot=i=>(i>=26?tenCot(Math.floor(i/26)-1):'')+String.fromCharCode(65+i%26);
+function trangTinh(dong,rong){return`<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${rong.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${dong.map((d,r)=>`<row r="${r+1}">${d.map((v,c)=>{const o=`r="${tenCot(c)}${r+1}"${r?'':' s="1"'}`;return typeof v==='number'?`<c ${o}><v>${v}</v></c>`:`<c ${o} t="inlineStr"><is><t xml:space="preserve">${esc(v).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'')}</t></is></c>`}).join('')}</row>`).join('')}</sheetData></worksheet>`}
+function xuatExcel(ds,hs,P){const{de,hang}=lapBang(ds,hs,P);
+ const s1=[['Học sinh','Lớp','Số đề giao','Đã nộp','Nộp trễ','Quá hạn chưa nộp','Điểm TB',...de.map(a=>`${tenDe(a.c,a.k)} (hạn ${gio(a.han)})`)],
+  ...hang.map(h=>[h.x.name,h.x.cls||'',h.giao,h.nop,h.tre,h.thieu,h.tb,...h.o.map(r=>!r?'':r.t?r.d:r.loai==='qua'?'Chưa nộp':'')])];
+ const s2=[['Học sinh','Lớp','Đề','Hạn nộp','Trạng thái','Nộp lúc','Điểm lần đầu','Điểm cao nhất'],
+  ...hang.flatMap(h=>h.o.map((r,i)=>r&&[h.x.name,h.x.cls||'',tenDe(de[i].c,de[i].k),gio(de[i].han),{ok:'Đúng hạn',tre:'Nộp trễ',qua:'Quá hạn chưa nộp',cho:'Chưa nộp'}[r.loai],r.t?gio(r.t):'',r.t?r.d:'',r.t?r.cao:'']).filter(Boolean))];
+ const X='<?xml version="1.0" encoding="UTF-8"?>',N='http://schemas.openxmlformats.org/',R=N+'officeDocument/2006/relationships',CT='application/vnd.openxmlformats-officedocument.spreadsheetml.';
+ const blob=zip([['[Content_Types].xml',`${X}<Types xmlns="${N}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${CT}sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${CT}styles+xml"/>${[1,2].map(i=>`<Override PartName="/xl/worksheets/sheet${i}.xml" ContentType="${CT}worksheet+xml"/>`).join('')}</Types>`],
+  ['_rels/.rels',`${X}<Relationships xmlns="${N}package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+  ['xl/workbook.xml',`${X}<workbook xmlns="${N}spreadsheetml/2006/main" xmlns:r="${R}"><sheets><sheet name="Bảng điểm" sheetId="1" r:id="rId1"/><sheet name="Chi tiết" sheetId="2" r:id="rId2"/></sheets></workbook>`],
+  ['xl/_rels/workbook.xml.rels',`${X}<Relationships xmlns="${N}package/2006/relationships">${[1,2].map(i=>`<Relationship Id="rId${i}" Type="${R}/worksheet" Target="worksheets/sheet${i}.xml"/>`).join('')}<Relationship Id="rId3" Type="${R}/styles" Target="styles.xml"/></Relationships>`],
+  ['xl/styles.xml',`${X}<styleSheet xmlns="${N}spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf/><xf fontId="1" applyFont="1" applyAlignment="1"><alignment wrapText="1" vertical="center"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+  ['xl/worksheets/sheet1.xml',trangTinh(s1,[24,8,11,9,9,12,9,...de.map(()=>22)])],['xl/worksheets/sheet2.xml',trangTinh(s2,[24,8,44,14,18,14,13,13])]]);
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`Bang_diem_lop${LOP}_${new Date().toLocaleDateString('sv')}.xlsx`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 function khung(){
  const trongThi=(()=>{try{return window.top!==window}catch(e){return true}})();
  document.body.className='khung';
