@@ -1416,6 +1416,402 @@ const HOI = {
 };
 TRAPS.forEach(t => { if (!t.hoi && HOI[t.id]) t.hoi = [t.ten, ...HOI[t.id]]; });
 /*BAY-MOI: bẫy mới thêm ở dưới dòng này (skill "bẫy hay gặp"). Mỗi bẫy có id mới, có hoi: [tên bẫy, nhiễu 1, nhiễu 2]. */
+/* ---------- hàm vẽ riêng cho lớp 10 ---------- */
+const r1 = v => Math.round(v * 10) / 10;
+const sgn = (n, s) => (n < 0 ? '-' : '+') + s;
+/* số thập phân kiểu Việt Nam ({,}) nếu hữu hạn, ngược lại phân số */
+function dv(n, d = 1){
+  const f = F(n, d); let q = f.d; while (q % 2 === 0) q /= 2; while (q % 5 === 0) q /= 5;
+  if (q !== 1) return ft(f);
+  let s = String(Math.round(f.n / f.d * 1e6) / 1e6); return s.replace('.', '{,}');
+}
+const dvT = x => String(Math.round(x * 1e6) / 1e6).replace('.', ',');   // trong hình (chữ thường)
+/* căn ra chữ thường trong hình: k√r */
+function rootTxt(N){ const [k, r] = sq(N); return r === 1 ? String(k) : (k === 1 ? '' : k) + '√' + r; }
+/* nét đánh dấu ngoặc trên trục số: inc = lấy đầu mút; left = đầu trái */
+function ngoac(x, y, inc, left, col){
+  const d = left ? 1 : -1;
+  return inc ? `<path d="M${r1(x + 6 * d)} ${y - 9} H${r1(x)} V${y + 9} H${r1(x + 6 * d)}" fill="none" stroke="${col}" stroke-width="2.6"/>`
+    : `<path d="M${r1(x + 6 * d)} ${y - 10} Q${r1(x - 3 * d)} ${y} ${r1(x + 6 * d)} ${y + 10}" fill="none" stroke="${col}" stroke-width="2.6"/>`;
+}
+/* trục số nhiều hàng: rows = [{lab, segs:[{a, b, ia, ib}], bo:[giá trị bị loại], c}], mốc = các số ghi dưới trục */
+function trucKhoang(lo, hi, rows, moc){
+  const W = 340, x0 = 66, x1 = W - 18, X = v => v === -Infinity ? x0 - 10 : v === Infinity ? x1 + 8 : x0 + (x1 - x0) * (v - lo) / (hi - lo);
+  const H = 34 * rows.length + 46; let s = '';
+  rows.forEach((w, i) => {
+    const y = 24 + 34 * i, c = w.c || C.blue;
+    s += `<text x="8" y="${y + 5}" class="lb" style="fill:${c}">${w.lab}</text><line x1="${x0 - 10}" y1="${y}" x2="${x1 + 8}" y2="${y}" stroke="currentColor" stroke-opacity=".18" stroke-width="1"/>`;
+    for (const g of (w.segs || [])){
+      s += `<line x1="${r1(X(g.a))}" y1="${y}" x2="${r1(X(g.b))}" y2="${y}" stroke="${c}" stroke-width="6" stroke-opacity=".55" stroke-linecap="${isFinite(g.a) && isFinite(g.b) ? 'butt' : 'round'}"/>`;
+      if (isFinite(g.a)) s += ngoac(X(g.a), y, g.ia, true, c);
+      if (isFinite(g.b)) s += ngoac(X(g.b), y, g.ib, false, c);
+    }
+    for (const v of (w.bo || [])) s += `<circle cx="${r1(X(v))}" cy="${y}" r="5.5" style="fill:var(--surface)" stroke="${C.red}" stroke-width="2.4"/>`;
+  });
+  const ya = H - 26;
+  s += `<line x1="${x0 - 14}" y1="${ya}" x2="${x1 + 14}" y2="${ya}" stroke="currentColor" stroke-width="1.5"/><path d="M${x1 + 14} ${ya - 5} l9 5 -9 5z" fill="currentColor"/>`;
+  for (const v of moc){ s += `<line x1="${r1(X(v))}" y1="${ya - 4}" x2="${r1(X(v))}" y2="${ya + 4}" stroke="currentColor"/><line x1="${r1(X(v))}" y1="14" x2="${r1(X(v))}" y2="${ya}" stroke="currentColor" stroke-opacity=".22" stroke-dasharray="3 3"/><text x="${r1(X(v))}" y="${ya + 19}" class="lb" text-anchor="middle">${um(v)}</text>`; }
+  return `<svg class="fig" viewBox="0 0 ${W} ${H}" role="img" aria-label="Trục số">${s}</svg>`;
+}
+/* trục các số nguyên: nhan(v) chấm xanh, loai = dấu x đỏ */
+function trucNguyen(lo, hi, nhan, loai, ghi, ten = 'm', chuThich = 'loại'){
+  const W = 340, x0 = 20, x1 = W - 24, X = v => x0 + (x1 - x0) * (v - lo) / (hi - lo);
+  let s = `<line x1="${x0 - 8}" y1="46" x2="${x1 + 10}" y2="46" stroke="currentColor" stroke-width="1.6"/><text x="${x1 + 8}" y="34" class="lb vx">${ten}</text>`;
+  for (let v = lo; v <= hi; v++){
+    const xv = r1(X(v));
+    if (loai.includes(v)) s += `<path d="M${xv - 5} 41 l10 10 m0 -10 l-10 10" stroke="${C.red}" stroke-width="2.4"/>`;
+    else if (nhan(v)) s += `<circle cx="${xv}" cy="46" r="4.6" fill="${C.green}"/>`;
+    else s += `<circle cx="${xv}" cy="46" r="2.3" fill="currentColor" fill-opacity=".35"/>`;
+    if (v === lo || v === hi || ghi.includes(v)) s += `<text x="${xv}" y="70" class="lb" text-anchor="middle" style="font-size:11.5px">${um(v)}</text>`;
+  }
+  s += `<circle cx="30" cy="94" r="4.6" fill="${C.green}"/><text x="40" y="98" class="lb" style="font-size:12px">nhận</text><path d="M96 89 l10 10 m0 -10 l-10 10" stroke="${C.red}" stroke-width="2.4"/><text x="114" y="98" class="lb" style="font-size:12px">${chuThich}</text>`;
+  return `<svg class="fig" viewBox="0 0 ${W} 110" role="img" aria-label="Các giá trị nguyên">${s}</svg>`;
+}
+/* hình phẳng: điểm theo tọa độ toán, tự co vào khung 340 x H. o = {pts:{A:[x,y]}, segs:[[P,Q,{c,w,d,arr}]], lab:{A:[dx,dy,anchor]}, txt:[[x,y,'chữ',màu,anchor]], arc:[[đỉnh, P, Q, màu, 'chữ', r]], vuong:[[đỉnh,P,Q]], extra:(X,Y)=>'' , H, poly:[[...tên], màu]} */
+function hinhPhang(o){
+  const W = 340, H = o.H || 220, pad = o.pad || 34, ps = Object.values(o.pts).concat(o.them || []);
+  const xs = ps.map(p => p[0]), ys = ps.map(p => p[1]);
+  const xa = Math.min(...xs), xb = Math.max(...xs), ya = Math.min(...ys), yb = Math.max(...ys);
+  const k = Math.min((W - 2 * pad) / Math.max(xb - xa, 1e-9), (H - 2 * pad) / Math.max(yb - ya, 1e-9));
+  const ox = (W - k * (xb - xa)) / 2, oy = (H - k * (yb - ya)) / 2;
+  const X = x => r1(ox + k * (x - xa)), Y = y => r1(H - oy - k * (y - ya)), P = n => Array.isArray(n) ? n : o.pts[n];
+  let s = '', defs = '', ids = 0;
+  for (const [ten, col, op] of (o.poly || [])) s += `<polygon points="${ten.map(n => X(P(n)[0]) + ',' + Y(P(n)[1])).join(' ')}" fill="${col}" fill-opacity="${op || .1}" stroke="none"/>`;
+  for (const [a, b, g = {}] of (o.segs || [])){
+    const A = P(a), B = P(b); let mk = '';
+    if (g.arr){ const id = 'hp' + (++uid) + '_' + (++ids); defs += `<marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="${g.mw || 6}" markerHeight="${g.mw || 6}" orient="auto"><path d="M0 1 10 5 0 9z" fill="${g.c || 'currentColor'}"/></marker>`; mk = `marker-end="url(#${id})"`; }
+    s += `<line x1="${X(A[0])}" y1="${Y(A[1])}" x2="${X(B[0])}" y2="${Y(B[1])}" stroke="${g.c || 'currentColor'}" stroke-width="${g.w || 2}" ${g.d ? 'stroke-dasharray="6 4"' : ''} stroke-linecap="round" ${mk}/>`;
+    if (g.t){ const mx = (X(A[0]) + X(B[0])) / 2 + (g.dx || 0), my = (Y(A[1]) + Y(B[1])) / 2 + (g.dy || 0); s += `<text x="${r1(mx)}" y="${r1(my)}" class="lb" text-anchor="${g.an || 'middle'}" style="fill:${g.tc || g.c || 'currentColor'}">${g.t}</text>`; }
+  }
+  for (const [v, a, b, col, t, rr = 22, dt = 14] of (o.arc || [])){
+    const V = P(v), A = P(a), B = P(b), cx = X(V[0]), cy = Y(V[1]);
+    const ang = Q => Math.atan2(-(Y(Q[1]) - cy), X(Q[0]) - cx); let t1 = ang(A), t2 = ang(B); let d = t2 - t1; while (d <= -Math.PI) d += 2 * Math.PI; while (d > Math.PI) d -= 2 * Math.PI;
+    const p1 = [cx + rr * Math.cos(t1), cy - rr * Math.sin(t1)], p2 = [cx + rr * Math.cos(t1 + d), cy - rr * Math.sin(t1 + d)], tm = t1 + d / 2;
+    s += `<path d="M${r1(p1[0])} ${r1(p1[1])} A${rr} ${rr} 0 0 ${d > 0 ? 0 : 1} ${r1(p2[0])} ${r1(p2[1])}" fill="${col}" fill-opacity=".18" stroke="${col}" stroke-width="2"/>`;
+    if (t) s += `<text x="${r1(cx + (rr + dt) * Math.cos(tm))}" y="${r1(cy - (rr + dt) * Math.sin(tm) + 5)}" class="lb" text-anchor="middle" style="fill:${col}">${t}</text>`;
+  }
+  for (const [v, a, b] of (o.vuong || [])){
+    const V = P(v), ua = [P(a)[0] - V[0], P(a)[1] - V[1]], ub = [P(b)[0] - V[0], P(b)[1] - V[1]], la = Math.hypot(...ua), lb = Math.hypot(...ub), e = 11 / k;
+    const q1 = [V[0] + ua[0] / la * e, V[1] + ua[1] / la * e], q2 = [q1[0] + ub[0] / lb * e, q1[1] + ub[1] / lb * e], q3 = [V[0] + ub[0] / lb * e, V[1] + ub[1] / lb * e];
+    s += `<path d="M${X(q1[0])} ${Y(q1[1])} L${X(q2[0])} ${Y(q2[1])} L${X(q3[0])} ${Y(q3[1])}" fill="none" stroke="currentColor" stroke-width="1.4"/>`;
+  }
+  if (o.extra) s += o.extra(X, Y, k);
+  for (const n in o.pts){ if ((o.an || []).includes(n)) continue; const p = o.pts[n], l = (o.lab || {})[n] || [0, -10, 'middle'];
+    s += `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="${o.r || 3.4}" fill="${l[3] || 'currentColor'}"/><text x="${r1(X(p[0]) + l[0])}" y="${r1(Y(p[1]) + l[1])}" class="lb vx" text-anchor="${l[2] || 'middle'}" ${l[3] ? `style="fill:${l[3]}"` : ''}>${n.replace(/_\d+$/, '')}</text>`; }
+  for (const [x, y, t, col, an] of (o.txt || [])) s += `<text x="${X(x)}" y="${Y(y)}" class="lb" text-anchor="${an || 'middle'}" ${col ? `style="fill:${col}"` : ''}>${t}</text>`;
+  return `<svg class="fig" viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.alt || 'Hình vẽ'}"><defs>${defs}</defs>${s}</svg>`;
+}
+/* bảng xét dấu f(x): xs mốc, sg dấu giữa các mốc (1/-1), z = các mốc có số 0 */
+function xetDau(xs, sg, lab = 'f(x)', mau){
+  const W = 340, Lw = 64, n = xs.length, H = 72, cx = i => Lw + 22 + i * (W - Lw - 44) / (n - 1);
+  let s = `<rect x="1" y="1" width="${W - 2}" height="${H}" rx="10" fill="none" stroke="currentColor" stroke-opacity=".45"/><line x1="1" y1="34" x2="${W - 1}" y2="34" stroke="currentColor" stroke-opacity=".45"/><line x1="${Lw}" y1="1" x2="${Lw}" y2="${H}" stroke="currentColor" stroke-opacity=".45"/>`;
+  s += `<text x="${Lw / 2}" y="22" class="lb" text-anchor="middle" font-style="italic">x</text><text x="${Lw / 2}" y="58" class="lb" text-anchor="middle" font-style="italic">${lab}</text>`;
+  xs.forEach((x, i) => { s += `<text x="${cx(i)}" y="22" class="lb" text-anchor="middle">${um(x)}</text>`; if (i > 0 && i < n - 1) s += `<text x="${cx(i)}" y="58" class="lb" text-anchor="middle">0</text>`; });
+  sg.forEach((g, i) => s += `<text x="${(cx(i) + cx(i + 1)) / 2}" y="59" class="lb sg" text-anchor="middle" style="fill:${(mau && mau[i]) || (g > 0 ? C.green : C.red)}">${g > 0 ? '+' : '−'}</text>`);
+  return `<svg class="fig bbt" viewBox="0 0 ${W} ${H + 2}" role="img" aria-label="Bảng xét dấu">${s}</svg>`;
+}
+/* hàng ô số (thống kê): hi = {chỉ số: màu} */
+function hangSo(vals, hi = {}, nhan = [], tieuDe = ''){
+  const n = vals.length, w = Math.min(30, 316 / n), x0 = (340 - n * w) / 2, top = tieuDe ? 26 : 10;
+  let s = tieuDe ? `<text x="170" y="17" class="lb" text-anchor="middle" style="font-size:12.5px">${tieuDe}</text>` : '';
+  vals.forEach((v, i) => { const c = hi[i]; s += `<rect x="${r1(x0 + i * w + 1.5)}" y="${top}" width="${r1(w - 3)}" height="30" rx="6" fill="${c || C.blue}" fill-opacity="${c ? .25 : .08}" stroke="${c || 'currentColor'}" stroke-opacity="${c ? 1 : .4}" stroke-width="${c ? 2 : 1}"/><text x="${r1(x0 + i * w + w / 2)}" y="${top + 20}" class="lb" text-anchor="middle" style="font-size:${w < 26 ? 11.5 : 13}px${c ? ';fill:' + c : ''}">${um(dvT(v))}</text>`;
+    if (nhan[i]) s += `<text x="${r1(x0 + i * w + w / 2)}" y="${top + 48}" class="lb" text-anchor="middle" style="font-size:11.5px;fill:${c || 'currentColor'}">${nhan[i]}</text>`; });
+  return `<svg class="fig" viewBox="0 0 340 ${top + (nhan.length ? 58 : 40)}" role="img" aria-label="Mẫu số liệu">${s}</svg>`;
+}
+/* sơ đồ các bước (HTML), mỗi bước một ô, giữa là mũi tên */
+const buoc = (ds, mt = 'rồi') => `<div class="sodo">${ds.map((d, i) => (i ? `<div class="sa"><span>⬇ ${Array.isArray(mt) ? mt[i - 1] : mt}</span></div>` : '') + `<div class="sd">${d}</div>`).join('')}</div>`;
+/* ---------- bẫy bổ sung 31/12/2026: tiện ích ---------- */
+const z = String.raw;
+const Q = (de, a, w, giai, meo, chk, ex) => Object.assign({ de, opts: [{ t: a, ok: 1 }].concat(w.map(([t, why]) => ({ t, why }))), giai, meo, chk }, ex || {});
+const gT = (x, y, t, c, a = 'middle', s) => `<text x="${x}" y="${y}" class="lb" text-anchor="${a}" style="${c ? 'fill:' + c + ';' : ''}${s ? 'font-size:' + s + 'px' : ''}">${t}</text>`;
+const gO = (x, y, w, h, c, op = .16) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="7" fill="${c}" fill-opacity="${op}" stroke="${c}" stroke-width="1.6"/>`;
+const gC = (x, y, rr, c, op = 1) => `<circle cx="${x}" cy="${y}" r="${rr}" fill="${c}" fill-opacity="${op}" stroke="${c}" stroke-width="1.6"/>`;
+SECTIONS.push({ k: 'tke', ten: 'Thống kê', ic: '📊', mo: 'Số liệu ghép nhóm: khoảng biến thiên, tứ phân vị, phương sai, độ lệch chuẩn', c: '#0D9488' });
+TOPICS.push({ k: 'tkg', s: 'tke', ten: 'Số đặc trưng của mẫu số liệu ghép nhóm' });
+const gHist = (moc, f, hi = {}) => { const mx = Math.max(...f), w = 280 / f.length; return SV(170, `<line x1="30" y1="140" x2="325" y2="140" stroke="currentColor" stroke-width="1.6"/>` + f.map((v, i) => { const h = 110 * v / mx, x = 34 + i * w; return gO(x, 140 - h, w - 3, h, hi[i] || C.blue, hi[i] ? .45 : .22) + gT(x + w / 2, 134 - h, String(v), hi[i] || C.blue); }).join('') + moc.map((m, i) => gT(34 + i * w, 157, String(m), null, 'middle', 12)).join(''), 'Biểu đồ tần số ghép nhóm'); };
+
+T({ id: 'dd4', tp: 'dd', ten: 'Cho phép đạo hàm bằng 0 khiến hàm phân thức thành hàm hằng',
+  hoi: ['Cho phép đạo hàm bằng 0 khiến hàm phân thức thành hàm hằng', 'Lấy ngược dấu của tử thức đạo hàm', 'Quên loại giá trị làm mẫu bằng 0 khi viết khoảng'],
+  gen(r){
+    const n = r.goc ? 3 : r.int(2, 5), a = 2 * n - 1;
+    const figA = trucNguyen(-n - 3, n + 3, v => v > -n && v < n, [-n, n], [-n, n]);
+    return Q(z`Có bao nhiêu số nguyên $m$ để hàm số $y=\dfrac{mx+${n * n}}{x+m}$ nghịch biến trên từng khoảng xác định?`, `$${a}$`,
+      [[`$${a + 2}$`, `Em lấy $y'\\le 0$. Khi $m=\\pm ${n}$ thì $y'=0$: hàm là hằng số, không nghịch biến.`],
+       [`$${a + 1}$`, `Em lấy thêm một đầu mút. Cả $m=${n}$ và $m=-${n}$ đều phải loại.`],
+       [`$${21 - a}$`, `Đó là số giá trị (trong đoạn $[-10;10]$) không làm hàm nghịch biến: em lấy ngược dấu.`]],
+      [`$y'=\\dfrac{m^2-${n * n}}{(x+m)^2}$.`, `Cần $m^2-${n * n}<0\\Leftrightarrow -${n}<m<${n}$: có $${a}$ số.`], 'Hàm $\\dfrac{ax+b}{cx+d}$ đơn điệu thì dấu phải <b>ngặt</b>: $ad-bc<0$.', { n }, { figA });
+  }});
+T({ id: 'dd5', tp: 'dd', ten: 'Quên đưa tiệm cận đứng ra ngoài khoảng đang xét',
+  hoi: ['Quên đưa tiệm cận đứng ra ngoài khoảng đang xét', 'Lấy cả giá trị làm tử bằng mẫu', 'Đổi ngược dấu của đạo hàm'],
+  gen(r){
+    const c = r.goc ? 2 : r.int(1, 4), a = c + (r.goc ? 4 : r.int(3, 5)), k = c + 11;
+    const figA = trucNguyen(-4, a + 2, v => v <= c, Array.from({ length: a - c + 3 }, (_, i) => c + 1 + i), [c, a]);
+    return Q(z`Có bao nhiêu số nguyên $m\in[-10;10]$ để hàm số $y=\dfrac{x-${a}}{x-m}$ đồng biến trên khoảng $(${c};\,+\infty)$?`, `$${k}$`,
+      [[`$${a + 10}$`, `Em mới xét $y'>0$ ($m<${a}$). Còn cần $m\\notin(${c};+\\infty)$, tức $m\\le ${c}$.`],
+       [`$${k - 1}$`, `$m=${c}$ vẫn được: tiệm cận đứng $x=${c}$ không nằm trong khoảng mở.`],
+       [`$${10 - c}$`, 'Em lấy ngược điều kiện của $m$.']],
+      [`$y'=\\dfrac{${a}-m}{(x-m)^2}>0\\Leftrightarrow m<${a}$.`, `Xác định trên khoảng: $m\\le ${c}$.`, `$m\\in\\{-10;\\dots;${c}\\}$: $${k}$ số.`], 'Đơn điệu trên khoảng: <b>dấu đạo hàm</b> và <b>điểm gián đoạn nằm ngoài</b>.', { a, c }, { figA });
+  }});
+T({ id: 'ct4', tp: 'ct', ten: 'Đếm cực trị của trị tuyệt đối mà bỏ các điểm cắt trục hoành',
+  hoi: ['Đếm cực trị của trị tuyệt đối mà bỏ các điểm cắt trục hoành', 'Chỉ đếm số nghiệm của f(x) = 0', 'Cộng thiếu một giao điểm với trục hoành'],
+  gen(r){
+    const c = r.goc ? 1 : r.pick([-1, 0, 1]), f = x => x * x * x - 3 * x + c;
+    const o = { xmin: -2.6, xmax: 2.6, ymin: -4, ymax: 5 };
+    const fig = plot(Object.assign({ curves: [{ f, lab: [1.9, 4, 'y = f(x)'] }] }, o)), figA = plot(Object.assign({ curves: [{ f: x => Math.abs(f(x)), c: C.red, lab: [-2.5, 4.4, 'y = |f(x)|'] }] }, o));
+    return Q(z`Hàm số $f(x)=${poly([[1, 'x^3'], [-3, 'x'], [c, '']])}$ có đồ thị như hình. Số điểm cực trị của hàm số $y=|f(x)|$ là`, '$5$',
+      [['$2$', 'Đó là số cực trị của $f$. Lấy trị tuyệt đối còn sinh thêm điểm "gãy" trên trục hoành.'],
+       ['$3$', 'Đó mới là số giao điểm với $Ox$, cộng thêm $2$ cực trị của $f$.'],
+       ['$4$', 'Đồ thị cắt $Ox$ tại $3$ điểm phân biệt, không phải $2$.']],
+      [`$f$ có $2$ cực trị.`, `$f(x)=0$ có $3$ nghiệm đơn vì $f(-1)=${f(-1)}>0$, $f(1)=${f(1)}<0$.`, `Số cực trị của $|f|$: $2+3=5$.`], 'Cực trị của $|f|$ = cực trị của $f$ + số nghiệm <b>đổi dấu</b> của $f$.', { c }, { fig, figA });
+  }});
+T({ id: 'ct5', tp: 'ct', ten: 'Lấy cả dấu bằng khi hàm trùng phương cần ba cực trị',
+  hoi: ['Lấy cả dấu bằng khi hàm trùng phương cần ba cực trị', 'Đổi ngược điều kiện ab < 0', 'Nhầm ba cực trị với một cực trị'],
+  gen(r){
+    const a = r.goc ? 2 : r.nz(-4, 4), N = 10 - a;
+    const figA = plot({ xmin: -2.4, xmax: 2.4, ymin: -1, ymax: 4, curves: [{ f: x => x ** 4 - 2.4 * x * x + 2, lab: [-1.2, 3.4, 'ba cực trị'] }, { f: x => x ** 4 + x * x + 0.3, c: C.amber, lab: [1.3, 0.6, 'một'] }] });
+    return Q(z`Có bao nhiêu số nguyên $m\in[-10;10]$ để hàm số $y=x^4-2(${lin(a, 'm')})x^2+1$ có ba điểm cực trị?`, `$${N}$`,
+      [[`$${N + 1}$`, `Khi $m=${a}$ hàm là $x^4+1$, chỉ có một cực trị.`],
+       [`$${10 + a}$`, `Em lấy $m<${a}$. Ba cực trị khi $ab<0$, tức $m>${a}$.`],
+       ['$21$', 'Không phải mọi $m$: còn tuỳ dấu của $ab$.']],
+      [`$y'=4x\\big(x^2-(${lin(a, 'm')})\\big)$.`, `Ba nghiệm phân biệt khi $m>${a}$: có $${N}$ số.`], 'Trùng phương ba cực trị: $a\\cdot b<0$ (ngặt).', { a }, { figA });
+  }});
+T({ id: 'gt4', tp: 'gt', ten: 'Lấy giá trị cực đại làm giá trị lớn nhất trên khoảng',
+  hoi: ['Lấy giá trị cực đại làm giá trị lớn nhất trên khoảng', 'Lấy giá trị tại đầu mút của khoảng mở', 'Nhầm giá trị nhỏ nhất với giá trị lớn nhất'],
+  gen(r){
+    const c = r.goc ? 1 : r.int(-3, 3), f = x => x * x * x - 3 * x + c;
+    const figA = plot({ xmin: -2.6, xmax: 3.3, ymin: -4 + Math.min(c, 0), ymax: 20 + c, ystep: 4, curves: [{ f, a: -2, b: 3 }], pts: [{ x: -1, y: f(-1), c: C.amber }, { x: 3, y: f(3), c: C.red, t: 'không lấy', dx: -72, dy: 4 }] });
+    return Q(z`Giá trị lớn nhất của hàm số $y=${poly([[1, 'x^3'], [-3, 'x'], [c, '']])}$ trên khoảng $(-2;\,3)$ là`, 'không tồn tại',
+      [[`$${f(-1)}$`, `Đó là giá trị cực đại. Gần $x=3$ hàm còn lớn hơn (tới gần $${f(3)}$).`],
+       [`$${f(3)}$`, '$x=3$ không thuộc khoảng mở nên hàm không đạt giá trị này.'],
+       [`$${f(1)}$`, 'Đó là giá trị nhỏ nhất.']],
+      [`Cực đại $f(-1)=${f(-1)}$, nhưng $\\lim\\limits_{x\\to 3^-}f(x)=${f(3)}>${f(-1)}$.`, `$f$ không đạt giá trị $${f(3)}$: không có giá trị lớn nhất.`], 'Trên <b>khoảng</b> phải xét giới hạn hai đầu rồi so với cực trị.', { c }, { figA });
+  }});
+T({ id: 'tc5', tp: 'tc', ten: 'Lấy giá trị ban đầu làm giá trị về lâu dài',
+  hoi: ['Lấy giá trị ban đầu làm giá trị về lâu dài', 'Nhầm tiệm cận đứng với tiệm cận ngang', 'Thay t = 1 thay vì lấy giới hạn'],
+  gen(r){
+    const a = r.goc ? 5 : r.int(3, 9), k = r.goc ? 4 : r.pick([2, 4]), b = r.goc ? 8 : k * r.int(1, 2), f = t => (a * t + b) / (t + k);
+    const figA = plot({ xmin: -1, xmax: 24, ymin: -1, ymax: a + 2, grid: false, curves: [{ f, a: 0, b: 24 }, { f: () => a, c: C.red, dash: 1, lab: [14, a + 0.5, 'y = ' + a] }], xn: 't', yn: 'C', pts: [{ x: 0, y: b / k, c: C.amber }] });
+    return Q(z`Nồng độ một chất trong bể sau $t$ giờ là $C(t)=\dfrac{${a}t+${b}}{t+${k}}$ (g/l). Về lâu dài, nồng độ tiến gần đến`, `$${a}$`,
+      [[`$${ft(F(b, k))}$`, 'Đó là nồng độ lúc đầu ($t=0$).'],
+       [`$${-k}$`, 'Đó là tiệm cận đứng, không có ý nghĩa về thời gian.'],
+       [`$${ft(F(a + b, 1 + k))}$`, 'Đó là nồng độ sau $1$ giờ.']],
+      [`$\\lim\\limits_{t\\to+\\infty}C(t)=${a}$.`, `Đường $y=${a}$ là tiệm cận ngang.`], '"Về lâu dài" nghĩa là $t\\to+\\infty$: tìm <b>tiệm cận ngang</b>.', { a, b, k }, { figA, ok: b / k !== a && (a + b) / (1 + k) !== a });
+  }});
+T({ id: 'ks5', tp: 'ks', ten: 'Tịnh tiến đồ thị ngang theo hướng ngược lại',
+  hoi: ['Tịnh tiến đồ thị ngang theo hướng ngược lại', 'Đổi ngược hướng tịnh tiến dọc', 'Đổi ngược cả hai hướng'],
+  gen(r){
+    const p = r.goc ? 1 : r.int(-2, 2), q = r.goc ? 2 : r.int(-1, 3), a = r.goc ? 3 : r.int(1, 3), b = r.goc ? 1 : r.int(1, 3), t = (u, v) => `$(${u};\\,${v})$`, f = x => q - (x - p) ** 2;
+    const o = { xmin: Math.min(p - a, -1) - 2, xmax: p + a + 3, ymin: Math.min(q - b, -1) - 3, ymax: q + b + 2 };
+    const figA = plot(Object.assign({ curves: [{ f, a: p - 2, b: p + 2, c: C.blue }, { f: x => f(x - a) + b, a: p + a - 2, b: p + a + 2, c: C.red }], pts: [{ x: p, y: q, c: C.blue }, { x: p + a, y: q + b, c: C.red }] }, o));
+    return Q(z`Đồ thị $y=f(x)$ có điểm cực đại $(${p};\,${q})$. Điểm cực đại của đồ thị $y=f(x-${a})+${b}$ là`, t(p + a, q + b),
+      [[t(p - a, q + b), `$f(x-${a})$ dịch đồ thị sang <b>phải</b> $${a}$ đơn vị.`],
+       [t(p + a, q - b), `Cộng $${b}$ là dịch <b>lên</b>.`],
+       [t(p - a, q - b), 'Em đổi ngược cả hai hướng.']],
+      [`Cực đại của $f(x-${a})$ tại $x-${a}=${p}$, tức $x=${p + a}$.`, `Giá trị: $${q}+${b}=${q + b}$.`], 'Giải $x-a=$ hoành độ cũ để ra hoành độ mới.', { p, q, a, b }, { figA });
+  }});
+T({ id: 'ks6', tp: 'ks', ten: 'Quên cộng tung độ tiếp điểm',
+  hoi: ['Quên cộng tung độ tiếp điểm', 'Viết phương trình không trừ hoành độ tiếp điểm', 'Đổi chỗ hệ số góc và tung độ tiếp điểm'],
+  gen(r){
+    const x0 = r.goc ? 2 : r.pick([2, -2, 3, -3]), f = x => x ** 3 - 3 * x, k = 3 * x0 * x0 - 3, y0 = f(x0), t = (m, c) => `$y=${poly([[m, 'x'], [c, '']])}$`;
+    const figA = plot({ xmin: -4, xmax: 4, ymin: -22, ymax: 22, ystep: 5, curves: [{ f }, { f: x => k * (x - x0) + y0, c: C.red }], pts: [{ x: x0, y: y0, t: 'M' }] });
+    return Q(z`Tiếp tuyến của đồ thị $y=x^3-3x$ tại điểm có hoành độ $x_0=${x0}$ là`, t(k, y0 - k * x0),
+      [[t(k, -k * x0), 'Công thức: $y=f\'(x_0)(x-x_0)+y_0$. Em quên cộng $y_0$.'],
+       [t(k, y0), 'Phải trừ $x_0$ trong ngoặc.'],
+       [t(y0, k - y0 * x0), 'Hệ số góc là $f\'(x_0)$, không phải $f(x_0)$.']],
+      [`$y_0=${y0}$, $f'(x_0)=${k}$.`, `$y=${k}(${lin(x0)})+(${y0})$, tức ${t(k, y0 - k * x0)}.`], 'Viết đủ: $y=f\'(x_0)(x-x_0)+y_0$.', { x0 }, { figA });
+  }});
+T({ id: 'nh5', tp: 'nh', ten: 'Đổi dấu sai khi lấy nguyên hàm của sin và cos',
+  hoi: ['Đổi dấu sai khi lấy nguyên hàm của sin và cos', 'Lấy đạo hàm thay cho nguyên hàm', 'Quên đổi dấu của nguyên hàm sin'],
+  gen(r){
+    const a = r.goc ? 2 : r.int(2, 7), b = r.goc ? 3 : r.int(2, 7), t = (s, u) => `$${s < 0 ? '-' : ''}${a}\\cos x ${u < 0 ? '-' : '+'} ${b}\\sin x+C$`;
+    const figA = buoc([`$F(x)=-${a}\\cos x+${b}\\sin x$`, `$F'(x)=${a}\\sin x+${b}\\cos x=f(x)$ ✓`], 'thử lại bằng đạo hàm');
+    return Q(z`Họ nguyên hàm của $f(x)=${a}\sin x+${b}\cos x$ là`, t(-1, 1),
+      [[t(1, 1), '$\\int\\sin x\\,dx=-\\cos x$.'], [t(-1, -1), '$\\int\\cos x\\,dx=\\sin x$, không có dấu trừ.'], [t(1, -1), 'Đó là đạo hàm của $f$, không phải nguyên hàm.']],
+      [`$\\int\\sin x\\,dx=-\\cos x$, $\\int\\cos x\\,dx=\\sin x$.`], 'Không nhớ dấu thì <b>đạo hàm đáp án</b> xem có ra đề không.', { a, b }, { figA });
+  }});
+T({ id: 'nh6', tp: 'nh', ten: 'Nhân với ln a thay vì chia',
+  hoi: ['Nhân với ln a thay vì chia', 'Dùng công thức lũy thừa cho hàm mũ', 'Coi nguyên hàm của hàm mũ cơ số a bằng chính nó'],
+  gen(r){
+    const a = r.goc ? 3 : r.pick([2, 3, 5, 7, 10]);
+    const figA = buoc([`$F(x)=\\dfrac{${a}^x}{\\ln ${a}}$`, `$F'(x)=\\dfrac{${a}^x\\ln ${a}}{\\ln ${a}}=${a}^x$ ✓`], 'đạo hàm thử');
+    return Q(z`Họ nguyên hàm của $f(x)=${a}^x$ là`, `$\\dfrac{${a}^x}{\\ln ${a}}+C$`,
+      [[`$${a}^x\\ln ${a}+C$`, 'Đó là <b>đạo hàm</b>. Nguyên hàm phải chia cho $\\ln a$.'],
+       [`$\\dfrac{${a}^{x+1}}{x+1}+C$`, 'Công thức $\\dfrac{x^{n+1}}{n+1}$ dùng khi biến ở <b>cơ số</b>.'],
+       [`$${a}^x+C$`, 'Chỉ đúng với cơ số $e$.']],
+      [`$\\int a^x dx=\\dfrac{a^x}{\\ln a}+C$.`], 'Đạo hàm thì <b>nhân</b> $\\ln a$, nguyên hàm thì <b>chia</b>.', { a }, { figA });
+  }});
+T({ id: 'tp4', tp: 'tp', ten: 'Đổi cận tích phân mà quên đổi dấu',
+  hoi: ['Đổi cận tích phân mà quên đổi dấu', 'Đổi dấu cả tích phân không đổi cận', 'Đổi dấu nhầm tích phân'],
+  gen(r){
+    const p = r.goc ? 5 : r.int(2, 9), q = r.goc ? 3 : r.int(2, 9), u = r.goc ? 1 : r.int(0, 2), v = u + 3;
+    const figA = buoc([`$\\int_{${v}}^{${u}}f=-\\int_{${u}}^{${v}}f=-${p}$`, `Tổng: $-${p}+${q}=${q - p}$`]);
+    return Q(z`Cho $\displaystyle\int_{${u}}^{${v}}f(x)\,dx=${p}$ và $\displaystyle\int_{${u}}^{${v}}g(x)\,dx=${q}$. Giá trị $\displaystyle\int_{${v}}^{${u}}f(x)\,dx+\int_{${u}}^{${v}}g(x)\,dx$ bằng`, `$${q - p}$`,
+      [[`$${p + q}$`, 'Tích phân thứ nhất có cận <b>đảo ngược</b> nên đổi dấu.'],
+       [`$${-p - q}$`, 'Chỉ tích phân đảo cận mới đổi dấu.'],
+       [`$${p - q}$`, 'Em đổi dấu nhầm tích phân của $g$.']],
+      [`$\\int_b^a f=-\\int_a^b f$.`, `Kết quả $-${p}+${q}=${q - p}$.`], 'Nhìn <b>cận dưới, cận trên</b> trước khi thay số.', { p, q }, { figA, ok: p !== q });
+  }});
+T({ id: 'ud4', tp: 'ud', ten: 'Lấy bình phương của hiệu khi tính thể tích giữa hai đường',
+  hoi: ['Lấy bình phương của hiệu khi tính thể tích giữa hai đường', 'Quên bình phương hai hàm số', 'Quên nhân π trong thể tích'],
+  gen(r){
+    const k = r.goc ? 2 : r.int(1, 4), V = F(2 * k ** 5, 15), pi = f => piT(f);
+    const figA = plot({ xmin: -0.6, xmax: k + 0.8, ymin: -k * k * 0.15, ymax: k * k + 1, grid: false, fills: [{ a: 0, b: k, f: x => k * x, g: x => x * x, c: C.green }], curves: [{ f: x => k * x, c: C.red, lab: [k * 0.3, k * k * 0.55, 'y = ' + (k === 1 ? '' : k) + 'x'] }, { f: x => x * x, lab: [k * 0.85, k * k * 0.35, 'y = x²'] }], xl: [[k, k]] });
+    return Q(z`Cho hình phẳng giới hạn bởi $y=${poly([[k, 'x']])}$ và $y=x^2$. Thể tích khối tròn xoay khi quay hình này quanh trục $Ox$ là`, `$${pi(V)}$`,
+      [[`$${pi(F(k ** 5, 30))}$`, 'Em tính $\\pi\\int(f-g)^2$. Đúng là $\\pi\\int(f^2-g^2)$: khối ngoài trừ khối rỗng.'],
+       [`$${pi(F(k ** 3, 6))}$`, 'Đó là $\\pi$ nhân diện tích: quên bình phương.'],
+       [`$${ft(V)}$`, 'Thiếu $\\pi$.']],
+      [`Giao điểm: $x=0$, $x=${k}$.`, `$V=\\pi\\int_0^{${k}}\\big(${k * k}x^2-x^4\\big)dx=${pi(V)}$.`], 'Hình kẹp giữa hai đường: $\\pi\\int(\\text{ngoài}^2-\\text{trong}^2)$.', { k }, { figA });
+  }});
+T({ id: 'ud5', tp: 'ud', ten: 'Nhân thêm π cho mặt cắt không phải hình tròn',
+  hoi: ['Nhân thêm π cho mặt cắt không phải hình tròn', 'Lấy cạnh mặt cắt thay cho diện tích mặt cắt', 'Quên bình phương hệ số của cạnh'],
+  gen(r){
+    const h = r.goc ? 4 : r.pick([4, 9]), rt = Math.sqrt(h), V = 2 * h * h;
+    const s = x => 14 + 62 * Math.sqrt(x), sq = (x, a, c) => { const e = a / 2, px = x; return `<polygon points="${px},${95 - e} ${px + e * .5},${95 - e - e * .3} ${px + e * .5},${95 + e - e * .3} ${px},${95 + e}" fill="${c}" fill-opacity=".3" stroke="${c}" stroke-width="2"/>`; };
+    const fig = SV(190, `<line x1="14" y1="95" x2="328" y2="95" stroke="currentColor"/><path d="M30 95 Q100 40 280 20 M30 95 Q100 150 280 170" fill="none" stroke="${C.blue}" stroke-width="2"/>` + sq(130, 92, C.green) + sq(280, 150, C.blue) + gT(135, 160, 'cạnh 2√x', C.green) + gT(322, 112, 'x'), 'Vật thể có mặt cắt vuông');
+    return Q(z`Một vật thể nằm giữa $x=0$ và $x=${h}$; cắt bởi mặt phẳng vuông góc với $Ox$ tại $x$ được hình vuông cạnh $2\sqrt x$. Thể tích vật thể là`, `$${V}$`,
+      [[`$${V}\\pi$`, 'Chỉ khối tròn xoay (mặt cắt hình tròn) mới có $\\pi$.'],
+       [`$${ft(F(4 * h * rt, 3))}$`, 'Em tích phân <b>cạnh</b>. Phải tích phân diện tích $S(x)=4x$.'],
+       [`$${h * h}$`, '$(2\\sqrt x)^2=4x$, không phải $2x$.']],
+      [`$S(x)=(2\\sqrt x)^2=4x$.`, `$V=\\int_0^{${h}}4x\\,dx=${V}$.`], 'Viết <b>diện tích mặt cắt</b> $S(x)$ rồi mới tích phân.', { h }, { fig });
+  }});
+T({ id: 'sl1', tp: 'tkg', ten: 'Tính khoảng biến thiên ghép nhóm bằng giá trị đại diện',
+  hoi: ['Tính khoảng biến thiên ghép nhóm bằng giá trị đại diện', 'Lấy độ rộng một nhóm làm khoảng biến thiên', 'Lấy hiệu hai tần số'],
+  gen(r){
+    const a = r.goc ? 20 : 5 * r.int(2, 8), h = r.goc ? 10 : r.pick([5, 10]), f = r.goc ? [3, 8, 12, 7, 2] : [r.int(2, 4), r.int(6, 9), r.int(11, 14), r.int(6, 9), r.int(1, 3)], m = f.map((_, i) => a + i * h).concat(a + 5 * h), mx = Math.max(...f) - Math.min(...f);
+    return Q(z`Mẫu số liệu ghép nhóm có các nhóm $[${a};${a + h}),\dots,[${a + 4 * h};${a + 5 * h})$ với tần số $${f.join(',\\ ')}$. Khoảng biến thiên của mẫu là`, `$${5 * h}$`,
+      [[`$${4 * h}$`, 'Em lấy hiệu hai giá trị đại diện. Phải lấy đầu phải nhóm cuối trừ đầu trái nhóm đầu.'],
+       [`$${h}$`, 'Đó là độ rộng một nhóm.'],
+       [`$${mx}$`, 'Đó là hiệu tần số, không liên quan đến độ phân tán của giá trị.']],
+      [`$R=${a + 5 * h}-${a}=${5 * h}$.`], 'Ghép nhóm: $R=$ <b>mút phải cuối</b> trừ <b>mút trái đầu</b>.', { a, h, f }, { figA: gHist(m, f), ok: mx !== 4 * h && mx !== 5 * h && mx !== h });
+  }});
+T({ id: 'sl2', tp: 'tkg', ten: 'Quên trừ tần số tích lũy khi tính tứ phân vị',
+  hoi: ['Quên trừ tần số tích lũy khi tính tứ phân vị', 'Dùng n/2 thay cho n/4 khi tìm Q1', 'Quên cộng đầu mút trái của nhóm'],
+  gen(r){
+    const a = r.goc ? 6 : r.int(4, 8), b = r.goc ? 10 : r.pick([8, 10, 12]), c = r.goc ? 14 : r.int(12, 14), d = 40 - a - b - c, L = 10, Q1 = F(10 * b + (10 - a) * 10, b);
+    const med = a + b >= 20 ? F(10 * b + (20 - a) * 10, b) : F(20 * c + (20 - a - b) * 10, c);
+    return Q(z`Mẫu số liệu ghép nhóm: $[0;10),[10;20),[20;30),[30;40)$ có tần số $${a},\ ${b},\ ${c},\ ${d}$ ($n=40$). Tứ phân vị thứ nhất $Q_1$ bằng`, `$${ft(Q1)}$`,
+      [[`$${ft(med)}$`, 'Em dùng $\\dfrac n2$: đó là trung vị. $Q_1$ dùng $\\dfrac n4=10$.'],
+       [`$${ft(F(10 * b + 100, b))}$`, `Quên trừ tần số tích lũy trước nhóm (là $${a}$).`],
+       [`$${ft(F((10 - a) * 10, b))}$`, 'Quên cộng đầu mút trái $10$ của nhóm chứa $Q_1$.']],
+      [`$\\dfrac n4=10$: nhóm chứa $Q_1$ là $[10;20)$.`, `$Q_1=10+\\dfrac{10-${a}}{${b}}\\cdot 10=${ft(Q1)}$.`], '$Q_1=L+\\dfrac{n/4-cf}{m}\\cdot h$: đủ <b>ba</b> thứ $L$, $cf$, $m$.', { a, b, c, d }, { figA: gHist([0, 10, 20, 30, 40], [a, b, c, d], { 1: C.red }) });
+  }});
+T({ id: 'sl3', tp: 'tkg', ten: 'Quên trừ bình phương số trung bình khi tính phương sai',
+  hoi: ['Quên trừ bình phương số trung bình khi tính phương sai', 'Nhầm độ lệch chuẩn với phương sai', 'Lấy độ lệch trung bình không bình phương'],
+  gen(r){
+    const [a, b] = r.goc ? [3, 4] : r.pick([[3, 4], [2, 6], [5, 10], [1, 2], [2, 1]]), n = 2 * a + b, V = F(200 * a, n);
+    return Q(z`Mẫu ghép nhóm $[0;10),[10;20),[20;30)$ có tần số $${a},\ ${b},\ ${a}$. Phương sai của mẫu là`, `$${ft(V)}$`,
+      [[`$${ft(F(200 * a + 225 * n, n))}$`, 'Đó là trung bình các bình phương. Còn trừ $\\overline x^{\\,2}=225$.'],
+       [`$${texR(rq(200 * a * n, n))}$`, 'Đó là độ lệch chuẩn $s=\\sqrt{s^2}$.'],
+       [`$${ft(F(20 * a, n))}$`, 'Phải <b>bình phương</b> các độ lệch trước khi lấy trung bình.']],
+      [`Giá trị đại diện $5, 15, 25$; $\\overline x=15$.`, `$s^2=\\dfrac{${a}\\cdot 10^2+${a}\\cdot 10^2}{${n}}=${ft(V)}$.`], '$s^2=\\dfrac1n\\sum n_ix_i^2-\\overline x^{\\,2}$.', { a, b }, { figA: gHist([0, 10, 20, 30], [a, b, a]) });
+  }});
+T({ id: 'sl4', tp: 'tkg', ten: 'Cho rằng độ lệch chuẩn lớn hơn là ổn định hơn',
+  hoi: ['Cho rằng độ lệch chuẩn lớn hơn là ổn định hơn', 'Chỉ so số trung bình để kết luận độ ổn định', 'Nghĩ cùng trung bình thì không so được'],
+  gen(r){
+    const s1 = r.goc ? 1.2 : r.pick([1.1, 1.2, 1.5, 1.8]), s2 = r.goc ? 2.5 : r.pick([2.2, 2.5, 3.1]), sw = !r.goc && r.f() < .5, sA = sw ? s2 : s1, sB = sw ? s1 : s2, on = sw ? 'B' : 'A', ko = sw ? 'A' : 'B', d = v => String(v).replace('.', '{,}');
+    const hang = (y, s, c, t) => `<line x1="40" y1="${y}" x2="320" y2="${y}" stroke="currentColor" stroke-opacity=".4"/>` + [-1.4, -.8, -.3, 0, .3, .8, 1.4].map(u => gC(180 + u * s * 38, y - 8, 5, c, .7)).join('') + gT(18, y - 3, t, c);
+    const figA = SV(120, hang(45, sA, C.blue, 'A') + hang(95, sB, C.violet, 'B') + `<line x1="180" y1="15" x2="180" y2="105" stroke="${C.red}" stroke-dasharray="4 3"/>` + gT(180, 117, 'cùng trung bình', C.red), 'Độ phân tán hai mẫu');
+    return Q(z`Hai xạ thủ có điểm trung bình bằng nhau; độ lệch chuẩn của A là $${d(sA)}$, của B là $${d(sB)}$. Ai bắn <b>ổn định</b> hơn?`, `${on}, vì độ lệch chuẩn nhỏ hơn`,
+      [[`${ko}, vì độ lệch chuẩn lớn hơn`, 'Độ lệch chuẩn lớn nghĩa là điểm <b>phân tán</b> nhiều, kém ổn định.'],
+       ['Như nhau, vì cùng điểm trung bình', 'Trung bình chỉ cho biết mức điểm, không cho biết độ đều.'],
+       ['Không so sánh được', 'Cùng trung bình thì so bằng độ lệch chuẩn là đủ.']],
+      [`Độ lệch chuẩn càng nhỏ, số liệu càng tập trung quanh trung bình.`], '"Ổn định, đồng đều" = độ lệch chuẩn <b>nhỏ</b>.', { sA, sB }, { figA });
+  }});
+T({ id: 'ox8', tp: 'oxv', ten: 'Chia tổng tọa độ cho 3 khi tìm trọng tâm tứ diện',
+  hoi: ['Chia tổng tọa độ cho 3 khi tìm trọng tâm tứ diện', 'Lấy tổng tọa độ mà quên chia', 'Chia cho 2 như trung điểm'],
+  gen(r){
+    const P = [[1, 2, 3], [3, 0, 1], [-1, 4, 5], [5, 2, -1]].map((p, i) => r.goc ? p : [r.int(-4, 5), r.int(-4, 5), r.int(-4, 5)]), S = [0, 1, 2].map(j => P.reduce((s, p) => s + p[j], 0)), t = d => `$\\left(${S.map(v => ft(F(v, d))).join(';\\,')}\\right)$`;
+    const figA = SV(230, SEG(170, 20, 40, 150) + SEG(170, 20, 120, 208) + SEG(170, 20, 302, 145) + SEG(40, 150, 120, 208) + SEG(120, 208, 302, 145) + SEG(40, 150, 302, 145, { d: 1 }) + SEG(170, 20, 154, 168, { d: 1, c: C.red }) + DOT(158, 131, 'G', 9, -2, 'start', C.red) + gT(170, 13, 'A') + gT(28, 154, 'B') + gT(116, 224, 'C') + gT(315, 150, 'D'), 'Tứ diện ABCD');
+    return Q(z`Cho tứ diện $ABCD$ với $A(${P[0].join(';')})$, $B(${P[1].join(';')})$, $C(${P[2].join(';')})$, $D(${P[3].join(';')})$. Trọng tâm tứ diện là`, t(4),
+      [[t(3), 'Tứ diện có <b>bốn</b> đỉnh nên chia cho $4$.'], [t(1), 'Còn phải chia cho số đỉnh.'], [t(2), 'Chia $2$ là công thức trung điểm.']],
+      [`$G=\\dfrac{A+B+C+D}{4}$.`, `Được ${t(4)}.`], 'Trọng tâm: chia đúng <b>số đỉnh</b>.', { P }, { figA, ok: S.every(v => v !== 0) || S.some(v => v !== 0) });
+  }});
+T({ id: 'ox9', tp: 'oxv', ten: 'Quên nhân 1/2 khi tính diện tích tam giác bằng tích có hướng',
+  hoi: ['Quên nhân 1/2 khi tính diện tích tam giác bằng tích có hướng', 'Quên khai căn độ dài tích có hướng', 'Coi tam giác vuông tại A'],
+  gen(r){
+    const u = r.goc ? [1, 2, 2] : [r.int(-3, 3), r.int(-3, 3), r.int(-3, 3)], v = r.goc ? [0, 1, 3] : [r.int(-3, 3), r.int(-3, 3), r.int(-3, 3)];
+    const c = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], N = dot(c, c), D = dot(u, v), t = p => `(${p.join(';')})`;
+    const figA = hinhPhang({ pts: { A: [0, 0], B: [5, 0], C: [1.6, 3.2] }, H: 190, poly: [[['A', 'B', 'C'], C.green, .22]], segs: [['A', 'B', { arr: 1, c: C.blue, w: 2.6 }], ['A', 'C', { arr: 1, c: C.violet, w: 2.6 }], ['B', 'C']], lab: { A: [-9, 6], B: [10, 6], C: [0, -9] } });
+    return Q(z`Trong không gian $Oxyz$, tam giác $ABC$ có $\overrightarrow{AB}=${t(u)}$, $\overrightarrow{AC}=${t(v)}$. Diện tích tam giác bằng`, `$${texR(rq(N, 2))}$`,
+      [[`$${texR(rq(N))}$`, 'Độ dài tích có hướng là diện tích <b>hình bình hành</b>, tam giác phải chia $2$.'],
+       [`$${ft(F(N, 2))}$`, 'Quên khai căn.'],
+       [`$${texR(rq(dot(u, u) * dot(v, v), 2))}$`, '$\\dfrac12 AB\\cdot AC$ chỉ đúng khi $AB\\perp AC$.']],
+      [`$[\\overrightarrow{AB},\\overrightarrow{AC}]=${t(c)}$.`, `$S=\\dfrac12\\sqrt{${N}}=${texR(rq(N, 2))}$.`], '$S=\\dfrac12\\left|[\\overrightarrow{AB},\\overrightarrow{AC}]\\right|$.', { u, v }, { figA, ok: N > 1 && D !== 0 });
+  }});
+T({ id: 'ox10', tp: 'oxv', ten: 'Nhầm hình chiếu lên mặt phẳng tọa độ với hình chiếu lên trục',
+  hoi: ['Nhầm hình chiếu lên mặt phẳng tọa độ với hình chiếu lên trục', 'Nhầm hình chiếu với điểm đối xứng', 'Cho sai tọa độ bằng 0'],
+  gen(r){
+    const p = r.goc ? [2, -3, 5] : [r.nz(-6, 6), r.nz(-6, 6), r.nz(-6, 6)], k = r.goc ? 2 : r.int(0, 2), ten = ['(Oyz)', '(Oxz)', '(Oxy)'][k], truc = ['Ox', 'Oy', 'Oz'][k], t = q => `$(${q.join(';')})$`;
+    const h = p.map((v, i) => i === k ? 0 : v), tr = p.map((v, i) => i === k ? v : 0), dx = p.map((v, i) => i === k ? -v : v), other = p.map((v, i) => i === (k + 1) % 3 ? 0 : v);
+    const figA = SV(190, `<polygon points="40,150 220,150 300,105 120,105" fill="${C.teal}" fill-opacity=".16" stroke="${C.teal}"/>` + SEG(190, 30, 190, 126, { d: 1, c: C.red }) + DOT(190, 30, 'M') + DOT(190, 126, 'H', 9, 6, 'start', C.red) + gT(255, 142, ten, C.teal), 'Hình chiếu vuông góc');
+    return Q(z`Hình chiếu vuông góc của $M(${p.join(';')})$ trên mặt phẳng $${ten}$ là điểm`, t(h),
+      [[t(tr), `Đó là hình chiếu lên trục $${truc}$.`], [t(dx), 'Đó là điểm đối xứng của $M$ qua mặt phẳng.'], [t(other), `Mặt phẳng $${ten}$ thiếu trục $${truc}$ nên tọa độ tương ứng mới bằng $0$.`]],
+      [`Chiếu lên $${ten}$: giữ hai tọa độ có tên trong mặt phẳng, tọa độ còn lại bằng $0$.`], 'Lên <b>mặt phẳng</b>: mất 1 số. Lên <b>trục</b>: còn 1 số.', { p, k }, { figA });
+  }});
+T({ id: 'ox11', tp: 'oxp', ten: 'Lấy côsin thay cho sin của góc giữa đường thẳng và mặt phẳng',
+  hoi: ['Lấy côsin thay cho sin của góc giữa đường thẳng và mặt phẳng', 'Quên trị tuyệt đối ở tử', 'Quên chia cho tích độ dài'],
+  gen(r){
+    const U = r.goc ? { n: [1, 2, 2], N: 3 } : nrm(r), W = r.goc ? { n: [2, -3, -6], N: 7 } : nrm(r), D = dot(U.n, W.n), s = F(Math.abs(D), U.N * W.N), t = p => `(${p.join(';')})`;
+    const figA = SV(180, PL(20, 95, 230) + SEG(90, 130, 230, 25, { c: C.blue, w: 2.6 }) + SEG(230, 25, 230, 130, { d: 1 }) + SEG(90, 130, 230, 130, { c: C.red, w: 2.6 }) + gT(128, 122, 'φ', C.red) + gT(240, 22, 'd', C.blue));
+    return Q(z`Đường thẳng $d$ có vectơ chỉ phương $\overrightarrow u=${t(U.n)}$, mặt phẳng $(P)$ có vectơ pháp tuyến $\overrightarrow n=${t(W.n)}$. Sin của góc giữa $d$ và $(P)$ bằng`, `$${ft(s)}$`,
+      [[`$${texR(rq((U.N * W.N) ** 2 - D * D, U.N * W.N))}$`, 'Đó là <b>côsin</b> của góc giữa đường và mặt. Công thức $\\dfrac{|\\vec u\\cdot\\vec n|}{|\\vec u||\\vec n|}$ cho ngay sin.'],
+       [`$${ft(F(-Math.abs(D), U.N * W.N))}$`, 'Góc giữa đường và mặt từ $0^\\circ$ đến $90^\\circ$ nên sin không âm.'],
+       [`$${Math.abs(D)}$`, 'Còn chia cho $|\\vec u|\\cdot|\\vec n|$.']],
+      [`$\\vec u\\cdot\\vec n=${D}$, $|\\vec u|=${U.N}$, $|\\vec n|=${W.N}$.`, `$\\sin\\varphi=${ft(s)}$.`], 'Đường – mặt dùng <b>sin</b>; đường – đường, mặt – mặt dùng côsin.', { u: U.n, n: W.n }, { figA, ok: D !== 0 && Math.abs(D) < U.N * W.N && Math.abs(D) !== 1 });
+  }});
+T({ id: 'ox12', tp: 'oxp', ten: 'Cho mặt phẳng trung trực đi qua đầu đoạn thẳng',
+  hoi: ['Cho mặt phẳng trung trực đi qua đầu đoạn thẳng', 'Đi qua điểm cuối thay vì trung điểm', 'Lấy tổng hai tọa độ làm pháp tuyến'],
+  gen(r){
+    const M = r.goc ? [1, 2, -1] : [r.int(-3, 3), r.int(-3, 3), r.int(-3, 3)], n = r.goc ? [2, -1, 3] : [r.nz(-3, 3), r.nz(-3, 3), r.nz(-3, 3)], A = add(M, n, -1), B = add(M, n), t = (v, P) => `$${plane(v, -dot(v, P))}$`;
+    const figA = SV(190, PL(30, 100, 200) + SEG(170, 30, 170, 136, { c: C.blue, w: 2.6 }) + SEG(170, 136, 170, 180, { c: C.blue, w: 2.6, d: 1 }) + DOT(170, 30, 'A') + DOT(170, 136, 'I', 9, -6, 'start', C.red) + DOT(170, 180, 'B'));
+    return Q(z`Cho $A(${A.join(';')})$, $B(${B.join(';')})$. Mặt phẳng trung trực của đoạn $AB$ là`, t(n, M),
+      [[t(n, A), 'Mặt này đi qua $A$. Trung trực đi qua <b>trung điểm</b> $I$.'], [t(n, B), 'Mặt này đi qua $B$.'], [t(M, M), 'Pháp tuyến là $\\overrightarrow{AB}$, không phải $\\overrightarrow{OA}+\\overrightarrow{OB}$.']],
+      [`$I(${M.join(';')})$, $\\overrightarrow{AB}=(${n.map(v => 2 * v).join(';')})$.`, `${t(n, M)}.`], 'Trung trực: qua trung điểm, pháp tuyến $\\overrightarrow{AB}$.', { M, n }, { figA, ok: dot(M, M) > 0 && dot(n, M) !== dot(M, M) });
+  }});
+T({ id: 'ox13', tp: 'oxs', ten: 'Viết bán kính chưa bình phương trong phương trình mặt cầu',
+  hoi: ['Viết bán kính chưa bình phương trong phương trình mặt cầu', 'Sai dấu tọa độ tâm', 'Quên chia cho độ dài pháp tuyến khi tính bán kính'],
+  gen(r){
+    const W = r.goc ? { n: [2, 2, 1], N: 3 } : nrm(r), I = r.goc ? [1, -2, 3] : [r.nz(-3, 3), r.nz(-3, 3), r.nz(-3, 3)], R = r.goc ? 4 : r.int(2, 6), d = R * W.N - dot(W.n, I);
+    const S = (c, k) => `$(${lin(c[0])})^2+(${lin(c[1], 'y')})^2+(${lin(c[2], 'z')})^2=${k}$`;
+    const figA = SV(210, PL(30, 120, 220) + `<circle cx="170" cy="86" r="70" fill="${C.blue}" fill-opacity=".1" stroke="${C.blue}" stroke-width="2"/>` + SEG(170, 86, 170, 156, { c: C.red, d: 1, w: 2.2 }) + DOT(170, 86, 'I') + DOT(170, 156, 'H', 9, 14) + gT(182, 124, 'R', C.red));
+    return Q(z`Mặt cầu tâm $I(${I.join(';')})$ tiếp xúc với mặt phẳng $${plane(W.n, d)}$ có phương trình`, S(I, R * R),
+      [[S(I, R), 'Vế phải là $R^2$.'], [S(I.map(v => -v), R * R), 'Trong phương trình là $(x-a)$ với $a$ là tọa độ tâm.'], [S(I, (R * W.N) ** 2), `Khoảng cách phải chia cho $|\\vec n|=${W.N}$.`]],
+      [`$R=d(I,(P))=\\dfrac{|${R * W.N}|}{${W.N}}=${R}$.`, `${S(I, R * R)}.`], 'Tiếp xúc: $R=d(I,(P))$, vế phải là $R^2$.', { n: W.n, I, d }, { figA });
+  }});
+T({ id: 'ox14', tp: 'oxs', ten: 'Thấy tích vô hướng bằng 0 là kết luận song song ngay',
+  hoi: ['Thấy tích vô hướng bằng 0 là kết luận song song ngay', 'Nhầm điều kiện vuông góc với song song', 'Không thử điểm của đường thẳng vào mặt phẳng'],
+  gen(r){
+    const n = r.goc ? [1, 2, 2] : [r.nz(-3, 3), r.nz(-3, 3), r.nz(-3, 3)], u = [n[1], -n[0], 0], M = r.goc ? [1, 1, 2] : [r.int(-3, 3), r.int(-3, 3), r.int(-3, 3)], d = -dot(n, M);
+    const tso = `$x=${poly([[M[0], ''], [u[0], 't']])},\\ y=${poly([[M[1], ''], [u[1], 't']])},\\ z=${M[2]}$`;
+    const figA = SV(160, PL(30, 60, 220) + SEG(90, 110, 250, 85, { c: C.red, w: 3 }) + DOT(150, 100.6, 'M') + gT(262, 84, 'd', C.red));
+    return Q(z`Cho đường thẳng $d$: ${tso} và mặt phẳng $(P): ${plane(n, d)}$. Vị trí tương đối của $d$ và $(P)$ là`, '$d$ nằm trong $(P)$',
+      [['$d$ song song với $(P)$', `$\\vec u\\cdot\\vec n=0$ mới cho song song <b>hoặc</b> nằm trong. Thử điểm $M(${M.join(';')})$: thuộc $(P)$.`],
+       ['$d$ cắt $(P)$ tại một điểm', 'Cắt khi $\\vec u\\cdot\\vec n\\ne 0$, ở đây bằng $0$.'],
+       ['$d$ vuông góc với $(P)$', 'Vuông góc khi $\\vec u$ cùng phương $\\vec n$.']],
+      [`$\\vec u\\cdot\\vec n=0$.`, `$M(${M.join(';')})\\in d$ thoả phương trình $(P)$ nên $d\\subset(P)$.`], '$\\vec u\\cdot\\vec n=0$ thì <b>phải thử điểm</b>.', { n, u, M, d }, { figA });
+  }});
+T({ id: 'ox15', tp: 'oxp', ten: 'Cho vế phải của phương trình đoạn chắn bằng 0',
+  hoi: ['Cho vế phải của phương trình đoạn chắn bằng 0', 'Dùng tọa độ cắt trục làm pháp tuyến', 'Sai dấu vế phải'],
+  gen(r){
+    const a = r.goc ? 2 : r.nz(-5, 5), b = r.goc ? 3 : r.nz(-5, 5), c = r.goc ? 4 : r.nz(-5, 5);
+    const P = k => `$\\dfrac{x}{${a}}+\\dfrac{y}{${b}}+\\dfrac{z}{${c}}=${k}$`;
+    const figA = SV(200, SEG(130, 130, 130, 20) + SEG(130, 130, 310, 130) + SEG(130, 130, 40, 190) + `<polygon points="70,170 270,130 130,40" fill="${C.teal}" fill-opacity=".25" stroke="${C.teal}" stroke-width="2"/>` + DOT(70, 170, 'A', -10, 16) + DOT(270, 130, 'B', 4, -8) + DOT(130, 40, 'C', 8, -4) + gT(136, 16, 'z') + gT(318, 134, 'y') + gT(30, 196, 'x'));
+    return Q(z`Mặt phẳng đi qua $A(${a};0;0)$, $B(0;${b};0)$, $C(0;0;${c})$ có phương trình`, P(1),
+      [[P(0), 'Vế phải bằng $0$ thì mặt phẳng đi qua gốc $O$, không chứa $A$.'], [`$${poly([[a, 'x'], [b, 'y'], [c, 'z'], [-1, '']])}=0$`, 'Các số $a, b, c$ nằm ở <b>mẫu</b>, không làm hệ số.'], [P(-1), 'Thay $A$ vào: vế trái bằng $1$, không phải $-1$.']],
+      [`Đoạn chắn: ${P(1)}.`], 'Thử một điểm: thay $A$ vào phải đúng.', { a, b, c }, { figA, ok: !(a === 1 && b === 1 && c === 1) });
+  }});
+T({ id: 'xs10', tp: 'xsd', ten: 'Nhân hai xác suất khi hai biến cố không độc lập',
+  hoi: ['Nhân hai xác suất khi hai biến cố không độc lập', 'Lấy xác suất có điều kiện làm xác suất giao', 'Cộng hai xác suất thay vì nhân'],
+  gen(r){
+    const p = r.goc ? .6 : r.int(3, 7) / 10, u = r.goc ? .8 : r.int(5, 9) / 10, v = r.goc ? .3 : r.int(1, 4) / 10, pb = xsR(p * u + (1 - p) * v);
+    const figA = xsCay([{ t: 'A', p: xsS(p), c: C.blue, con: [{ t: 'B', p: xsS(u), on: 1, kq: xsS(p * u) }, { t: 'B̄', p: xsS(1 - u) }] }, { t: 'Ā', p: xsS(1 - p), c: C.violet, con: [{ t: 'B', p: xsS(v), kq: xsS((1 - p) * v) }, { t: 'B̄', p: xsS(1 - v) }] }], 'Sơ đồ cây', 'P(B) = ' + xsS(pb));
+    return Q(z`Cho $P(A)=${xsD(p)}$, $P(B\mid A)=${xsD(u)}$, $P(B)=${xsD(pb)}$. Xác suất $P(AB)$ bằng`, `$${xsD(p * u)}$`,
+      [[`$${xsD(p * pb)}$`, '$P(AB)=P(A)P(B)$ chỉ đúng khi $A, B$ <b>độc lập</b>. Ở đây $P(B\\mid A)\\ne P(B)$.'],
+       [`$${xsD(u)}$`, 'Đó là xác suất của $B$ khi $A$ đã xảy ra.'],
+       [`$${xsD(p + u)}$`, 'Xác suất giao dùng phép nhân; tổng này còn có thể lớn hơn $1$.']],
+      [`$P(AB)=P(A)\\cdot P(B\\mid A)=${xsD(p)}\\cdot${xsD(u)}=${xsD(p * u)}$.`], 'Công thức nhân: $P(AB)=P(A)\\,P(B\\mid A)$.', { p, u, pb }, { figA, ok: Math.abs(pb - u) > 0.001 });
+  }});
+
 /* ================= PHẦN XÁC SUẤT (thêm 30/12/2026) ================= */
 SECTIONS.push({ k: 'xs', ten: 'Xác suất', ic: '🎲', mo: 'Xác suất cổ điển, xác suất có điều kiện, công thức toàn phần và Bayes', c: '#DB2777' });
 TOPICS.push(
@@ -1858,6 +2254,23 @@ function make(trap, seed, goc){
   }
   throw new Error('Không sinh được câu ' + trap.id);
 }
+/* ---------- xếp bẫy theo danh mục ID của kho đề: chương → bài → dạng.
+   Mã bẫy giữ nguyên. Bẫy mới: thêm mã vào MAP, hoặc ghi dang: '0D8-2.6' ngay trong T({...}). ---------- */
+(() => {
+const CHUONG = [["2D1", "Chương 1. Ứng dụng đạo hàm để khảo sát hàm số", "📈", "#2563EB", "§1 Sự đồng biến và nghịch biến của hàm số · §2 Cực trị của hàm số · §3 Giá trị lớn nhất và giá trị nhỏ nhất của hàm số · §4 Đường tiệm cận · §5 Khảo sát sự biến thiên và vẽ đồ thị hàm số"], ["2H2", "Chương 2. Tọa độ của véc-tơ trong không gian", "➡️", "#7C3AED", "§1 Véc-tơ và các phép toán véc-tơ trong không gian (chưa toạ độ hoá) · §2 Toạ độ của véc-tơ và các công thức"], ["2D3", "Chương 3. Các số đặc trưng đo mức độ phân tán cho mẫu số liệu ghép nhóm", "📊", "#0D9488", "§1 Khoảng biến thiên, khoảng tứ phân vị của mẫu số liệu ghép nhóm · §2 Phương sai, độ lệch chuẩn của mẫu số liệu ghép nhóm"], ["2D4", "Chương 4. Nguyên hàm, tích phân và ứng dụng", "∫", "#D97706", "§1 Nguyên hàm · §2 Tích phân · §3 Ứng dụng thực tế và hình học của tích phân"], ["2H5", "Chương 5. Phương trình mặt phẳng, đường thẳng, mặt cầu trong không gian Oxyz", "🌐", "#DC2626", "§1 Phương trình mặt phẳng · §2 Phương trình đường thẳng trong không gian · §3 Phương trình mặt cầu trong không gian"], ["2D5", "Chương 5. Một số yếu tố xác suất", "🎲", "#16A34A", "§1 Xác suất có điều kiện · §2 Công thức xác suất toàn phần. Công thức Bayes"], ["1H8", "Lớp 11 · Chương 8. Quan hệ vuông góc trong không gian", "🧊", "#DB2777", "§1 Hai đường thẳng vuông góc · §2 Đường thẳng vuông góc với mặt phẳng · §3 Phép chiếu vuông góc · §4 Hai mặt phẳng vuông góc · §5 Khoảng cách · §6 Góc giữa đường thẳng và mặt phẳng. Góc nhị diện · §7 Hình lăng trụ đứng. Hình chóp đều. Thể tích"], ["1D6", "Lớp 11 · Chương 6. Hàm số mũ và hàm số lôgarít", "🔢", "#0284C7", "§1 Phép tính luỹ thừa · §2 Phép tính lôgarít · §3 Hàm số mũ. Hàm số lôgarít · §4 Phương trình, bất phương trình mũ và lôgarít · §5 [Giảm] Các phương pháp giải được giảm tải"], ["1D9", "Lớp 11 · Chương 9. Xác suất", "🎲", "#9333EA", "§1 Biến cố giao và quy tắc nhân xác suất · §2 Biến cố hợp và quy tắc cộng xác suất"], ["0D2", "Lớp 10 · Chương 2. BPT và hệ BPT bậc nhất hai ẩn", "📐", "#CA8A04", "§1 Bất phương trình bậc nhất hai ẩn · §2 Hệ bất phương trình bậc nhất hai ẩn"], ["0D8", "Lớp 10 · Chương 8. Đại số tổ hợp", "🧮", "#4F46E5", "§1 Quy tắc cộng-quy tắc nhân · §2 Hoán vị. Chỉnh hợp. Tổ hợp · §3 Nhị thức Newton"], ["0D0", "Lớp 10 · Chương 10. Xác suất", "🎲", "#059669", "§1 Không gian mẫu và biến cố · §2 Xác suất của biến cố"]];
+const DANG = {"0D2-1.1": "§1 · Dạng 1. Các khái niệm về BPT bậc nhất hai ẩn", "0D2-1.2": "§1 · Dạng 2. Miền nghiệm của BPT bậc nhất hai ẩn", "0D2-1.3": "§1 · Dạng 3. Toán thực tế về BPT bậc nhất hai ẩn", "0D2-2.1": "§2 · Dạng 1. Các khái niệm về Hệ BPT bậc nhất hai ẩn", "0D2-2.2": "§2 · Dạng 2. Miền nghiệm của Hệ BPT bậc nhất hai ẩn", "0D2-2.3": "§2 · Dạng 3. Toán thực tế về Hệ BPT bậc nhất hai ẩn", "0D8-1.1": "§1 · Dạng 1. Bài toán chỉ sử dụng quy tắc cộng", "0D8-1.2": "§1 · Dạng 2. Bài toán chỉ sử dụng quy tắc nhân", "0D8-1.3": "§1 · Dạng 3. Bài toán kết hợp quy tắc cộng và quy tắc nhân", "0D8-1.4": "§1 · Dạng 4. Bài toán dùng quy tắc bù trừ", "0D8-1.5": "§1 · Dạng 5. Bài toán đếm số tự nhiên", "0D8-1.6": "§1 · Dạng 6. Sơ đồ hình cây", "0D8-1.7": "§1 · Dạng 7. Đếm bằng cây điều kiện, dãy truy hồi", "0D8-2.1": "§2 · Dạng 1. Lý thuyết tổng hợp về P, C, A", "0D8-2.2": "§2 · Dạng 2. Bài toán có biểu thức P, C, A", "0D8-2.3": "§2 · Dạng 3. Bài toán đếm số tự nhiên", "0D8-2.4": "§2 · Dạng 4. Bài toán chọn người", "0D8-2.5": "§2 · Dạng 5. Bài toán chọn đối tượng khác", "0D8-2.6": "§2 · Dạng 6. Bài toán có yếu tố hình học", "0D8-2.7": "§2 · Dạng 7. Bài toán xếp chỗ (không tròn, không lặp)", "0D8-2.8": "§2 · Dạng 8. Hoán vị bàn tròn", "0D8-2.9": "§2 · Dạng 9. Hoán vị lặp", "0D8-2.0": "§2 · Dạng 0. Đếm đường đi trên lưới không xuống dưới trục (bổ đề xoay vòng)", "0D8-3.1": "§3 · Dạng 1. Các câu hỏi lý thuyết tổng hợp", "0D8-3.2": "§3 · Dạng 2. Khai triển một nhị thức Newton", "0D8-3.3": "§3 · Dạng 3. Tìm hệ số, số hạng trong khai triển bằng tam giác Pascal", "0D8-3.4": "§3 · Dạng 4. Tìm hệ số, số hạng trong khai triển", "0D8-3.5": "§3 · Dạng 5. Tính tổng nhờ khai triển nhị thức Newton", "0D8-3.6": "§3 · Dạng 6. Toán tổ hợp có dùng nhị thức Newton", "0D0-1.1": "§1 · Dạng 1. Các câu hỏi lý thuyết tổng hợp", "0D0-1.2": "§1 · Dạng 2. Mô tả không gian mẫu, biến cố", "0D0-1.3": "§1 · Dạng 3. Đếm phần tử không gian mẫu, biến cố", "0D0-2.1": "§2 · Dạng 1. Các câu hỏi lý thuyết tổng hợp", "0D0-2.2": "§2 · Dạng 2. Liên quan xúc xắc, đồng tiền (PP liệt kê)", "0D0-2.3": "§2 · Dạng 3. Liên quan việc sắp xếp chỗ", "0D0-2.4": "§2 · Dạng 4. Liên quan việc chọn người", "0D0-2.5": "§2 · Dạng 5. Liên quan việc chọn đối tượng khác", "0D0-2.6": "§2 · Dạng 6. Liên quan hình học", "0D0-2.7": "§2 · Dạng 7. Liên quan việc đếm số", "0D0-2.8": "§2 · Dạng 8. Liên quan bàn tròn hoặc hoán vị lặp", "0D0-2.9": "§2 · Dạng 9. Liên quan vấn đề khác", "0D0-2.0": "§2 · Dạng 0. Xác suất liên quan cấp số cộng khi chọn ngẫu nhiên các số", "1D6-1.1": "§1 · Dạng 1. Tính giá trị của biểu thức chứa lũy thừa", "1D6-1.2": "§1 · Dạng 2. Biến đổi, rút gọn biểu thức chứa lũy thừa", "1D6-1.3": "§1 · Dạng 3. Điều kiện cho luỹ thừa, căn thức", "1D6-1.4": "§1 · Dạng 4. So sánh các lũy thừa", "1D6-2.1": "§2 · Dạng 1. Tính giá trị biểu thức chứa lôgarít", "1D6-2.2": "§2 · Dạng 2. Biến đổi, biểu diễn biểu thức chứa lôgarít", "1D6-2.3": "§2 · Dạng 3. Rút gọn, chứng minh biểu thức lôgarít", "1D6-2.4": "§2 · Dạng 4. Số e và bài toán lãi kép", "1D6-2.5": "§2 · Dạng 5. Toán thực tế áp dụng phép tính lôgarít", "1D6-3.1": "§3 · Dạng 1. Câu hỏi lý thuyết hàm số lũy thừa, mũ, lôgarít", "1D6-3.2": "§3 · Dạng 2. Tập xác định của hàm số", "1D6-3.3": "§3 · Dạng 3. Sự biến thiên và đồ thị của hàm số mũ, lôgarít", "1D6-3.4": "§3 · Dạng 4. So sánh các luỹ thừa và lôgarít", "1D6-3.5": "§3 · Dạng 5. Toán thực tế áp dụng hàm số mũ, lôgarít", "1D6-4.1": "§4 · Dạng 1. Điều kiện có nghiệm", "1D6-4.2": "§4 · Dạng 2. Phương trình mũ, lôgarít cơ bản", "1D6-4.3": "§4 · Dạng 3. Bất phương trình mũ, lôgarít cơ bản", "1D6-4.4": "§4 · Dạng 4. Phương trình mũ, lôgarít đưa về cùng cơ số", "1D6-4.5": "§4 · Dạng 5. Bất phương trình mũ, lôgarít đưa về cùng cơ số", "1D6-4.6": "§4 · Dạng 6. Toán thực tế áp dụng phương trình mũ, lôgarít", "1D6-5.1": "§5 · Dạng 1. Phương pháp đặt ẩn phụ cho PT mũ, lôgarít", "1D6-5.2": "§5 · Dạng 2. Phương pháp lôgarít hóa, mũ cho PT mũ, lôgarít", "1D6-5.3": "§5 · Dạng 3. Phương pháp hàm số, đánh giá cho PT mũ, lôgarít", "1D6-5.4": "§5 · Dạng 4. Hệ PT mũ, lôgarít", "1D6-5.5": "§5 · Dạng 5. Toán thực tế áp dụng phương trình mũ, lôgarít", "1D9-1.1": "§1 · Dạng 1. Câu hỏi lí thuyết", "1D9-1.2": "§1 · Dạng 2. Xác định và đếm số phần tử biến cố giao", "1D9-1.3": "§1 · Dạng 3. Công thức nhân xác suất cho 2 biến cố độc lập", "1D9-1.4": "§1 · Dạng 4. Tính xác suất biến cố giao bằng sơ đồ hình cây", "1D9-2.1": "§2 · Dạng 1. Câu hỏi lí thuyết", "1D9-2.2": "§2 · Dạng 2. Xác định và đếm số phần tử biến cố hợp", "1D9-2.3": "§2 · Dạng 3. Quy tắc cộng cho hai biến cố xung khắc", "1D9-2.4": "§2 · Dạng 4. Quy tắc cộng cho hai biến cố bất kì", "1D9-2.5": "§2 · Dạng 5. Tính xác suất biến cố hợp bằng sơ đồ hình cây", "1H8-1.1": "§1 · Dạng 1. Câu hỏi lí thuyết", "1H8-1.2": "§1 · Dạng 2. Xác định hai đường thẳng vuông góc", "1H8-1.3": "§1 · Dạng 3. Tìm góc giữa hai đường thẳng", "1H8-1.4": "§1 · Dạng 4. Toán thực tế áp dụng hai đường thẳng vuông góc", "1H8-2.1": "§2 · Dạng 1. Câu hỏi lí thuyết", "1H8-2.2": "§2 · Dạng 2. Xác định hoặc chứng minh đường thẳng và mặt phẳng vuông góc", "1H8-2.3": "§2 · Dạng 3. Xác định hoặc chứng minh hai đường thẳng vuông góc", "1H8-2.4": "§2 · Dạng 4. Dựng mặt phẳng, tìm thiết diện", "1H8-2.5": "§2 · Dạng 5. Hình chiếu vuông góc của một hình trên mặt phẳng (tìm điểm, tìm đoạn thẳng, tính diện tích)", "1H8-2.6": "§2 · Dạng 6. Toán thực tế áp dụng đường thẳng vuông góc mặt phẳng", "1H8-3.1": "§3 · Dạng 1. Lý thuyết về phép chiếu vuông góc", "1H8-3.2": "§3 · Dạng 2. Hình chiếu vuông góc của đa giác trên mặt phẳng", "1H8-3.3": "§3 · Dạng 3. Các bài toán thực tế áp dụng phép chiếu vuông góc", "1H8-4.1": "§4 · Dạng 1. Câu hỏi lí thuyết", "1H8-4.2": "§4 · Dạng 2. Xác định/chứng minh đường thẳng vuông góc mặt phẳng, mặt phẳng vuông góc", "1H8-4.3": "§4 · Dạng 3. Xác định góc giữa hai mặt phẳng", "1H8-4.4": "§4 · Dạng 4. Dựng mặt phẳng, thiết diện", "1H8-4.5": "§4 · Dạng 5. Nhận dạng và tính toán liên quan các hình thông dụng", "1H8-4.6": "§4 · Dạng 6. Bài toán cho trước góc giữa d và (P)", "1H8-4.7": "§4 · Dạng 7. Toán thực tế áp dụng hai mặt phẳng vuông góc", "1H8-5.1": "§5 · Dạng 1. Câu hỏi lí thuyết", "1H8-5.2": "§5 · Dạng 2. Khoảng cách giữa 2 điểm, từ 1 điểm đến 1 đường thẳng", "1H8-5.3": "§5 · Dạng 3. Khoảng cách từ một điểm đến một mặt phẳng", "1H8-5.4": "§5 · Dạng 4. Khoảng cách giữa hai đường thẳng chéo nhau", "1H8-5.5": "§5 · Dạng 5. Đường vuông góc chung của hai đường thẳng chéo nhau", "1H8-5.6": "§5 · Dạng 6. Toán thực tế áp dụng khoảng cách", "1H8-6.1": "§6 · Dạng 1. Góc giữa đường thẳng và mặt phẳng", "1H8-6.2": "§6 · Dạng 2. Góc nhị diện, góc phẳng nhị diện", "1H8-6.3": "§6 · Dạng 3. Góc giữa 2 mặt phẳng, biết trước góc (d, (P))", "1H8-6.4": "§6 · Dạng 4. Khoảng cách giữa điểm, đường, biết trước góc (d, (P))", "1H8-6.5": "§6 · Dạng 5. Khoảng cách giữa điểm - mặt phẳng, biết trước góc (d, (P))", "1H8-6.6": "§6 · Dạng 6. Khoảng cách giữa 2 đường chéo nhau, biết trước góc (d, (P))", "1H8-6.7": "§6 · Dạng 7. Toán thực tế về góc đường thẳng, mặt phẳng, góc nhị diện", "1H8-7.1": "§7 · Dạng 1. Câu hỏi lí thuyết, công thức", "1H8-7.2": "§7 · Dạng 2. Thể tích khối chóp tam giác", "1H8-7.3": "§7 · Dạng 3. Thể tích khối chóp tứ giác", "1H8-7.4": "§7 · Dạng 4. Thể tích khối lăng trụ tam giác", "1H8-7.5": "§7 · Dạng 5. Thể tích khối lăng trụ tứ giác", "1H8-7.6": "§7 · Dạng 6. Thể tích khối chóp cụt và các khối khác", "1H8-7.7": "§7 · Dạng 7. Tỉ số thể tích", "1H8-7.8": "§7 · Dạng 8. Ứng dụng thể tích tính góc, khoảng cách,. . .", "1H8-7.9": "§7 · Dạng 9. Toán thực tế hình lăng trụ đứng, chóp đều, thể tích", "1H8-7.0": "§7 · Dạng 0. Đường đi ngắn nhất trên mặt xung quanh của khối (trải phẳng)", "1H8-7.A": "§7 · Dạng A. Thể tích khối chóp, lăng trụ khi biết góc hoặc khoảng cách", "2D1-1.1": "§1 · Dạng 1. Xét tính đơn điệu của hàm số cho bởi công thức", "2D1-1.2": "§1 · Dạng 2. Xét tính đơn điệu dựa vào bảng biến thiên, đồ thị", "2D1-1.3": "§1 · Dạng 3. Tìm tham số m để hàm số đơn điệu", "2D1-1.4": "§1 · Dạng 4. Ứng dụng tính đơn điệu để chứng minh bất đẳng thức, giải phương trình, bất phương trình, hệ phương trình", "2D1-1.5": "§1 · Dạng 5. Toán thực tế ứng dụng sự đồng biến nghịch biến", "2D1-1.6": "§1 · Dạng 6. So sánh giá trị hàm số dựa vào dấu đạo hàm", "2D1-2.1": "§2 · Dạng 1. Tìm cực trị của hàm số cho bởi công thức", "2D1-2.2": "§2 · Dạng 2. Tìm cực trị dựa vào BBT, đồ thị", "2D1-2.3": "§2 · Dạng 3. Tìm m để hàm số đạt cực trị tại 1 điểm x0 cho trước", "2D1-2.4": "§2 · Dạng 4. Tìm m để hàm số, đồ thị hàm số bậc ba có cực trị thỏa mãn điều kiện", "2D1-2.5": "§2 · Dạng 5. Tìm m để hàm số, đồ thị hàm số trùng phương có cực trị thỏa mãn điều kiện", "2D1-2.6": "§2 · Dạng 6. Tìm m để hàm số, đồ thị hàm số các hàm số khác có cực trị thỏa mãn điều kiện", "2D1-2.7": "§2 · Dạng 7. Toán thực tế ứng dụng cực trị của hàm số", "2D1-2.8": "§2 · Dạng 8. Diện tích tam giác tạo bởi các điểm cực trị của hàm bậc ba", "2D1-2.9": "§2 · Dạng 9. Tìm m để hàm số f(x)-mx+c có số cực trị cho trước khi biết đồ thị f'(x)", "2D1-2.0": "§2 · Dạng 0. Số cực trị của hàm hợp f(|x|) khi cho trước đạo hàm f'(x) có bậc cao", "2D1-2.A": "§2 · Dạng A. Cực trị của hàm hợp, hàm chứa dấu giá trị tuyệt đối", "2D1-3.1": "§3 · Dạng 1. GTLN, GTNN trên đoạn [a; b]", "2D1-3.2": "§3 · Dạng 2. GTLN, GTNN trên khoảng", "2D1-3.3": "§3 · Dạng 3. Sử dụng các đánh giá, bất đẳng thức cổ điển", "2D1-3.4": "§3 · Dạng 4. Ứng dụng GTNN, GTLN trong bài toán phương trình, bất phương trình, hệ phương trình", "2D1-3.5": "§3 · Dạng 5. GTLN, GTNN hàm nhiều biến", "2D1-3.6": "§3 · Dạng 6. Toán thực tế ứng dụng GTLN, GTNN của hàm số", "2D1-4.1": "§4 · Dạng 1. Bài toán xác định các đường tiệm cận của hàm số (không chứa tham số) hoặc biết BBT, đồ thị", "2D1-4.2": "§4 · Dạng 2. Bài toán xác định các đường tiệm cận của hàm số có chứa tham số", "2D1-4.3": "§4 · Dạng 3. Bài toán liên quan đến đồ thị hàm số và các đường tiệm cận", "2D1-4.4": "§4 · Dạng 4. Toán thực tế ứng dụng tiệm cận", "2D1-5.1": "§5 · Dạng 1. Nhận dạng đồ thị", "2D1-5.2": "§5 · Dạng 2. Các phép biến đổi đồ thị", "2D1-5.3": "§5 · Dạng 3. Biện luận số giao điểm dựa vào đồ thị, bảng biến thiên", "2D1-5.4": "§5 · Dạng 4. Sự tương giao của hai đồ thị (liên quan đến tọa độ giao điểm)", "2D1-5.5": "§5 · Dạng 5. Đồ thị của hàm đạo hàm", "2D1-5.6": "§5 · Dạng 6. Phương trình tiếp tuyến của đồ thị hàm số", "2D1-5.7": "§5 · Dạng 7. Điểm đặc biệt của đồ thị hàm số", "2D1-5.8": "§5 · Dạng 8. Toán thực tế ứng dụng khảo sát hàm số", "2D1-5.9": "§5 · Dạng 9. Xác định dấu các hệ số từ bảng biến thiên hoặc đồ thị hàm phân thức", "2D1-5.0": "§5 · Dạng 0. Hình vuông tạo bởi đồ thị hàm phân thức và đường thẳng: tìm toạ độ đỉnh", "2D1-5.A": "§5 · Dạng A. Khảo sát sự biến thiên và vẽ đồ thị hàm số (tự luận)", "2D1-5.B": "§5 · Dạng B. Số nghiệm phương trình chứa hàm hợp dựa vào đồ thị, bảng biến thiên", "2D1-5.C": "§5 · Dạng C. Xác định dấu các hệ số hàm bậc ba, trùng phương từ đồ thị", "2D3-1.1": "§1 · Dạng 1. Công thức lý thuyết", "2D3-1.2": "§1 · Dạng 2. Tìm khoảng biến thiên", "2D3-1.3": "§1 · Dạng 3. Tìm khoảng tứ phân vị", "2D3-1.4": "§1 · Dạng 4. Câu hỏi tổng hợp", "2D3-2.1": "§2 · Dạng 1. Công thức lý thuyết", "2D3-2.2": "§2 · Dạng 2. Tìm phương sai, độ lệch chuẩn", "2D3-2.3": "§2 · Dạng 3. Câu hỏi tổng hợp", "2D4-1.1": "§1 · Dạng 1. Công thức lý thuyết", "2D4-1.2": "§1 · Dạng 2. Nguyên hàm cơ bản đa thức, phân thức", "2D4-1.3": "§1 · Dạng 3. Nguyên hàm cơ bản hàm lượng giác", "2D4-1.4": "§1 · Dạng 4. Nguyên hàm cơ bản hàm mũ, luỹ thừa", "2D4-1.5": "§1 · Dạng 5. Phương pháp đổi biến số cơ bản", "2D4-1.6": "§1 · Dạng 6. Toán thực tế áp dụng nguyên hàm", "2D4-2.1": "§2 · Dạng 1. Công thức lý thuyết", "2D4-2.2": "§2 · Dạng 2. Tích phân cơ bản đa thức, phân thức", "2D4-2.3": "§2 · Dạng 3. Tích phân cơ bản hàm lượng giác", "2D4-2.4": "§2 · Dạng 4. Tích phân cơ bản hàm mũ, luỹ thừa", "2D4-2.5": "§2 · Dạng 5. Phương pháp đổi biến số cơ bản", "2D4-2.6": "§2 · Dạng 6. Toán thực tế áp dụng tích phân", "2D4-2.7": "§2 · Dạng 7. Đánh giá tích phân bằng bất đẳng thức", "2D4-2.8": "§2 · Dạng 8. Tích phân hàm ẩn thoả hệ thức chứa f và f'", "2D4-2.9": "§2 · Dạng 9. Phương pháp nguyên hàm, tích phân từng phần (ngoài SGK)", "2D4-3.1": "§3 · Dạng 1. Diện tích hình phẳng được giới hạn bởi các đồ thị", "2D4-3.2": "§3 · Dạng 2. Bài toán thực tế sử dụng diện tích hình phẳng", "2D4-3.3": "§3 · Dạng 3. Thể tích giới hạn bởi các đồ thị (tròn xoay)", "2D4-3.4": "§3 · Dạng 4. Thể tích tính theo mặt cắt S(x)", "2D4-3.5": "§3 · Dạng 5. Bài toán thực tế và ứng dụng thể tích tròn xoay, S(x)", "2D5-1.1": "§1 · Dạng 1. Công thức lý thuyết", "2D5-1.2": "§1 · Dạng 2. Tính xác suất có điều kiện bằng công thức", "2D5-1.3": "§1 · Dạng 3. Tính xác suất có điều kiện bằng sơ đồ cây", "2D5-1.4": "§1 · Dạng 4. Bài toán tổng hợp", "2D5-2.1": "§2 · Dạng 1. Công thức lý thuyết", "2D5-2.2": "§2 · Dạng 2. Tính xác suất bằng công thức xác suất toàn phần", "2D5-2.3": "§2 · Dạng 3. Tính xác suất bằng công thức xác suất Bayes", "2D5-2.4": "§2 · Dạng 4. Bài toán tổng hợp", "2H2-1.1": "§1 · Dạng 1. Công thức lý thuyết", "2H2-1.2": "§1 · Dạng 2. Tổng, hiệu, tích một số với véc-tơ", "2H2-1.3": "§1 · Dạng 3. Tích vô hướng và ứng dụng", "2H2-1.4": "§1 · Dạng 4. Toán thực tế áp dụng các phép toán véc-tơ", "2H2-1.5": "§1 · Dạng 5. Tìm điểm trên mặt phẳng toạ độ làm cực tiểu tổng có hệ số của bình phương khoảng cách", "2H2-2.1": "§2 · Dạng 1. Công thức lý thuyết", "2H2-2.2": "§2 · Dạng 2. Tìm tọa độ điểm", "2H2-2.3": "§2 · Dạng 3. Tìm tọa độ véc-tơ", "2H2-2.4": "§2 · Dạng 4. Công thức toạ độ của tích vô hướng và ứng dụng", "2H2-2.5": "§2 · Dạng 5. Công thức toạ độ của tích có hướng và ứng dụng", "2H2-2.6": "§2 · Dạng 6. Toán thực tế áp dụng các phép toán toạ độ hoá véc-tơ", "2H2-2.7": "§2 · Dạng 7. Tìm điểm thuộc mặt phẳng toạ độ để hiệu khoảng cách đạt giá trị lớn nhất", "2H2-2.8": "§2 · Dạng 8. Tìm điểm trên trục, mặt phẳng tọa độ để tổng khoảng cách (độ dài tổng véc-tơ) nhỏ nhất", "2H5-1.1": "§1 · Dạng 1. Câu hỏi lý thuyết", "2H5-1.2": "§1 · Dạng 2. Xác định véc-tơ pháp tuyến, cặp véc-tơ chỉ phương", "2H5-1.3": "§1 · Dạng 3. Viết phương trình tổng quát mặt phẳng", "2H5-1.4": "§1 · Dạng 4. Vị trí tương đối giữa hai mặt phẳng (song song, vuông góc)", "2H5-1.5": "§1 · Dạng 5. Khoảng cách điểm tới mặt phẳng", "2H5-1.6": "§1 · Dạng 6. Góc giữa hai mặt phẳng", "2H5-1.7": "§1 · Dạng 7. Toán thực tế áp dụng phương trình mặt phẳng", "2H5-2.1": "§2 · Dạng 1. Câu hỏi lý thuyết", "2H5-2.2": "§2 · Dạng 2. Xác định véc-tơ chỉ phương, cặp véc-tơ pháp tuyến", "2H5-2.3": "§2 · Dạng 3. Viết phương trình tổng quát, chính tắc, tham số đường thẳng", "2H5-2.4": "§2 · Dạng 4. Vị trí tương đối giữa hai đường thẳng", "2H5-2.5": "§2 · Dạng 5. Vị trí tương đối giữa đường thẳng và mặt phẳng", "2H5-2.6": "§2 · Dạng 6. Khoảng cách điểm tới đường thẳng", "2H5-2.7": "§2 · Dạng 7. Góc giữa hai đường thẳng, đường thẳng và mặt phẳng", "2H5-2.8": "§2 · Dạng 8. Toán thực tế áp dụng phương trình đường thẳng", "2H5-3.1": "§3 · Dạng 1. Câu hỏi lý thuyết", "2H5-3.2": "§3 · Dạng 2. Xác định tâm, bán kính, đường kính mặt cầu", "2H5-3.3": "§3 · Dạng 3. Viết phương trình tổng quát mặt cầu", "2H5-3.4": "§3 · Dạng 4. Toán thực tế áp dụng phương trình mặt cầu", "2H5-3.5": "§3 · Dạng 5. Cực trị biểu thức tọa độ của điểm thuộc giao tuyến mặt cầu và mặt phẳng", "2H5-3.6": "§3 · Dạng 6. Cực trị hình học trong không gian Oxyz (điểm, mặt phẳng, đường thẳng, mặt cầu)"};
+const MAP = {"2D1-1.1": "dd1 ks3", "2D1-1.2": "dd2", "2D1-1.3": "dd3 dd4 dd5", "2D1-2.1": "ct1 ct2", "2D1-2.3": "ct3", "2D1-2.5": "ct5", "2D1-2.A": "ct4", "2D1-3.1": "gt1", "2D1-3.2": "gt4", "2D1-3.3": "gt2", "2D1-3.6": "gt3 tt3 tt4 tt9 tt2", "2D1-4.1": "tc1 tc2 tc3", "2D1-4.2": "tc4", "2D1-4.4": "tc5", "2D1-5.2": "ks5", "2D1-5.3": "ks2", "2D1-5.6": "ks4 ks6", "2D1-5.C": "ks1", "2H2-2.2": "ox1 ox8 ox10", "2H2-2.5": "ox9", "2D3-1.2": "sl1", "2D3-1.3": "sl2", "2D3-2.2": "sl3", "2D3-2.3": "sl4", "2D4-1.2": "nh1 nh2", "2D4-1.3": "nh5", "2D4-1.4": "nh3 nh6", "2D4-2.1": "tp2", "2D4-2.2": "tp1", "2D4-2.5": "tp3 tp4", "2D4-2.6": "tt1 tt5", "2D4-2.8": "nh4", "2D4-3.1": "ud1 ud2", "2D4-3.3": "ud3 ud4", "2D4-3.4": "ud5", "2H5-1.3": "ox12 ox15", "2H5-1.5": "ox3 ox4", "2H5-2.2": "ox7", "2H5-2.5": "ox6 ox14", "2H5-2.7": "ox2 ox11", "2H5-3.2": "ox5", "2H5-3.3": "ox13", "2D5-1.2": "xs4 xs5 xs10", "2D5-1.3": "xs6", "2D5-2.2": "xs7 xs8", "2D5-2.3": "xs9", "1H8-1.3": "cd6", "1H8-5.3": "cd5", "1H8-6.1": "cd3", "1H8-6.2": "cd4", "1H8-7.3": "cd1", "1H8-7.4": "cd2", "1H8-7.6": "cd7", "1D6-4.5": "ml1", "1D9-1.4": "xs2", "1D9-2.4": "xs1", "0D2-2.3": "tt8", "0D8-2.4": "tt7", "0D8-2.6": "tt6", "0D0-2.4": "xs3"};
+const of = {}; Object.entries(MAP).forEach(([d, s]) => s.split(' ').forEach(id => of[id] = d));
+const key = d => 'd' + d.replace(/\W/g, '_'), sec = d => 'c' + d.split('-')[0];
+const pos = {}; Object.keys(DANG).forEach((d, i) => pos[d] = i);
+const cu = TOPICS.splice(0, TOPICS.length), nha = {};
+TRAPS.forEach(t => { const d = of[t.id] || t.dang; if (!DANG[d]) return; if (!nha[t.tp]) nha[t.tp] = sec(d); t.dang = d; t.tp = key(d); });
+Object.keys(DANG).forEach(d => TOPICS.push({ k: key(d), s: sec(d), ten: DANG[d] }));
+cu.forEach(x => TOPICS.push({ k: x.k, s: nha[x.k] || 'c' + CHUONG[0][0], ten: x.ten }));
+const cua = t => TOPICS.find(x => x.k === t.tp).s, thu = {}; CHUONG.forEach((c, i) => thu['c' + c[0]] = i);
+TRAPS.sort((a, b) => thu[cua(a)] - thu[cua(b)] || (pos[a.dang] ?? 1e6) - (pos[b.dang] ?? 1e6));
+SECTIONS.splice(0, SECTIONS.length, ...CHUONG.map(([k, ten, ic, c, mo]) => ({ k: 'c' + k, ten, ic, mo, c })).filter(s => TRAPS.some(t => cua(t) === s.k)));
+})();
 return { SECTIONS, TOPICS, TRAPS, make, rng, plot, bbt };
 })();
 if (typeof module !== 'undefined') module.exports = BS;
@@ -2090,7 +2503,7 @@ function home(){
   ${THAY ? '<button class="btn primary wide thay" data-go="thay">📊 Thầy xem tiến độ cả lớp</button>' : ''}
   <div class="secs">${SECTIONS.map(S => { const ts = trapsOf(S.k), n = ts.length, d = ts.reduce((s, x) => s + diem(x.id), 0);
     return `<button class="sec" style="--c:${S.c}" data-go="p=${S.k}"><span class="ic">${S.ic}</span><b>${S.ten}</b><span class="mo">${S.mo}</span>
-      <span class="cnt"><b>${n}</b> dạng bẫy · <b>${4 * n}</b> câu</span><span class="bar"><i style="width:${(100 * d / (4 * n)).toFixed(1)}%"></i></span><span class="mo">Đúng ${d}/${4 * n} câu</span></button>`; }).join('')}</div>
+      <span class="cnt"><b>${n}</b> bẫy · <b>${4 * n}</b> câu</span><span class="bar"><i style="width:${(100 * d / (4 * n)).toFixed(1)}%"></i></span><span class="mo">Đúng ${d}/${4 * n} câu</span></button>`; }).join('')}</div>
   <button class="btn primary wide" data-go="tron">🎲 Trộn 10 câu ngẫu nhiên</button>
   <p class="foot"><span id="fbst">${FB.msg()}</span> Chúc em tránh hết bẫy! 💪</p>`;
 }
@@ -2102,7 +2515,7 @@ function section(sk){
   for (const tp of TOPICS.filter(x => x.s === sk)){
     const ts = TRAPS.filter(t => t.tp === tp.k); if (!ts.length) continue;
     h += `<section class="topic" style="--c:${S.c}"><h3>${tp.ten}</h3>${ts.map((t, i) => { const d = diem(t.id), q = qua(t.id), p = P[t.id];
-      return `<a class="trap" href="#b=${t.id}"><span class="no">${i + 1}</span><span class="tt">${t.kho ? '📌 ' : ''}${p ? esc(t.ten) : 'Dạng ' + (i + 1) + ': ' + esc(tp.ten.toLowerCase())}<small>${p ? 'Đúng ' + d + '/4 câu' : 'Chưa làm'}</small></span><span class="st ${q ? 'ok' : p ? 'mid' : ''}">${q ? '✓' : p ? d + '/4' : '›'}</span></a>`; }).join('')}</section>`;
+      return `<a class="trap" href="#b=${t.id}"><span class="no">${i + 1}</span><span class="tt">${t.kho ? '📌 ' : ''}${p ? esc(t.ten) : 'Bẫy số ' + (i + 1)}<small>${p ? 'Đúng ' + d + '/4 câu' : 'Chưa làm'}</small></span><span class="st ${q ? 'ok' : p ? 'mid' : ''}">${q ? '✓' : p ? d + '/4' : '›'}</span></a>`; }).join('')}</section>`;
   }
   app.innerHTML = h; scrollTo(0, 0);
 }

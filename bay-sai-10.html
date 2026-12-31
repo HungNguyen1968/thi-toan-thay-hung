@@ -1326,6 +1326,754 @@ T({ id: 'tt3', tp: 'tt', ten: 'Chỉ sản xuất loại có lãi cao nhất',
       chk: { S, T: T2, p, q, ans: ok }, ok: T2 > S && T2 < 2 * S && 2 * q > p * 2 && p * 2 > q && new Set([ok, c2, out, sw, 100 * p * S]).size === 5 };
   }});
 /*BAY-MOI: bẫy mới thêm ở dưới dòng này (skill "bẫy hay gặp"). Mỗi bẫy có id mới, có hoi: [tên bẫy, nhiễu 1, nhiễu 2]. */
+/* tổ hợp bổ sung 2 */
+T({ id: 'th33', tp: 'th', ten: 'Chia cho k giai thừa thay vì nhân',
+  hoi: ['Chia cho k giai thừa thay vì nhân', 'Nhân với k thay vì k giai thừa', 'Coi chỉnh hợp và tổ hợp là một'],
+  gen(r){
+    const n = r.goc ? 8 : r.int(7, 12), N = Cn(n, 3);
+    return Q(z`Biết $C_n^3=${N}$. Khi đó $A_n^3$ bằng`, `$${6 * N}$`,
+      [[`$\\dfrac{${N}}{6}$`, 'Chỉnh hợp <b>nhiều hơn</b> tổ hợp $3!$ lần, nên nhân.'], [`$${3 * N}$`, 'Số cách xếp thứ tự $3$ phần tử là $3!=6$, không phải $3$.'], [`$${N}$`, '$A$ có tính thứ tự, $C$ thì không.']],
+      [`$A_n^k=k!\\,C_n^k$.`, `$A_n^3=6\\cdot${N}=${6 * N}$.`], 'Chọn ($C$) rồi xếp ($k!$) thành $A$.', { N }, { figA: gOng([`C = ${N}`, '3! = 6', `A = ${6 * N}`], '→', 'chọn rồi xếp thứ tự') });
+  }});
+T({ id: 'th34', tp: 'th', ten: 'Quên trường hợp không chọn gì',
+  hoi: ['Quên trường hợp không chọn gì', 'Lấy số loại giai thừa', 'Lấy hai lần số loại'],
+  gen(r){
+    const n = r.goc ? 5 : r.int(4, 7), ok = 2 ** n;
+    return Q(z`Quán có $${n}$ loại topping. Khách được chọn tùy ý, mỗi loại nhiều nhất một phần, có thể không chọn loại nào. Số cách chọn là`, `$${ok}$`,
+      [[`$${ok - 1}$`, 'Đề cho phép <b>không chọn</b> loại nào: đó cũng là một cách.'], [`$${fact(n)}$`, '$n!$ là số cách <b>xếp thứ tự</b>, ở đây chỉ chọn.'], [`$${2 * n}$`, 'Mỗi loại có $2$ khả năng và phải <b>nhân</b> các khả năng.']],
+      [`$C_{${n}}^0+C_{${n}}^1+\\dots+C_{${n}}^{${n}}=2^{${n}}=${ok}$.`], 'Mỗi phần tử "lấy hay không": $2^n$.', { n }, { figA: gOng(Array.from({ length: n }, () => '2')) });
+  }});
+
+/* ---------- tổ hợp lớp 10 bổ sung ---------- */
+function gOng(ds, dau = '×', ghi = ''){ const w = Math.min(70, (330 - (ds.length - 1) * 26) / ds.length), x0 = (340 - ds.length * w - (ds.length - 1) * 26) / 2;
+  return SV(ghi ? 92 : 70, ds.map((d, i) => { const x = x0 + i * (w + 26); return gO(x, 12, w, 44, [C.blue, C.violet, C.green, C.amber, C.teal][i % 5], .2) + gT(x + w / 2, 40, d, null, 'middle', 15) + (i ? gT(x - 13, 41, dau, C.red, 'middle', 18) : ''); }).join('') + (ghi ? gT(170, 82, ghi, C.red) : ''), 'Sơ đồ đếm'); }
+function gDaGiac(n, them){ const P = i => [r1(170 + 82 * Math.cos(2 * Math.PI * i / n - Math.PI / 2)), r1(102 + 82 * Math.sin(2 * Math.PI * i / n - Math.PI / 2))]; let s = '';
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++){ const canh = j === i + 1 || (i === 0 && j === n - 1); s += `<line x1="${P(i)[0]}" y1="${P(i)[1]}" x2="${P(j)[0]}" y2="${P(j)[1]}" stroke="${canh ? C.blue : C.red}" stroke-width="${canh ? 2.6 : 1}" stroke-opacity="${canh ? 1 : them ? .6 : 0}"/>`; }
+  for (let i = 0; i < n; i++) s += gC(P(i)[0], P(i)[1], 5, C.green); return SV(204, s, 'Đa giác'); }
+
+T({ id: 'th10', tp: 'th', ten: 'Nhân số sách các loại khi chỉ chọn một quyển',
+  hoi: ['Nhân số sách các loại khi chỉ chọn một quyển', 'Cộng thiếu một loại sách', 'Đếm số loại sách thay cho số cách chọn'],
+  gen(r){
+    const a = r.goc ? 5 : r.int(3, 8), b = r.goc ? 4 : r.int(3, 7), c = r.goc ? 3 : r.int(2, 6);
+    return Q(z`Trên giá có $${a}$ quyển sách Toán, $${b}$ quyển Văn, $${c}$ quyển Anh (các quyển đều khác nhau). Số cách chọn <b>một</b> quyển sách là`, `$${a + b + c}$`,
+      [[`$${a * b * c}$`, 'Tích là số cách chọn <b>mỗi loại một quyển</b> (3 quyển).'], [`$${a * b + c}$`, 'Chỉ lấy một quyển nên ba loại là ba phương án rời nhau: cộng cả ba.'], ['$3$', 'Đó là số loại sách; trong mỗi loại còn chọn quyển nào.']],
+      [`Chọn một quyển: hoặc Toán, hoặc Văn, hoặc Anh.`, `$${a}+${b}+${c}=${a + b + c}$.`], '"Hoặc" thì cộng, "và/rồi" thì nhân.', { a, b, c }, { figA: gOng([a + ' Toán', b + ' Văn', c + ' Anh'], '+') });
+  }});
+T({ id: 'th11', tp: 'th', ten: 'Đổi chỗ cơ số và số mũ khi mỗi người được chọn tùy ý',
+  hoi: ['Đổi chỗ cơ số và số mũ khi mỗi người được chọn tùy ý', 'Không cho hai người chọn trùng nhau', 'Nhân số người với số lựa chọn'],
+  gen(r){
+    const k = r.goc ? 3 : r.int(3, 5), n = r.goc ? 5 : r.int(k + 1, 7), ok = n ** k;
+    return Q(z`Có $${k}$ bạn, mỗi bạn chọn đăng kí <b>một</b> trong $${n}$ câu lạc bộ (nhiều bạn có thể cùng chọn một câu lạc bộ). Số cách đăng kí là`, `$${ok}$`,
+      [[`$${k ** n}$`, `Người chọn là các bạn: mỗi <b>bạn</b> có $${n}$ cách, nên là $${n}^{${k}}$.`], [`$${An(n, k)}$`, 'Chỉnh hợp bắt các bạn chọn khác nhau, đề cho phép trùng.'], [`$${n * k}$`, 'Các bạn chọn lần lượt nên nhân các số cách với nhau, không phải $k\\cdot n$.']],
+      [`Mỗi bạn có $${n}$ cách chọn, độc lập.`, `$${n}^{${k}}=${ok}$.`], 'Hỏi: "ai là người phải chọn?" Số người đó là <b>số mũ</b>.', { n, k }, { figA: gOng(Array.from({ length: k }, () => String(n)), '×', 'mỗi bạn đều có đủ ' + n + ' lựa chọn') });
+  }});
+T({ id: 'th12', tp: 'th', ten: 'Quên tách trường hợp chữ số tận cùng bằng 0',
+  hoi: ['Quên tách trường hợp chữ số tận cùng bằng 0', 'Cho chữ số 0 đứng đầu', 'Coi mọi chữ số tận cùng chẵn như nhau'],
+  gen(r){
+    const m = r.goc ? 5 : r.int(4, 7), e = Math.floor(m / 2), ok = m * (m - 1) + e * (m - 1) * (m - 1);
+    return Q(z`Từ các chữ số $0,1,\dots,${m}$ lập được bao nhiêu số tự nhiên <b>chẵn</b> có $3$ chữ số đôi một khác nhau?`, `$${ok}$`,
+      [[`$${(e + 1) * m * (m - 1)}$`, 'Khi tận cùng khác $0$ thì chữ số đầu không được là $0$: bớt một lựa chọn.'], [`$${(e + 1) * (m - 1) ** 2}$`, `Khi tận cùng là $0$, chữ số đầu có $${m}$ cách chứ không phải $${m - 1}$.`], [`$${e * (m - 1) ** 2}$`, 'Em quên trường hợp chữ số tận cùng bằng $0$.']],
+      [`Tận cùng $0$: $${m}\\cdot${m - 1}=${m * (m - 1)}$.`, `Tận cùng chẵn khác $0$ ($${e}$ cách): $${e}\\cdot${m - 1}\\cdot${m - 1}=${e * (m - 1) ** 2}$.`, `Cộng lại: $${ok}$.`], 'Có chữ số $0$ và đòi số chẵn: <b>tách</b> tận cùng $0$ và tận cùng khác $0$.', { m }, { figA: gOng([String(m * (m - 1)), String(e * (m - 1) ** 2)], '+', 'tận cùng 0  +  tận cùng khác 0') });
+  }});
+T({ id: 'th13', tp: 'th', ten: 'Lấy phần bù nhưng quên chữ số đầu phải khác 0',
+  hoi: ['Lấy phần bù nhưng quên chữ số đầu phải khác 0', 'Đếm trùng số có nhiều chữ số giống nhau', 'Trả lời số của phần bù'],
+  gen(r){
+    const n = r.goc ? 3 : r.pick([3, 4]), d = r.goc ? 5 : r.int(1, 9), all = 9 * 10 ** (n - 1), bu = 8 * 9 ** (n - 1), ok = all - bu;
+    return Q(z`Có bao nhiêu số tự nhiên có $${n}$ chữ số mà trong đó có <b>ít nhất một</b> chữ số $${d}$?`, `$${ok}$`,
+      [[`$${n * 10 ** (n - 1)}$`, `Cố định một vị trí bằng $${d}$ rồi chọn tùy ý làm đếm trùng số có nhiều chữ số $${d}$.`], [`$${bu}$`, `Đó là số các số <b>không</b> có chữ số $${d}$. Còn phải lấy tổng trừ đi.`], [`$${all - 9 ** n}$`, `Số không có chữ số $${d}$: chữ số đầu chỉ có $8$ cách (bỏ $0$ và $${d}$).`]],
+      [`Tất cả: $${all}$ số.`, `Không có chữ số $${d}$: $8\\cdot9^{${n - 1}}=${bu}$.`, `Kết quả $${all}-${bu}=${ok}$.`], '"Ít nhất một": <b>tất cả trừ không có</b>.', { n, d }, { figA: gOng([String(all), String(bu), String(ok)], '→', 'tất cả − không có = cần tìm') });
+  }});
+T({ id: 'th14', tp: 'th', ten: 'Coi trận đấu luôn đánh đủ số ván tối đa',
+  hoi: ['Coi trận đấu luôn đánh đủ số ván tối đa', 'Chỉ đếm các diễn biến thắng tuyệt đối', 'Đếm số ván thay cho số diễn biến'],
+  gen(r){
+    const k = r.goc ? 2 : r.pick([2, 3]), ok = k === 2 ? 6 : 20;
+    const nhanh = []; const di = (a, b, s) => { if (a === k || b === k){ nhanh.push(s); return; } di(a + 1, b, s + 'A'); di(a, b + 1, s + 'B'); }; di(0, 0, '');
+    const figA = SV(20 + Math.ceil(nhanh.length / 4) * 30, nhanh.map((s, i) => { const x = 14 + (i % 4) * 80, y = 10 + Math.floor(i / 4) * 30; return gO(x, y, 72, 24, s.split('A').length - 1 === k ? C.blue : C.red) + gT(x + 36, y + 17, s); }).join(''), 'Liệt kê các diễn biến');
+    return Q(z`Hai đội $A$ và $B$ đấu với nhau, đội nào thắng trước $${k}$ ván thì thắng trận (không có ván hòa). Có bao nhiêu diễn biến thắng thua khác nhau của trận đấu?`, `$${ok}$`,
+      [[`$${2 ** (2 * k - 1)}$`, `Trận <b>dừng ngay</b> khi một đội thắng đủ $${k}$ ván, không đánh tiếp cho đủ $${2 * k - 1}$ ván.`], ['$2$', 'Ngoài thắng liên tiếp còn nhiều diễn biến đan xen.'], [`$${2 * k - 1}$`, 'Đó là số ván nhiều nhất, không phải số diễn biến.']],
+      [`Vẽ sơ đồ cây, nhánh dừng khi một đội đủ $${k}$ ván thắng.`, `Đếm số đầu nhánh: $${ok}$.`], 'Sơ đồ cây: nhánh nào đã có kết quả thì <b>cắt</b>.', { k }, { figA });
+  }});
+T({ id: 'th15', tp: 'th', ten: 'Dùng chỉnh hợp khi ba người được chọn có vai trò như nhau',
+  hoi: ['Dùng chỉnh hợp khi ba người được chọn có vai trò như nhau', 'Lấy số người nhân số người được chọn', 'Coi một người được chọn nhiều lần'],
+  gen(r){
+    const n = r.goc ? 10 : r.int(8, 14), ok = Cn(n, 3);
+    return Q(z`Chọn $3$ bạn trong $${n}$ bạn đi dự đại hội (ba bạn có vai trò như nhau). Số cách chọn là`, `$${ok}$`,
+      [[`$${An(n, 3)}$`, 'Chỉnh hợp tính thứ tự: cùng ba bạn bị đếm $3!=6$ lần.'], [`$${3 * n}$`, 'Số cách chọn một nhóm không phải $3n$.'], [`$${n ** 3}$`, '$n^3$ cho phép một bạn được chọn nhiều lần.']],
+      [`Không kể thứ tự: $C_{${n}}^3=${ok}$.`], 'Đổi chỗ hai bạn mà vẫn là <b>một cách</b> thì dùng $C$.', { n }, { figA: gOng([`A = ${An(n, 3)}`, '3! = 6', `C = ${ok}`], '→', 'chia đi số cách đổi chỗ') });
+  }});
+T({ id: 'th16', tp: 'th', ten: 'Nhận cả nghiệm âm của phương trình bậc hai',
+  hoi: ['Nhận cả nghiệm âm của phương trình bậc hai', 'Chỉ giữ nghiệm âm', 'Lấy nhầm n trừ 1'],
+  gen(r){
+    const n = r.goc ? 6 : r.int(4, 12), N = n * (n - 1);
+    return Q(z`Tập nghiệm của phương trình $A_n^2=${N}$ là`, z`$\{${n}\}$`,
+      [[z`$\{${1 - n};\,${n}\}$`, '$n$ phải là số tự nhiên và $n\\ge 2$.'], [z`$\{${1 - n}\}$`, 'Số âm không thể là số phần tử.'], [z`$\{${n - 1}\}$`, `Thay lại: $A_{${n - 1}}^2=${(n - 1) * (n - 2)}\\ne ${N}$.`]],
+      [`Điều kiện $n\\in\\mathbb N$, $n\\ge 2$.`, `$n(n-1)=${N}\\Leftrightarrow n=${n}$ hoặc $n=${1 - n}$ (loại).`], 'Phương trình có $A$, $C$: ghi <b>điều kiện</b> trước.', { N }, { figA: buoc([`$n(n-1)=${N}$`, `$n=${n}$ ✓ &nbsp; $n=${1 - n}$ ✗`], 'điều kiện n ≥ 2') });
+  }});
+T({ id: 'th17', tp: 'th', ten: 'Chỉ cho hai chỉ số trên bằng nhau nên kết luận vô nghiệm',
+  hoi: ['Chỉ cho hai chỉ số trên bằng nhau nên kết luận vô nghiệm', 'Lấy hiệu thay vì nửa hiệu', 'Cộng thay vì trừ'],
+  gen(r){
+    const d = r.goc ? 2 : r.pick([2, 4]), x = r.goc ? 6 : r.int(3, 8), m = 2 * x + d;
+    return Q(z`Số tự nhiên $x$ thỏa mãn $C_{${m}}^{x}=C_{${m}}^{x+${d}}$ là`, `$${x}$`,
+      [['không có', `Còn trường hợp hai chỉ số <b>cộng lại</b> bằng $${m}$, vì $C_n^k=C_n^{n-k}$.`], [`$${m - d}$`, `Phương trình là $2x+${d}=${m}$, còn phải chia $2$.`], [`$${(m + d) / 2}$`, 'Sai dấu khi chuyển vế.']],
+      [`$x=x+${d}$: vô lí.`, `$x+(x+${d})=${m}\\Leftrightarrow x=${x}$.`], '$C_n^a=C_n^b\\Leftrightarrow a=b$ <b>hoặc</b> $a+b=n$.', { m, d }, { figA: buoc([`$C_{${m}}^{${x}}=C_{${m}}^{${x + d}}$`, `$${x}+${x + d}=${m}$`], 'đối xứng') });
+  }});
+T({ id: 'th18', tp: 'th', ten: 'Loại luôn cả hai bạn khỏi danh sách chọn',
+  hoi: ['Loại luôn cả hai bạn khỏi danh sách chọn', 'Trừ nhầm trường hợp không có ai trong hai bạn', 'Trả lời số cách của trường hợp bị cấm'],
+  gen(r){
+    const n = r.goc ? 10 : r.int(8, 12), k = r.goc ? 4 : r.pick([3, 4]), ok = Cn(n, k) - Cn(n - 2, k - 2);
+    return Q(z`Một tổ có $${n}$ bạn, trong đó có An và Bình. Chọn $${k}$ bạn sao cho An và Bình <b>không cùng</b> được chọn. Số cách chọn là`, `$${ok}$`,
+      [[`$${Cn(n - 2, k)}$`, '"Không cùng" vẫn cho phép chọn <b>một</b> trong hai bạn.'], [`$${Cn(n, k) - Cn(n - 2, k)}$`, 'Phải trừ trường hợp có <b>cả hai</b>, không phải trường hợp không có ai.'], [`$${Cn(n - 2, k - 2)}$`, 'Đó là số cách có cả An và Bình, tức phần phải trừ.']],
+      [`Tất cả: $C_{${n}}^{${k}}=${Cn(n, k)}$.`, `Có cả hai: $C_{${n - 2}}^{${k - 2}}=${Cn(n - 2, k - 2)}$.`, `Kết quả $${ok}$.`], '"Không cùng" = tất cả trừ "cùng".', { n, k }, { figA: gOng([String(Cn(n, k)), String(Cn(n - 2, k - 2)), String(ok)], '→', 'tất cả − cả hai') });
+  }});
+T({ id: 'th19', tp: 'th', ten: 'Cộng số cách chọn nam và chọn nữ',
+  hoi: ['Cộng số cách chọn nam và chọn nữ', 'Chọn có thứ tự bằng chỉnh hợp', 'Đổi số nam và số nữ cần chọn'],
+  gen(r){
+    const a = r.goc ? 6 : r.int(5, 8), b = r.goc ? 4 : r.int(4, 6), ok = Cn(a, 2) * b;
+    return Q(z`Có $${a}$ nam và $${b}$ nữ. Số cách chọn $3$ người gồm <b>đúng</b> $2$ nam và $1$ nữ là`, `$${ok}$`,
+      [[`$${Cn(a, 2) + b}$`, 'Chọn nam <b>rồi</b> chọn nữ: hai công đoạn nên nhân.'], [`$${An(a, 2) * b}$`, 'Hai bạn nam không phân thứ tự.'], [`$${a * Cn(b, 2)}$`, 'Đó là $1$ nam và $2$ nữ.']],
+      [`Chọn nam: $C_{${a}}^2=${Cn(a, 2)}$. Chọn nữ: $C_{${b}}^1=${b}$.`, `Nhân: $${ok}$.`], 'Đủ từng nhóm: mỗi nhóm một $C$, rồi <b>nhân</b>.', { a, b }, { figA: gOng([`2 nam: ${Cn(a, 2)}`, `1 nữ: ${b}`]) });
+  }});
+T({ id: 'th20', tp: 'th', ten: 'Quên trừ các cạnh khi đếm đường chéo',
+  hoi: ['Quên trừ các cạnh khi đếm đường chéo', 'Đếm mỗi đường chéo hai lần', 'Chỉ đếm đường chéo từ một đỉnh'],
+  gen(r){
+    const n = r.goc ? 8 : r.int(6, 12), ok = n * (n - 3) / 2;
+    return Q(z`Số đường chéo của đa giác lồi $${n}$ cạnh là`, `$${ok}$`,
+      [[`$${Cn(n, 2)}$`, `$C_{${n}}^2$ gồm cả $${n}$ cạnh.`], [`$${n * (n - 3)}$`, 'Mỗi đường chéo có hai đầu mút nên bị đếm hai lần.'], [`$${n - 3}$`, 'Đó là số đường chéo xuất phát từ một đỉnh.']],
+      [`Số đoạn nối hai đỉnh: $C_{${n}}^2=${Cn(n, 2)}$.`, `Trừ $${n}$ cạnh: $${ok}$.`], 'Đường chéo = $C_n^2-n$.', { n }, { fig: gDaGiac(n, false), figA: gDaGiac(n, true) });
+  }});
+T({ id: 'th21', tp: 'th', ten: 'Coi vectơ AB và vectơ BA là một',
+  hoi: ['Coi vectơ AB và vectơ BA là một', 'Tính cả vectơ không', 'Đếm mỗi điểm hai vectơ'],
+  gen(r){
+    const n = r.goc ? 6 : r.int(5, 10), ok = n * (n - 1);
+    const fig = hinhPhang({ pts: { A: [0, 0], B: [4, 1] }, H: 90, segs: [['A', 'B', { arr: 1, c: C.blue, w: 3 }], [[4, .3], [0, -.7], { arr: 1, c: C.red, w: 3 }]], lab: { A: [-10, 0], B: [10, 0] } });
+    return Q(z`Cho $${n}$ điểm phân biệt. Số vectơ khác $\overrightarrow 0$ có điểm đầu và điểm cuối lấy từ các điểm đó là`, `$${ok}$`,
+      [[`$${Cn(n, 2)}$`, '$\\overrightarrow{AB}$ và $\\overrightarrow{BA}$ là <b>hai</b> vectơ khác nhau.'], [`$${n * n}$`, '$n^2$ tính cả $\\overrightarrow{AA}=\\overrightarrow 0$.'], [`$${2 * n}$`, 'Mỗi điểm làm điểm đầu cho $n-1$ vectơ.']],
+      [`Có thứ tự: $A_{${n}}^2=${ok}$.`], 'Đoạn thẳng dùng $C$, <b>vectơ</b> dùng $A$.', { n }, { fig });
+  }});
+T({ id: 'th22', tp: 'th', ten: 'Nhân số đường thẳng của hai nhóm',
+  hoi: ['Nhân số đường thẳng của hai nhóm', 'Cộng hai tổ hợp thay vì nhân', 'Chọn bốn đường bất kì'],
+  gen(r){
+    const m = r.goc ? 4 : r.int(3, 6), n = r.goc ? 5 : r.int(3, 6), ok = Cn(m, 2) * Cn(n, 2);
+    let s = ''; for (let i = 0; i < m; i++){ const y = 20 + i * 120 / (m - 1); s += `<line x1="30" y1="${y}" x2="310" y2="${y}" stroke="${C.blue}" stroke-width="1.8"/>`; } for (let j = 0; j < n; j++){ const x = 55 + j * 200 / (n - 1); s += `<line x1="${x + 30}" y1="6" x2="${x}" y2="154" stroke="${C.violet}" stroke-width="1.8"/>`; }
+    return Q(z`Cho $${m}$ đường thẳng song song cắt $${n}$ đường thẳng song song khác. Số hình bình hành tạo thành là`, `$${ok}$`,
+      [[`$${m * n}$`, 'Mỗi hình bình hành cần <b>hai</b> đường ở mỗi nhóm.'], [`$${Cn(m, 2) + Cn(n, 2)}$`, 'Chọn cặp thứ nhất rồi chọn cặp thứ hai: nhân.'], [`$${Cn(m + n, 4)}$`, 'Bốn đường bất kì có thể không tạo hình bình hành (phải đúng 2 đường mỗi nhóm).']],
+      [`$C_{${m}}^2\\cdot C_{${n}}^2=${ok}$.`], 'Hình bình hành = 2 đường nhóm này <b>và</b> 2 đường nhóm kia.', { m, n }, { fig: SV(162, s, 'Lưới đường thẳng') });
+  }});
+T({ id: 'th23', tp: 'th', ten: 'Quên hai chỗ ở hai đầu hàng nam',
+  hoi: ['Quên hai chỗ ở hai đầu hàng nam', 'Quên xếp thứ tự các bạn nữ', 'Chỉ trừ trường hợp tất cả nữ đứng liền nhau'],
+  gen(r){
+    const a = r.goc ? 4 : r.int(4, 5), b = r.goc ? 3 : r.int(3, 4), ok = fact(a) * An(a + 1, b);
+    const figA = SV(70, Array.from({ length: a }, (_, i) => gC(52 + i * 236 / (a - 1), 32, 14, C.blue, .6)).join('') + Array.from({ length: a + 1 }, (_, i) => gT(52 - 118 / (a - 1) + i * 236 / (a - 1), 39, '▲', C.red)).join('') + gT(170, 66, (a + 1) + ' khe cho nữ'), 'Các khe trống');
+    return Q(z`Xếp $${a}$ nam và $${b}$ nữ thành một hàng ngang sao cho <b>không có hai nữ nào</b> đứng cạnh nhau. Số cách xếp là`, `$${ok}$`,
+      [[`$${fact(a) * An(a, b)}$`, `$${a}$ bạn nam tạo ra $${a + 1}$ khe (tính cả hai đầu).`], [`$${fact(a) * Cn(a + 1, b)}$`, 'Chọn khe xong còn phải xếp các bạn nữ vào khe (có thứ tự).'], [`$${fact(a + b) - fact(a + 1) * fact(b)}$`, 'Cách này vẫn còn trường hợp <b>hai</b> nữ đứng cạnh nhau.']],
+      [`Xếp nam: $${a}!$.`, `Xếp nữ vào $${a + 1}$ khe: $A_{${a + 1}}^{${b}}$.`, `Kết quả $${ok}$.`], 'Không đứng cạnh nhau: <b>xếp nhóm kia trước, rồi chèn vào khe</b>.', { a, b }, { figA });
+  }});
+T({ id: 'th24', tp: 'th', ten: 'Quên đổi giới tính người đứng đầu hàng',
+  hoi: ['Quên đổi giới tính người đứng đầu hàng', 'Xếp tùy ý cả hàng', 'Chỉ xếp một nhóm rồi nhân đôi'],
+  gen(r){
+    const n = r.goc ? 3 : r.int(3, 5), ok = 2 * fact(n) ** 2;
+    const hang = (y, d) => Array.from({ length: 2 * n }, (_, i) => gC(170 - (2 * n - 1) * 16 + i * 32, y, 13, (i + d) % 2 ? C.red : C.blue, .65)).join('');
+    return Q(z`Xếp $${n}$ nam và $${n}$ nữ thành một hàng ngang sao cho nam, nữ đứng <b>xen kẽ</b>. Số cách xếp là`, `$${ok}$`,
+      [[`$${fact(n) ** 2}$`, 'Hàng có thể bắt đầu bằng nam hoặc bằng nữ: còn nhân $2$.'], [`$${fact(2 * n)}$`, 'Đó là xếp tùy ý, không xen kẽ.'], [`$${2 * fact(n)}$`, 'Cả nhóm nam và nhóm nữ đều phải xếp: $n!\\cdot n!$.']],
+      [`Chọn giới đứng đầu: $2$.`, `Xếp nam $${n}!$, nữ $${n}!$: $2\\cdot(${n}!)^2=${ok}$.`], 'Hai nhóm bằng nhau xen kẽ: nhớ nhân $2$.', { n }, { figA: SV(90, hang(26, 0) + hang(64, 1), 'Hai kiểu xen kẽ') });
+  }});
+T({ id: 'th25', tp: 'th', ten: 'Quên lũy thừa hằng số trong số hạng không chứa x',
+  hoi: ['Quên lũy thừa hằng số trong số hạng không chứa x', 'Lấy lũy thừa bậc bốn của hằng số', 'Chỉ lấy hệ số tổ hợp'],
+  gen(r){
+    const a = r.goc ? 2 : r.pick([2, 3, 5]), ok = 6 * a * a;
+    return Q(z`Số hạng không chứa $x$ trong khai triển $\left(x+\dfrac{${a}}{x}\right)^4$ là`, `$${ok}$`,
+      [[`$${6 * a}$`, `Số hạng là $C_4^2x^2\\left(\\dfrac{${a}}{x}\\right)^2$: phải lấy $${a}^2$.`], [`$${a ** 4}$`, `$${a ** 4}$ là số hạng chứa $x^{-4}$.`], ['$6$', `Còn thiếu $${a}^2$.`]],
+      [`Số hạng $C_4^k x^{4-k}\\left(\\dfrac{${a}}{x}\\right)^k=C_4^k\\,${a}^k x^{4-2k}$.`, `$4-2k=0\\Rightarrow k=2$: $6\\cdot${a * a}=${ok}$.`], 'Gộp hết số mũ của $x$ rồi cho bằng $0$.', { a }, { figA: buoc([`$x^{4-k}\\cdot x^{-k}=x^{4-2k}$`, `$4-2k=0\\Rightarrow k=2$`, `$C_4^2\\cdot ${a}^2=${ok}$`]) });
+  }});
+T({ id: 'th26', tp: 'th', ten: 'Tính cả số hạng không chọn phần tử nào',
+  hoi: ['Tính cả số hạng không chọn phần tử nào', 'Lấy một nửa tổng các tổ hợp', 'Lấy bình phương của n'],
+  gen(r){
+    const n = r.goc ? 4 : r.pick([4, 5]), ok = 2 ** n - 1;
+    return Q(z`Tổng $C_{${n}}^1+C_{${n}}^2+\dots+C_{${n}}^{${n}}$ bằng`, `$${ok}$`,
+      [[`$${2 ** n}$`, `$2^{${n}}$ gồm cả $C_{${n}}^0=1$, mà tổng này bắt đầu từ $k=1$.`], [`$${2 ** (n - 1)}$`, 'Một nửa là tổng các $C$ có chỉ số chẵn (hoặc lẻ).'], [`$${n * n}$`, 'Cộng thử từng số hạng sẽ thấy khác.']],
+      [`$(1+1)^{${n}}=C_{${n}}^0+C_{${n}}^1+\\dots+C_{${n}}^{${n}}=${2 ** n}$.`, `Bỏ $C_{${n}}^0$: $${ok}$.`], 'Để ý tổng bắt đầu từ $k=0$ hay $k=1$.', { n }, { figA: gOng(Array.from({ length: n }, (_, i) => String(Cn(n, i + 1))), '+') });
+  }});
+T({ id: 'th27', tp: 'th', ten: 'Nhân số cách chọn hai màu khi hỏi cùng màu',
+  hoi: ['Nhân số cách chọn hai màu khi hỏi cùng màu', 'Chọn bi tùy ý không xét màu', 'Chọn có thứ tự hai viên'],
+  gen(r){
+    const a = r.goc ? 5 : r.int(4, 7), b = r.goc ? 4 : r.int(3, 6), ok = Cn(a, 2) + Cn(b, 2);
+    const fig = SV(80, Array.from({ length: a }, (_, i) => gC(30 + i * 26, 40, 11, C.red, .7)).join('') + Array.from({ length: b }, (_, i) => gC(40 + a * 26 + i * 26, 40, 11, C.blue, .7)).join(''), 'Các viên bi');
+    return Q(z`Hộp có $${a}$ bi đỏ và $${b}$ bi xanh (khác nhau đôi một). Số cách lấy $2$ viên <b>cùng màu</b> là`, `$${ok}$`,
+      [[`$${Cn(a, 2) * Cn(b, 2)}$`, 'Hai viên cùng đỏ <b>hoặc</b> cùng xanh: cộng.'], [`$${Cn(a + b, 2)}$`, 'Gồm cả cách lấy một đỏ một xanh.'], [`$${An(a, 2) + An(b, 2)}$`, 'Lấy 2 viên không kể thứ tự.']],
+      [`$C_{${a}}^2+C_{${b}}^2=${ok}$.`], 'Chia trường hợp theo màu rồi cộng.', { a, b }, { fig });
+  }});
+T({ id: 'th28', tp: 'th', ten: 'Lấy mỗi màu một viên rồi chọn viên còn lại từ số bi dư',
+  hoi: ['Lấy mỗi màu một viên rồi chọn viên còn lại từ số bi dư', 'Quên điều kiện đủ ba màu', 'Cộng số bi ba màu'],
+  gen(r){
+    const a = r.goc ? 4 : r.int(3, 5), b = r.goc ? 3 : r.int(3, 4), c = 2, ok = Cn(a, 2) * b * c + a * Cn(b, 2) * c + a * b * Cn(c, 2), N = a + b + c;
+    return Q(z`Hộp có $${a}$ bi đỏ, $${b}$ bi xanh, $2$ bi vàng (khác nhau đôi một). Số cách lấy $4$ viên có <b>đủ ba màu</b> là`, `$${ok}$`,
+      [[`$${a * b * c * (N - 3)}$`, 'Cách chọn "mỗi màu một viên rồi thêm một viên" đếm mỗi bộ <b>hai lần</b>.'], [`$${Cn(N, 4)}$`, 'Chưa xét điều kiện đủ ba màu.'], [`$${a + b + c}$`, 'Đó là tổng số bi.']],
+      [`Ba trường hợp: hai viên đỏ, hai viên xanh, hoặc hai viên vàng.`, `$C_{${a}}^2\\cdot${b}\\cdot2+${a}\\cdot C_{${b}}^2\\cdot2+${a}\\cdot${b}\\cdot C_2^2=${ok}$.`], 'Đủ màu: liệt kê <b>phân bố số viên</b> mỗi màu.', { a, b }, { figA: gOng([String(Cn(a, 2) * b * c), String(a * Cn(b, 2) * c), String(a * b)], '+', '2 đỏ · 2 xanh · 2 vàng') });
+  }});
+T({ id: 'th29', tp: 'th', ten: 'Dùng chỉnh hợp khi các chữ số đã bắt buộc thứ tự',
+  hoi: ['Dùng chỉnh hợp khi các chữ số đã bắt buộc thứ tự', 'Cho cả chữ số 0 vào bộ chọn', 'Lập số tùy ý không xét thứ tự giảm'],
+  gen(r){
+    const k = r.goc ? 3 : r.pick([3, 4]), ok = Cn(10, k);
+    return Q(z`Có bao nhiêu số tự nhiên có $${k}$ chữ số mà các chữ số <b>giảm dần</b> từ trái sang phải?`, `$${ok}$`,
+      [[`$${An(10, k)}$`, 'Mỗi bộ chữ số chỉ có <b>một</b> cách xếp giảm dần.'], [`$${Cn(9, k)}$`, 'Chữ số giảm dần nên $0$ chỉ đứng cuối, vẫn hợp lệ: chọn từ $10$ chữ số.'], [`$${9 * 10 ** (k - 1)}$`, 'Đó là tất cả số có ngần ấy chữ số.']],
+      [`Chọn $${k}$ chữ số khác nhau trong $10$: tự xếp được đúng một số.`, `$C_{10}^{${k}}=${ok}$.`], 'Thứ tự đã bị ép thì chỉ còn <b>chọn</b>: dùng $C$.', { k }, { figA: gOng(k === 3 ? ['7', '4', '0'] : ['8', '5', '2', '0'], '>') });
+  }});
+T({ id: 'th30', tp: 'th', ten: 'Để mọi số hạng cùng dấu cộng khi khai triển hiệu',
+  hoi: ['Để mọi số hạng cùng dấu cộng khi khai triển hiệu', 'Quên lũy thừa của số hạng thứ hai', 'Quên hệ số tam giác Pascal'],
+  gen(r){
+    const a = r.goc ? 2 : r.pick([2, 3]);
+    const P = c => `$x^4${poly([[c[0], 'x^3'], [c[1], 'x^2'], [c[2], 'x'], [c[3], '']]).replace(/^(?=[^-])/, ' + ').replace(/^-/, ' - ')}$`;
+    return Q(z`Khai triển $(x-${a})^4$ được`, P([-4 * a, 6 * a * a, -4 * a ** 3, a ** 4]),
+      [[P([4 * a, 6 * a * a, 4 * a ** 3, a ** 4]), 'Số hạng thứ hai là $-' + a + '$: dấu đan xen $+,-,+,-,+$.'], [P([-4 * a, 6 * a, -4 * a, a]), `Phải lấy lũy thừa $${a}^2, ${a}^3, ${a}^4$.`], [P([-a, a * a, -(a ** 3), a ** 4]), 'Thiếu hệ số $1,4,6,4,1$.']],
+      [`Hệ số Pascal $1,4,6,4,1$; thay $b=-${a}$.`], 'Viết $(x+(-a))^4$ rồi mới khai triển.', { a }, { figA: gOng(['1', '4', '6', '4', '1'], '·', 'hàng 4 của tam giác Pascal') });
+  }});
+T({ id: 'th31', tp: 'th', ten: 'Lấy số hạng thứ ba ứng với k bằng 3',
+  hoi: ['Lấy số hạng thứ ba ứng với k bằng 3', 'Quên lũy thừa của số trong ngoặc', 'Quên hệ số tổ hợp'],
+  gen(r){
+    const n = r.goc ? 5 : r.pick([4, 5]), a = r.goc ? 2 : r.pick([2, 3]), t = (c, m) => `$${c}x^{${m}}$`;
+    return Q(z`Số hạng <b>thứ ba</b> (theo lũy thừa giảm dần của $x$) trong khai triển $(x+${a})^{${n}}$ là`, t(Cn(n, 2) * a * a, n - 2),
+      [[t(Cn(n, 3) * a ** 3, n - 3), 'Số hạng thứ ba ứng với $k=2$ (vì $k$ bắt đầu từ $0$).'], [t(Cn(n, 2), n - 2), `Thiếu $${a}^2$.`], [t(a * a, n - 2), `Thiếu hệ số $C_{${n}}^2$.`]],
+      [`Số hạng thứ $k+1$ là $C_{${n}}^kx^{${n}-k}${a}^k$.`, `$k=2$: ${t(Cn(n, 2) * a * a, n - 2)}.`], 'Số hạng thứ $m$ ứng với $k=m-1$.', { n, a }, { figA: gOng(['k = 0', 'k = 1', 'k = 2'], '→', 'số hạng thứ 1, 2, 3') });
+  }});
+T({ id: 'th32', tp: 'th', ten: 'Lấy số mũ làm số số hạng',
+  hoi: ['Lấy số mũ làm số số hạng', 'Lấy tổng hệ số làm số số hạng', 'Nhân đôi số mũ'],
+  gen(r){
+    const n = r.goc ? 4 : r.pick([3, 4, 5]), b = r.goc ? 3 : r.int(2, 7);
+    return Q(z`Khai triển $(x+${b})^{${n}}$ (đã thu gọn) có bao nhiêu số hạng?`, `$${n + 1}$`,
+      [[`$${n}$`, `$k$ chạy từ $0$ đến $${n}$ nên có $${n + 1}$ giá trị.`], [`$${2 ** n}$`, 'Đó là số tích trước khi gộp số hạng đồng dạng.'], [`$${2 * n}$`, 'Số số hạng chỉ hơn số mũ đúng một.']],
+      [`Các số hạng ứng với $k=0,1,\\dots,${n}$.`], '$(a+b)^n$ có $n+1$ số hạng.', { n }, { figA: gOng(Array.from({ length: n + 1 }, (_, i) => 'k=' + i), '·') });
+  }});
+
+/* ---------- bẫy bổ sung 31/12/2026: tiện ích ---------- */
+const z = String.raw;
+const Q = (de, a, w, giai, meo, chk, ex) => Object.assign({ de, opts: [{ t: a, ok: 1 }].concat(w.map(([t, why]) => ({ t, why }))), giai, meo, chk }, ex || {});
+const gT = (x, y, t, c, a = 'middle', s) => `<text x="${x}" y="${y}" class="lb" text-anchor="${a}" style="${c ? 'fill:' + c + ';' : ''}${s ? 'font-size:' + s + 'px' : ''}">${t}</text>`;
+const gO = (x, y, w, h, c, op = .16) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="7" fill="${c}" fill-opacity="${op}" stroke="${c}" stroke-width="1.6"/>`;
+const gC = (x, y, rr, c, op = 1) => `<circle cx="${x}" cy="${y}" r="${rr}" fill="${c}" fill-opacity="${op}" stroke="${c}" stroke-width="1.6"/>`;
+TOPICS.push({ k: 'cde', s: 'ds', ten: 'Chuyên đề học tập · Hệ ba ẩn, quy nạp toán học' });
+
+T({ id: 'mt4', tp: 'mt', ten: 'Nhầm điều kiện cần với điều kiện đủ',
+  hoi: ['Nhầm điều kiện cần với điều kiện đủ', 'Nhầm phủ định của mệnh đề với mệnh đề đảo', 'Quên rằng số 0 chia hết cho mọi số khác 0'],
+  gen(r){
+    const [d, k] = r.goc ? [4, 3] : [r.pick([2, 3, 4, 5]), r.pick([2, 3, 5])], m = d * k;
+    const A = z`$n\,\vdots\,${m}$`, B = z`$n\,\vdots\,${d}$`;
+    const figA = SV(190, `<ellipse cx="170" cy="95" rx="155" ry="82" fill="${C.blue}" fill-opacity=".12" stroke="${C.blue}" stroke-width="2"/><ellipse cx="170" cy="115" rx="85" ry="48" fill="${C.amber}" fill-opacity=".28" stroke="${C.amber}" stroke-width="2"/>` + gT(170, 42, 'n chia hết cho ' + d, C.blue) + gT(170, 120, 'n chia hết cho ' + m, C.amber), 'Biểu đồ Ven');
+    return Q(z`Cho số tự nhiên $n$. Biết "nếu ${A} thì ${B}" là mệnh đề đúng. Phát biểu nào sau đây <b>đúng</b>?`,
+      `${A} là điều kiện đủ để ${B}`,
+      [[`${A} là điều kiện cần để ${B}`, `Trong $P\\Rightarrow Q$ thì $P$ là điều kiện <b>đủ</b>, $Q$ là điều kiện <b>cần</b>. Em đã đổi vai.`],
+       [`${B} là điều kiện đủ để ${A}`, `Số $${d}$ chia hết cho $${d}$ nhưng không chia hết cho $${m}$, nên chiều này sai.`],
+       [`${A} là điều kiện cần và đủ để ${B}`, `Cần và đủ phải đúng cả hai chiều. Chiều đảo sai, ví dụ $n=${d}$.`]],
+      [`$P\\Rightarrow Q$ đúng: $P$ là điều kiện đủ để có $Q$; $Q$ là điều kiện cần để có $P$.`, `Ở đây $P$: ${A}, $Q$: ${B}.`],
+      'Đầu mũi tên xuất phát là <b>đủ</b>, đầu mũi tên chỉ vào là <b>cần</b>.', { d, m }, { figA });
+  }});
+T({ id: 'mt5', tp: 'mt', ten: 'Đếm thiếu tập rỗng hoặc chính tập đó khi đếm tập con',
+  hoi: ['Đếm thiếu tập rỗng hoặc chính tập đó khi đếm tập con', 'Nhầm kí hiệu thuộc với kí hiệu tập con', 'Đếm lặp các phần tử giống nhau trong tập hợp'],
+  gen(r){
+    const n = r.goc ? 3 : r.pick([3, 5, 6]), a = 2 ** n;
+    const figA = buoc(Array.from({ length: Math.min(n, 3) }, (_, i) => `Phần tử thứ ${i + 1}: <b>lấy</b> hoặc <b>không lấy</b> (2 cách)`).concat(n > 3 ? ['... tương tự cho các phần tử còn lại'] : [], [`$2^{${n}}=${a}$ tập con`]), 'nhân');
+    return Q(z`Tập hợp $A$ có $${n}$ phần tử. Số tập hợp con của $A$ là`, `$${a}$`,
+      [[`$${a - 1}$`, 'Em quên tập rỗng $\\varnothing$ (hoặc quên chính tập $A$). Cả hai đều là tập con.'],
+       [`$${a - 2}$`, 'Em bỏ cả $\\varnothing$ và $A$. Đó chỉ là số tập con khác rỗng và khác $A$.'],
+       [`$${n * n}$`, `Số tập con là $2^n$, không phải $n^2$.`]],
+      [`Mỗi phần tử có 2 khả năng: thuộc hoặc không thuộc tập con.`, `Số tập con: $2^{${n}}=${a}$.`], 'Tập con đếm bằng $2^n$, đã gồm cả $\\varnothing$ và chính nó.', { n }, { figA });
+  }});
+T({ id: 'mt6', tp: 'mt', ten: 'Sai đầu mút khi lấy giao hai khoảng',
+  hoi: ['Sai đầu mút khi lấy giao hai khoảng', 'Lấy hiệu thay cho giao', 'Quên rằng tập rỗng là tập con của mọi tập'],
+  gen(r){
+    const a = r.goc ? -2 : r.int(-6, -1), c = a + (r.goc ? 3 : r.int(2, 3)), b = c + (r.goc ? 3 : r.int(2, 4)), d = b + (r.goc ? 2 : r.int(2, 3));
+    const rows = [{ lab: 'A', segs: [{ a, b, ia: true, ib: false }] }, { lab: 'B', segs: [{ a: c, b: d, ia: false, ib: true }], c: C.violet }];
+    const fig = trucKhoang(a - 2, d + 2, rows, [a, c, b, d]), figA = trucKhoang(a - 2, d + 2, rows.concat([{ lab: 'A∩B', segs: [{ a: c, b, ia: false, ib: false }], c: C.green }]), [a, c, b, d]);
+    return Q(z`Cho $A=[${a};\,${b})$ và $B=(${c};\,${d}]$. Tập $A\cap B$ là`, z`$(${c};\,${b})$`,
+      [[z`$[${c};\,${b}]$`, `$${c}\\notin B$ và $${b}\\notin A$, nên hai đầu mút đều không lấy.`],
+       [z`$[${a};\,${d}]$`, 'Đây là <b>hợp</b> $A\\cup B$. Giao chỉ lấy phần chung.'],
+       [z`$[${a};\,${c}]$`, 'Đây là $A\\setminus B$: phần thuộc $A$ mà không thuộc $B$.']],
+      [`Vẽ hai tập trên cùng một trục, lấy phần cả hai cùng phủ.`, `Xét từng đầu mút: $${c}$ không thuộc $B$, $${b}$ không thuộc $A$.`], 'Đầu mút chỉ được lấy khi thuộc <b>cả hai</b> tập.', { a, b, c, d }, { fig, figA });
+  }});
+T({ id: 'bp3', tp: 'bp', ten: 'Thấy dấu lớn hơn là chọn ngay phía trên đường thẳng',
+  hoi: ['Thấy dấu lớn hơn là chọn ngay phía trên đường thẳng', 'Lấy cả điểm trên bờ khi dấu không có bằng', 'Nhầm giao điểm của đường thẳng với hai trục'],
+  gen(r){
+    const k = r.goc ? 2 : r.int(2, 5), f = x => (x + k) / 2;
+    const figA = plot({ xmin: -k - 2, xmax: 6, ymin: -3, ymax: (6 + k) / 2 + 1, fills: [{ a: -k - 2, b: 6, f, g: () => -3, c: C.green }], curves: [{ f, dash: 1, lab: [3, (3 + k) / 2 + 1, 'd'] }], xl: [[-k, -k]], yl: [[k / 2, String(k / 2).replace('.', ',')]], pts: [{ x: 0, y: 0, c: C.green }] });
+    return Q(z`Miền nghiệm của bất phương trình $x-2y>-${k}$ là nửa mặt phẳng bờ $d:\,x-2y=-${k}$`, 'phía dưới $d$, chứa $O$, không kể $d$',
+      [['phía trên $d$, không chứa $O$, không kể $d$', `Thử $O(0;0)$: $0>-${k}$ đúng, nên $O$ thuộc miền nghiệm. Hệ số của $y$ âm nên dấu $>$ không có nghĩa là "phía trên".`],
+       ['phía dưới $d$, chứa $O$, kể cả $d$', 'Dấu $>$ không có bằng nên các điểm trên $d$ không là nghiệm.'],
+       ['phía trên $d$, không chứa $O$, kể cả $d$', 'Sai cả phía và bờ. Hãy thử điểm $O$ trước.']],
+      [`Thử $O(0;0)$: $0-0=0>-${k}$: đúng.`, `Miền nghiệm là nửa mặt phẳng chứa $O$; vì dấu $>$ nên không kể bờ.`], 'Luôn <b>thử một điểm</b> (thường là $O$), đừng đoán theo dấu.', { k }, { figA });
+  }});
+T({ id: 'bp4', tp: 'bp', ten: 'Dịch "không quá" thành dấu nhỏ hơn',
+  hoi: ['Dịch "không quá" thành dấu nhỏ hơn', 'Đổi chỗ đơn giá của hai loại hàng', 'Quên điều kiện x, y không âm'],
+  gen(r){
+    const a = r.goc ? 8 : r.int(5, 9), b = r.goc ? 5 : r.int(2, 4), M = r.goc ? 200 : 10 * r.int(12, 30);
+    const figA = plot({ xmin: -2, xmax: M / a + 4, ymin: -M / b * 0.1, ymax: M / b * 1.15, grid: false, fills: [{ a: 0, b: M / a, f: x => (M - a * x) / b, c: C.green }], curves: [{ f: x => (M - a * x) / b, a: 0, b: M / a }], texts: [[M / a, -M / b * 0.08, um(dv(M, a).replace('{,}', ',')).replace(/\\dfrac\{(\d+)\}\{(\d+)\}/, '$1/$2')]], yl: [[M / b, dvT(M / b)]] });
+    return Q(z`Bạn Lan mua $x$ quyển vở giá $${a}$ nghìn đồng và $y$ cái bút giá $${b}$ nghìn đồng, tổng số tiền <b>không quá</b> $${M}$ nghìn đồng. Bất phương trình mô tả đúng là`, z`$${a}x+${b}y\le ${M}$`,
+      [[z`$${a}x+${b}y<${M}$`, `"Không quá $${M}$" cho phép tiêu đúng $${M}$ nghìn, nên phải có dấu bằng.`],
+       [z`$${a}x+${b}y\ge ${M}$`, '"Không quá" nghĩa là nhỏ hơn hoặc bằng. Dấu $\\ge$ là "ít nhất".'],
+       [z`$${b}x+${a}y\le ${M}$`, 'Em đổi chỗ giá vở và giá bút.']],
+      [`Tiền vở $${a}x$, tiền bút $${b}y$.`, `Không quá $${M}$: $${a}x+${b}y\\le ${M}$.`], '"Không quá", "tối đa": $\\le$. "Ít nhất", "tối thiểu": $\\ge$.', { a, b, M }, { figA });
+  }});
+T({ id: 'hs4', tp: 'hs', ten: 'Quên loại giá trị làm mẫu bằng 0',
+  hoi: ['Quên loại giá trị làm mẫu bằng 0', 'Viết điều kiện của căn là lớn hơn 0', 'Quên điều kiện của căn khi đã có mẫu'],
+  gen(r){
+    const a = r.goc ? 1 : r.int(-5, 3), b = a + (r.goc ? 3 : r.int(1, 5));
+    const figA = trucKhoang(a - 2, b + 4, [{ lab: 'D', segs: [{ a, b: Infinity, ia: true }], bo: [b], c: C.green }], [a, b]);
+    return Q(z`Tập xác định của hàm số $y=\dfrac{\sqrt{${lin(a)}}}{${lin(b)}}$ là`, z`$[${a};\,+\infty)\setminus\{${b}\}$`,
+      [[z`$[${a};\,+\infty)$`, `Mới xét căn. Mẫu bằng $0$ khi $x=${b}$, phải loại.`],
+       [z`$\mathbb R\setminus\{${b}\}$`, `Mới xét mẫu. Biểu thức trong căn cần không âm: $x\\ge ${a}$.`],
+       [z`$(${a};\,+\infty)\setminus\{${b}\}$`, `Tại $x=${a}$ thì căn bằng $0$, vẫn xác định và mẫu khác $0$.`]],
+      [`Điều kiện: $${lin(a)}\\ge 0$ và $${lin(b)}\\ne 0$.`, `Suy ra $x\\ge ${a}$ và $x\\ne ${b}$.`], 'Đếm đủ: mỗi căn một điều kiện, mỗi mẫu một điều kiện.', { a, b }, { figA });
+  }});
+T({ id: 'hs5', tp: 'hs', ten: 'Sai dấu hoành độ đỉnh parabol',
+  hoi: ['Sai dấu hoành độ đỉnh parabol', 'Lấy đỉnh là giao điểm với trục tung', 'Đổi chỗ trục đối xứng với tung độ đỉnh'],
+  gen(r){
+    const p = r.goc ? 2 : r.nz(-4, 4), k = r.goc ? -3 : r.int(-5, 5), c = p * p + k, f = x => x * x - 2 * p * x + c;
+    const figA = plot({ xmin: Math.min(-1, p - 3.5), xmax: Math.max(1, p + 3.5), ymin: Math.min(-1, k - 2), ymax: Math.max(2, k + 8), ystep: 2, curves: [{ f }], guides: [[p, 0, p, k], [0, k, p, k]], pts: [{ x: p, y: k, t: 'I' }] });
+    return Q(z`Đỉnh của parabol $y=${poly([[1, 'x^2'], [-2 * p, 'x'], [c, '']])}$ là`, `$I(${p};\\,${k})$`,
+      [[`$I(${-p};\\,${f(-p)})$`, 'Hoành độ đỉnh là $-\\dfrac{b}{2a}$, em quên dấu trừ.'],
+       [`$I(${2 * p};\\,${f(2 * p)})$`, 'Em tính $-\\dfrac{b}{a}$, quên số $2$ ở mẫu.'],
+       [`$I(${-p};\\,${k})$`, 'Tung độ đúng nhưng hoành độ sai dấu: thử thay vào hàm số sẽ không ra tung độ này.']],
+      [`$x_I=-\\dfrac{b}{2a}=${p}$.`, `$y_I=f(${p})=${k}$.`], 'Tính $x_I$ xong thì <b>thay vào hàm</b> để lấy $y_I$.', { p, c }, { figA });
+  }});
+T({ id: 'hs6', tp: 'hs', ten: 'Lấy cả đường thẳng đi qua đỉnh khi đếm hai giao điểm',
+  hoi: ['Lấy cả đường thẳng đi qua đỉnh khi đếm hai giao điểm', 'Nhầm phía của đỉnh khi parabol quay lên', 'Quên đoạn đã cho của tham số'],
+  gen(r){
+    const p = r.goc ? 1 : r.int(-3, 3), k = r.goc ? -4 : r.nz(-6, 6), c = p * p + k, f = x => x * x - 2 * p * x + c;
+    const figA = plot({ xmin: p - 4, xmax: p + 4, ymin: k - 3, ymax: k + 9, ystep: 2, curves: [{ f }, { f: () => k + 4, c: C.green, lab: [p - 3.8, k + 5, '2 điểm'] }, { f: () => k, c: C.amber, lab: [p - 3.8, k + 0.8, '1 điểm'] }], pts: [{ x: p, y: k, t: 'I' }] });
+    return Q(z`Có bao nhiêu số nguyên $m\in[-10;10]$ để đường thẳng $y=m$ cắt parabol $y=${poly([[1, 'x^2'], [-2 * p, 'x'], [c, '']])}$ tại <b>hai</b> điểm phân biệt?`, `$${10 - k}$`,
+      [[`$${11 - k}$`, `Em lấy cả $m=${k}$: đường thẳng đi qua đỉnh chỉ có <b>một</b> điểm chung.`],
+       [`$${10 + k}$`, `Em lấy $m<${k}$. Parabol quay lên nên đường thẳng dưới đỉnh không cắt.`],
+       ['$21$', 'Không phải đường thẳng nào cũng cắt parabol: phải nằm trên đỉnh.']],
+      [`Đỉnh $I(${p};\\,${k})$, bề lõm quay lên.`, `Hai giao điểm khi $m>${k}$: $m\\in\\{${k + 1};\\dots;10\\}$, có $${10 - k}$ số.`], 'Vẽ nhanh parabol và một đường ngang: trên đỉnh 2 điểm, qua đỉnh 1, dưới đỉnh 0.', { p, c }, { figA });
+  }});
+T({ id: 'hs7', tp: 'hs', ten: 'Thay vào sai nhánh của hàm số cho bởi nhiều công thức',
+  hoi: ['Thay vào sai nhánh của hàm số cho bởi nhiều công thức', 'Quên tìm tập xác định của từng nhánh', 'Nhầm giá trị của hàm với nghiệm của phương trình'],
+  gen(r){
+    const a = r.goc ? 2 : r.int(1, 5), g = x => x <= a ? x * x + 1 : 2 * x - 7, ok = g(a) + g(a + 1);
+    const figA = plot({ xmin: a - 4, xmax: a + 5, ymin: -5, ymax: a * a + 4, ystep: Math.ceil((a * a + 9) / 10), curves: [{ f: x => x * x + 1, a: a - 4, b: a }, { f: x => 2 * x - 7, a, b: a + 5, c: C.violet }], pts: [{ x: a, y: g(a), c: C.blue }, { x: a + 1, y: g(a + 1), c: C.violet }] });
+    return Q(z`Cho $f(x)=x^2+1$ khi $x\le ${a}$, và $f(x)=2x-7$ khi $x>${a}$. Giá trị $f(${a})+f(${a + 1})$ bằng`, `$${ok}$`,
+      [[`$${a * a + 1 + (a + 1) ** 2 + 1}$`, `Vì $${a + 1}>${a}$ nên $f(${a + 1})$ phải tính bằng $2x-7$.`],
+       [`$${2 * a - 7 + 2 * a - 5}$`, `$x=${a}$ thuộc nhánh $x\\le ${a}$ nên $f(${a})$ tính bằng $x^2+1$.`],
+       [`$${2 * a - 7 + (a + 1) ** 2 + 1}$`, 'Em đổi ngược hai nhánh.']],
+      [`$f(${a})=${a}^2+1=${g(a)}$.`, `$f(${a + 1})=2\\cdot${a + 1}-7=${g(a + 1)}$.`, `Tổng: $${ok}$.`], 'Trước khi thay số, hỏi: số này thoả <b>điều kiện</b> của nhánh nào?', { a }, { figA });
+  }});
+T({ id: 'tk4', tp: 'tk', ten: 'Lấy trung bình các giá trị mà quên tần số',
+  hoi: ['Lấy trung bình các giá trị mà quên tần số', 'Nhầm trung bình với trung vị', 'Chia nhầm cho giá trị lớn nhất'],
+  gen(r){
+    const f = r.goc ? [2, 3, 6, 9] : [r.int(1, 3), r.int(2, 4), r.int(5, 7), r.int(8, 10)], x = [5, 6, 7, 8], n = f.reduce((s, v) => s + v), S = x.reduce((s, v, i) => s + v * f[i], 0);
+    const fig = hangSo(x, {}, f, 'Điểm (trong ô) và số bạn (dưới)');
+    return Q(z`Điểm kiểm tra của một nhóm: điểm $5,6,7,8$ có số bạn lần lượt là $${f.join(',\\ ')}$. Điểm trung bình là (làm tròn đến hàng phần trăm)`, `$${dv(Math.round(S / n * 100), 100)}$`,
+      [['$6{,}5$', 'Em lấy trung bình của $5,6,7,8$, bỏ quên mỗi điểm có bao nhiêu bạn.'],
+       [`$${dv(S, 4)}$`, `Em chia cho $4$ (số loại điểm). Phải chia cho tổng số bạn $n=${n}$.`],
+       [`$${dv(n, 4)}$`, 'Đây là trung bình số bạn mỗi loại điểm, không phải điểm trung bình.']],
+      [`$n=${f.join('+')}=${n}$.`, `$\\overline x=\\dfrac{5\\cdot${f[0]}+6\\cdot${f[1]}+7\\cdot${f[2]}+8\\cdot${f[3]}}{${n}}=\\dfrac{${S}}{${n}}\\approx${dv(Math.round(S / n * 100), 100)}$.`], 'Có bảng tần số thì <b>nhân giá trị với tần số</b>, chia cho tổng tần số.', { f }, { fig, ok: Math.abs(S / n - 6.5) > .02 });
+  }});
+T({ id: 'tk5', tp: 'tk', ten: 'Trả lời tần số lớn nhất thay cho mốt',
+  hoi: ['Trả lời tần số lớn nhất thay cho mốt', 'Nhầm mốt với giá trị lớn nhất', 'Nhầm mốt với trung vị'],
+  gen(r){
+    const x = [36, 37, 38, 39, 40], i = r.goc ? 2 : r.int(1, 3), f = x.map((_, j) => j === i ? (r.goc ? 15 : r.int(13, 18)) : r.int(3, 9));
+    const fig = hangSo(x, {}, f, 'Cỡ giày (ô) và số đôi bán được (dưới)');
+    const figA = hangSo(x, { [i]: C.green }, f, 'Mốt là cỡ giày bán nhiều nhất');
+    return Q(z`Một cửa hàng bán giày cỡ $36,37,38,39,40$ với số đôi tương ứng $${f.join(',\\ ')}$. Mốt của mẫu số liệu là`, `$${x[i]}$`,
+      [[`$${f[i]}$`, `$${f[i]}$ là <b>tần số</b> lớn nhất. Mốt là <b>giá trị</b> (cỡ giày) có tần số đó.`],
+       ['$40$', 'Đây là cỡ lớn nhất, không phải cỡ xuất hiện nhiều nhất.'],
+       [`$${f.reduce((s, v) => s + v)}$`, 'Đây là tổng số đôi bán được.']],
+      [`Tần số lớn nhất là $${f[i]}$.`, `Giá trị có tần số đó: cỡ $${x[i]}$.`], 'Mốt trả lời câu hỏi "<b>giá trị nào</b>", không phải "bao nhiêu lần".', { f }, { fig, figA });
+  }});
+T({ id: 'tk6', tp: 'tk', ten: 'Quy tròn đúng vào hàng của độ chính xác',
+  hoi: ['Quy tròn đúng vào hàng của độ chính xác', 'Nhầm sai số tuyệt đối với sai số tương đối', 'Quy tròn xuống dù chữ số kế tiếp từ 5 trở lên'],
+  gen(r){
+    const d = r.goc ? 200 : r.pick([200, 300, 400]), N = r.goc ? 1745248 : 17e5 + r.int(41, 49) * 1000 + r.int(151, 449), rd = u => Math.round(N / u) * u, fm = v => String(v).replace(/\B(?=(\d{3})+(?!\d))/g, z`\,`);
+    const figA = buoc([`Độ chính xác $d=${d}$: chữ số khác $0$ ở hàng <b>trăm</b>`, `Quy tròn ở hàng lớn hơn một bậc: hàng <b>nghìn</b>`, `$${fm(N)}\\approx ${fm(rd(1000))}$`]);
+    return Q(z`Cho số gần đúng $a=${fm(N)}$ với độ chính xác $d=${d}$. Số quy tròn của $a$ là`, `$${fm(rd(1000))}$`,
+      [[`$${fm(rd(100))}$`, 'Em quy tròn đúng vào hàng trăm của $d$. Phải quy tròn ở hàng <b>lớn hơn</b>, tức hàng nghìn.'],
+       [`$${fm(rd(10000))}$`, 'Em quy tròn quá thô, lên tận hàng chục nghìn.'],
+       [`$${fm(N - d)}$`, 'Quy tròn không phải lấy $a-d$.']],
+      [`$d=${d}$ thuộc hàng trăm nên quy tròn $a$ đến hàng nghìn.`, `Được $${fm(rd(1000))}$.`], '$d$ ở hàng nào thì quy tròn ở <b>hàng liền trên</b>.', { N, d }, { figA });
+  }});
+T({ id: 'tk7', tp: 'tk', ten: 'Lấy khoảng tứ phân vị mà quên nhân 1,5 khi tìm giá trị bất thường',
+  hoi: ['Lấy khoảng tứ phân vị mà quên nhân 1,5 khi tìm giá trị bất thường', 'Nhầm khoảng tứ phân vị với khoảng biến thiên', 'Chỉ xét giá trị bất thường ở phía lớn'],
+  gen(r){
+    const q1 = r.goc ? 20 : r.int(20, 30), D = r.goc ? 10 : r.pick([8, 10, 12]), q3 = q1 + D, hi = q3 + 1.5 * D, lo = q1 - 1.5 * D, v = hi + 2;
+    const xa = lo - 4, xb = hi + 6, X = t => 20 + 300 * (t - xa) / (xb - xa);
+    const figA = SV(110, `<line x1="10" y1="55" x2="330" y2="55" stroke="currentColor"/>` + gO(X(q1), 40, X(q3) - X(q1), 30, C.blue, .2) + [lo, hi].map(t => `<line x1="${X(t)}" y1="30" x2="${X(t)}" y2="80" stroke="${C.red}" stroke-width="2" stroke-dasharray="4 3"/>` + gT(X(t), 96, dvT(t), C.red)).join('') + gT(X(q1), 32, 'Q₁', C.blue) + gT(X(q3), 32, 'Q₃', C.blue) + gC(X(v), 55, 5, C.red), 'Biểu đồ hộp');
+    return Q(z`Một mẫu số liệu có $Q_1=${q1}$, $Q_3=${q3}$. Giá trị nào sau đây là giá trị <b>bất thường</b>?`, `$${v}$`,
+      [[`$${q3 + D + 1}$`, `Em so với $Q_3+\\Delta_Q=${q3 + D}$. Ngưỡng đúng là $Q_3+1{,}5\\Delta_Q=${dvT(hi)}$.`],
+       [`$${q3 + 2}$`, 'Lớn hơn $Q_3$ chưa phải bất thường.'],
+       [`$${q1 - D - 1}$`, `Ngưỡng dưới là $Q_1-1{,}5\\Delta_Q=${dvT(lo)}$, số này vẫn nằm trên ngưỡng.`]],
+      [`$\\Delta_Q=${D}$.`, `Bất thường khi $x>${dvT(hi)}$ hoặc $x<${dvT(lo)}$.`], 'Hàng rào là $1{,}5$ lần khoảng tứ phân vị, tính từ $Q_1$ và $Q_3$.', { q1, q3 }, { figA });
+  }});
+T({ id: 'tk8', tp: 'tk', ten: 'Lấy số cuối trừ số đầu khi mẫu chưa sắp xếp',
+  hoi: ['Lấy số cuối trừ số đầu khi mẫu chưa sắp xếp', 'Nhầm khoảng biến thiên với khoảng tứ phân vị', 'Lấy số lớn nhất làm khoảng biến thiên'],
+  gen(r){
+    const x = r.goc ? [12, 7, 19, 5, 15, 10] : r.shuffle(Array.from({ length: 25 }, (_, i) => i + 4)).slice(0, 6), mx = Math.max(...x), mn = Math.min(...x), R = mx - mn;
+    const fig = hangSo(x), figA = hangSo(x, { [x.indexOf(mx)]: C.red, [x.indexOf(mn)]: C.green }, [], 'Đỏ: lớn nhất, xanh: nhỏ nhất');
+    return Q(z`Khoảng biến thiên của mẫu số liệu $${x.join(';\\ ')}$ là`, `$${R}$`,
+      [[`$${Math.abs(x[5] - x[0])}$`, 'Em lấy số cuối trừ số đầu khi mẫu <b>chưa sắp xếp</b>.'],
+       [`$${mx}$`, 'Đó là giá trị lớn nhất, còn phải trừ giá trị nhỏ nhất.'],
+       [`$${mx + mn}$`, 'Khoảng biến thiên là <b>hiệu</b>, không phải tổng.']],
+      [`Lớn nhất $${mx}$, nhỏ nhất $${mn}$.`, `$R=${mx}-${mn}=${R}$.`], 'Tìm số lớn nhất và nhỏ nhất trên cả mẫu, đừng nhìn vị trí đầu cuối.', { x }, { fig, figA });
+  }});
+T({ id: 'dt3', tp: 'dt', ten: 'Lấy khoảng ngoài hai nghiệm khi tam thức cần âm',
+  hoi: ['Lấy khoảng ngoài hai nghiệm khi tam thức cần âm', 'Lấy cả hai nghiệm khi bất phương trình không có dấu bằng', 'Đổi dấu hai nghiệm của tam thức'],
+  gen(r){
+    const a = r.goc ? 1 : r.int(-5, 2), b = a + (r.goc ? 4 : r.int(2, 6));
+    const figA = xetDau(['-∞', a, b, '+∞'], [1, -1, 1]);
+    return Q(z`Tập nghiệm của bất phương trình $${poly([[1, 'x^2'], [-(a + b), 'x'], [a * b, '']])}<0$ là`, z`$(${a};\,${b})$`,
+      [[z`$(-\infty;\,${a})\cup(${b};\,+\infty)$`, 'Ngoài hai nghiệm tam thức <b>cùng dấu</b> với $a=1$, tức là dương.'],
+       [z`$[${a};\,${b}]$`, 'Tại hai nghiệm tam thức bằng $0$, không thoả $<0$.'],
+       [z`$(${-b};\,${-a})$`, 'Em đổi dấu hai nghiệm. Thay thử vào tam thức để kiểm.']],
+      [`Nghiệm: $x=${a}$, $x=${b}$.`, `$a=1>0$: tam thức âm ở <b>trong</b> khoảng hai nghiệm.`], '"Trong trái, ngoài cùng".', { a, b }, { figA, ok: a + b !== 0 });
+  }});
+T({ id: 'dt4', tp: 'dt', ten: 'Nhận cả giá trị làm mẫu bằng 0',
+  hoi: ['Nhận cả giá trị làm mẫu bằng 0', 'Nhân chéo mà không xét dấu của mẫu', 'Loại cả nghiệm của tử khi có dấu bằng'],
+  gen(r){
+    const a = r.goc ? -1 : r.int(-5, 1), b = a + (r.goc ? 4 : r.int(2, 6));
+    const figA = xetDau(['-∞', a, b, '+∞'], [1, -1, 1], 'P(x)');
+    return Q(z`Tập nghiệm của bất phương trình $\dfrac{${lin(a)}}{${lin(b)}}\le 0$ là`, z`$[${a};\,${b})$`,
+      [[z`$[${a};\,${b}]$`, `$x=${b}$ làm mẫu bằng $0$, biểu thức không xác định.`],
+       [z`$(${a};\,${b})$`, `$x=${a}$ làm tử bằng $0$, thoả $\\le 0$, phải lấy.`],
+       [z`$(-\infty;\,${a}]\cup(${b};\,+\infty)$`, 'Đây là nơi biểu thức không âm, ngược yêu cầu.']],
+      [`Tử bằng $0$ tại $${a}$, mẫu bằng $0$ tại $${b}$.`, `Xét dấu: âm giữa hai số. Lấy nghiệm tử, bỏ nghiệm mẫu.`], 'Dấu $\\le$ chỉ lấy bằng ở <b>tử</b>, không bao giờ ở mẫu.', { a, b }, { figA });
+  }});
+T({ id: 'dt5', tp: 'dt', ten: 'Lấy cả dấu bằng khi tam thức phải luôn dương',
+  hoi: ['Lấy cả dấu bằng khi tam thức phải luôn dương', 'Quên xét trường hợp hệ số a bằng 0', 'Lấy biệt thức dương thay vì âm'],
+  gen(r){
+    const t = r.goc ? 3 : r.int(3, 6), k = t * (t - 1), N = 2 * t - 2;
+    const figA = trucNguyen(1 - t - 3, t + 3, v => v > 1 - t && v < t, [1 - t, t], [1 - t, t]);
+    return Q(z`Có bao nhiêu số nguyên $m$ để $x^2-2mx+m+${k}>0$ với mọi $x\in\mathbb R$?`, `$${N}$`,
+      [[`$${2 * t}$`, `Em cho $\\Delta'\\le 0$. Khi $\\Delta'=0$ tam thức bằng $0$ tại một điểm, không còn "lớn hơn $0$".`],
+       [`$${N + 1}$`, `Em lấy thêm một đầu mút. Cả $m=${1 - t}$ và $m=${t}$ đều cho $\\Delta'=0$.`],
+       ['Vô số', `Em giải $\\Delta'>0$, ngược điều kiện.`]],
+      [`Cần $\\Delta'=m^2-m-${k}<0$.`, `$\\Leftrightarrow ${1 - t}<m<${t}$, có $${N}$ số nguyên.`], 'Luôn dương: $a>0$ và $\\Delta<0$. "Không âm" mới lấy $\\Delta\\le 0$.', { k }, { figA });
+  }});
+T({ id: 'pc3', tp: 'pt', ten: 'Quên điều kiện biểu thức trong căn không âm',
+  hoi: ['Quên điều kiện biểu thức trong căn không âm', 'Bình phương thiếu hạng tử giữa', 'Loại nhầm nghiệm âm dù thoả điều kiện'],
+  gen(r){
+    const e = r.goc ? 1 : r.int(-3, 3), a = -e - (r.goc ? 2 : r.int(1, 3)), b = -e + (r.goc ? 3 : r.int(1, 4));
+    const f = poly([[1, 'x^2'], [1 - a - b, 'x'], [a * b + e, '']]), g = lin(-e);
+    const figA = trucKhoang(a - 2, b + 2, [{ lab: 'g≥0', segs: [{ a: -e, b: Infinity, ia: true }], bo: [a], c: C.green }], [a, -e, b].filter((v, i, s) => s.indexOf(v) === i));
+    return Q(z`Tập nghiệm của phương trình $\sqrt{${f}}=\sqrt{${g}}$ là`, z`$\{${b}\}$`,
+      [[z`$\{${a};\,${b}\}$`, `Tại $x=${a}$ thì $${g}=${a + e}<0$, căn không xác định. Phải thử lại.`],
+       [z`$\{${a}\}$`, `Em giữ nhầm nghiệm: $x=${a}$ làm biểu thức trong căn âm.`],
+       [z`$\varnothing$`, `$x=${b}$ thoả điều kiện ($${g}=${b + e}\\ge 0$) nên vẫn là nghiệm.`]],
+      [`Bình phương: $${f}=${g}\\Leftrightarrow x=${a}$ hoặc $x=${b}$.`, `Điều kiện $${g}\\ge 0\\Leftrightarrow x\\ge ${-e}$: nhận $${b}$, loại $${a}$.`], 'Giải $\\sqrt f=\\sqrt g$: bình phương xong <b>thay lại</b> vào $g\\ge 0$.', { a, b, e }, { figA });
+  }});
+T({ id: 'pc4', tp: 'pt', ten: 'Nhận cả nghiệm nằm ngoài điều kiện của căn',
+  hoi: ['Nhận cả nghiệm nằm ngoài điều kiện của căn', 'Chia hai vế cho căn làm mất nghiệm', 'Viết điều kiện của căn là lớn hơn 0'],
+  gen(r){
+    const a = r.goc ? 1 : r.int(-5, 3), b = a + (r.goc ? 3 : r.int(1, 5));
+    const figA = trucKhoang(a - 2, b + 3, [{ lab: 'ĐK', segs: [{ a: b, b: Infinity, ia: true }], bo: [a], c: C.green }], [a, b]);
+    return Q(z`Tập nghiệm của phương trình $(${lin(a)})\sqrt{${lin(b)}}=0$ là`, z`$\{${b}\}$`,
+      [[z`$\{${a};\,${b}\}$`, `$x=${a}$ làm $${lin(b)}<0$: căn không xác định.`],
+       [z`$\{${a}\}$`, `$x=${a}$ nằm ngoài điều kiện $x\\ge ${b}$.`],
+       [z`$\varnothing$`, `Tại $x=${b}$ căn bằng $0$ nên phương trình đúng.`]],
+      [`Điều kiện: $x\\ge ${b}$.`, `Tích bằng $0$: $x=${a}$ (loại) hoặc $x=${b}$ (nhận).`], 'Phương trình tích có căn: đặt điều kiện <b>trước</b>, rồi mới cho từng thừa số bằng $0$.', { a, b }, { figA });
+  }});
+T({ id: 'th4', tp: 'th', ten: 'Xếp bàn tròn mà đếm như xếp hàng ngang',
+  hoi: ['Xếp bàn tròn mà đếm như xếp hàng ngang', 'Coi hai cách lật ngược bàn là một', 'Cố định hai người thay vì một'],
+  gen(r){
+    const n = r.goc ? 6 : r.int(5, 7), a = fact(n - 1);
+    const figA = SV(200, gC(170, 100, 58, C.amber, .2) + Array.from({ length: n }, (_, i) => { const t = 2 * Math.PI * i / n - Math.PI / 2, x = 170 + 80 * Math.cos(t), y = 100 + 80 * Math.sin(t); return gC(r1(x), r1(y), 13, i ? C.blue : C.red, .25) + gT(r1(x), r1(y) + 5, i ? String(i + 1) : '★', i ? C.blue : C.red); }).join('') + gT(170, 105, 'cố định ★', C.red), 'Bàn tròn');
+    return Q(z`Có bao nhiêu cách xếp $${n}$ người ngồi quanh một bàn tròn (hai cách xếp chỉ khác nhau một phép xoay là một)?`, `$${a}$`,
+      [[`$${fact(n)}$`, `$${n}!$ là xếp hàng ngang. Quanh bàn tròn, xoay $${n}$ vị trí cho cùng một cách ngồi.`],
+       [`$${a / 2}$`, 'Lật ngược chiều chỉ coi là một khi xâu vòng hạt. Người ngồi bàn thì trái phải khác nhau.'],
+       [`$${fact(n - 2)}$`, 'Chỉ được cố định <b>một</b> người để khử phép xoay.']],
+      [`Cố định một người, xếp $${n - 1}$ người còn lại.`, `$(${n}-1)!=${a}$.`], 'Bàn tròn: $(n-1)!$. Hàng ngang: $n!$.', { n }, { figA });
+  }});
+T({ id: 'th5', tp: 'th', ten: 'Coi các vật giống nhau là khác nhau khi xếp hàng',
+  hoi: ['Coi các vật giống nhau là khác nhau khi xếp hàng', 'Nhân giai thừa của hai nhóm', 'Quên chia cho giai thừa của nhóm thứ hai'],
+  gen(r){
+    const a = r.goc ? 3 : r.int(3, 4), b = r.goc ? 2 : r.int(2, 3), n = a + b, ok = Cn(n, a);
+    const figA = SV(70, Array.from({ length: n }, (_, i) => gC(170 - (n - 1) * 19 + i * 38, 32, 15, i < a ? C.red : C.blue, .75)).join('') + gT(170, 66, 'chỉ cần chọn chỗ cho bi đỏ'), 'Hàng bi');
+    return Q(z`Xếp $${a}$ viên bi đỏ <b>giống nhau</b> và $${b}$ viên bi xanh <b>giống nhau</b> thành một hàng. Có bao nhiêu cách xếp?`, `$${ok}$`,
+      [[`$${fact(n)}$`, 'Đổi chỗ hai viên cùng màu không tạo cách xếp mới.'],
+       [`$${fact(a) * fact(b)}$`, 'Đó là số cách đổi chỗ trong nội bộ từng màu, chính là phần phải <b>chia</b> đi.'],
+       [`$${fact(n) / fact(a)}$`, 'Mới khử lặp cho bi đỏ, còn bi xanh.']],
+      [`Chọn $${a}$ vị trí trong $${n}$ cho bi đỏ, còn lại cho bi xanh.`, `$C_{${n}}^{${a}}=${ok}$.`], 'Vật giống nhau: chọn <b>vị trí</b>, đừng hoán vị.', { a, b }, { figA });
+  }});
+T({ id: 'th6', tp: 'th', ten: 'Quên loại bộ ba điểm thẳng hàng khi đếm tam giác',
+  hoi: ['Quên loại bộ ba điểm thẳng hàng khi đếm tam giác', 'Chỉ đếm tam giác có đáy trên một đường thẳng', 'Mới loại điểm thẳng hàng trên một đường'],
+  gen(r){
+    const m = r.goc ? 5 : r.int(4, 6), n = r.goc ? 4 : r.int(3, 5), ok = Cn(m + n, 3) - Cn(m, 3) - Cn(n, 3);
+    const hang = (k, y, c) => Array.from({ length: k }, (_, i) => gC(50 + i * 250 / (k - 1), y, 6, c)).join('') + `<line x1="20" y1="${y}" x2="320" y2="${y}" stroke="currentColor" stroke-width="1.6"/>`;
+    const fig = SV(140, hang(m, 30, C.blue) + hang(n, 112, C.red) + gT(14, 24, 'a') + gT(14, 106, 'b'), 'Hai đường thẳng song song');
+    return Q(z`Trên đường thẳng $a$ có $${m}$ điểm, trên đường thẳng $b\parallel a$ có $${n}$ điểm. Số tam giác có đỉnh lấy từ các điểm này là`, `$${ok}$`,
+      [[`$${Cn(m + n, 3)}$`, 'Ba điểm cùng nằm trên một đường thẳng không tạo tam giác.'],
+       [`$${Cn(m, 2) * n}$`, 'Mới đếm tam giác có 2 đỉnh trên $a$. Còn loại 2 đỉnh trên $b$.'],
+       [`$${Cn(m + n, 3) - Cn(m, 3)}$`, 'Còn phải trừ các bộ ba trên $b$.']],
+      [`Chọn 3 điểm bất kì: $C_{${m + n}}^3$.`, `Trừ bộ thẳng hàng: $C_{${m}}^3+C_{${n}}^3$. Kết quả $${ok}$.`], 'Đếm tam giác: lấy tất cả rồi <b>trừ thẳng hàng</b> trên mọi đường.', { m, n }, { fig });
+  }});
+T({ id: 'th7', tp: 'th', ten: 'Nhầm quy tắc cộng với quy tắc nhân',
+  hoi: ['Nhầm quy tắc cộng với quy tắc nhân', 'Quên đường đi thẳng không qua B', 'Nhân cả đường đi thẳng vào tích'],
+  gen(r){
+    const a = r.goc ? 3 : r.int(3, 5), b = r.goc ? 4 : r.int(3, 6), c = r.goc ? 2 : r.int(2, 3), ok = a * b + c;
+    const fig = SV(150, `<path d="M40 70 Q105 20 170 70 M40 70 Q105 120 170 70 M170 70 Q235 20 300 70 M170 70 Q235 120 300 70" fill="none" stroke="${C.blue}" stroke-width="2.4"/><path d="M40 70 Q170 190 300 70" fill="none" stroke="${C.red}" stroke-width="2.4"/>` + gC(40, 70, 7, C.green) + gC(170, 70, 7, C.green) + gC(300, 70, 7, C.green) + gT(30, 60, 'A') + gT(170, 58, 'B') + gT(310, 60, 'C') + gT(105, 76, a + ' đường', C.blue) + gT(235, 76, b + ' đường', C.blue) + gT(170, 146, c + ' đường thẳng', C.red), 'Sơ đồ đường đi');
+    return Q(z`Từ $A$ đến $B$ có $${a}$ con đường, từ $B$ đến $C$ có $${b}$ con đường, ngoài ra có $${c}$ con đường đi từ $A$ đến $C$ không qua $B$. Số cách đi từ $A$ đến $C$ là`, `$${ok}$`,
+      [[`$${a + b + c}$`, 'Đi qua $B$ phải đi <b>liên tiếp</b> hai chặng nên nhân, không cộng.'],
+       [`$${a * b * c}$`, 'Đường thẳng là một <b>phương án khác</b>, phải cộng, không nhân.'],
+       [`$${a * b}$`, 'Quên các đường đi thẳng.']],
+      [`Qua $B$: $${a}\\cdot${b}=${a * b}$ cách.`, `Không qua $B$: $${c}$ cách. Tổng $${ok}$.`], '"Rồi" thì nhân, "hoặc" thì cộng.', { a, b, c }, { fig });
+  }});
+T({ id: 'th8', tp: 'th', ten: 'Bỏ quên dấu trừ trong khai triển nhị thức',
+  hoi: ['Bỏ quên dấu trừ trong khai triển nhị thức', 'Quên lũy thừa của số hạng thứ nhất', 'Quên hệ số tổ hợp'],
+  gen(r){
+    const a = r.goc ? 2 : r.pick([2, 3]), b = r.goc ? 3 : r.pick([2, 3]), n = r.goc ? 4 : r.pick([4, 5]), k = n === 4 ? (r.goc ? 3 : r.pick([1, 3])) : 3, ok = Cn(n, k) * a ** (n - k) * (-b) ** k;
+    const figA = buoc([`Số hạng chứa $x^{${k}}$: $C_{${n}}^{${k}}\\,${a}^{${n - k}}(-${b}x)^{${k}}$`, `$=${Cn(n, k)}\\cdot${a ** (n - k)}\\cdot(${(-b) ** k})\\,x^{${k}}$`, `Hệ số: $${ok}$`]);
+    return Q(z`Hệ số của $x^{${k}}$ trong khai triển $(${a}-${b}x)^{${n}}$ là`, `$${ok}$`,
+      [[`$${-ok}$`, `$(-${b})^{${k}}$ mang dấu âm vì mũ lẻ.`],
+       [`$${Cn(n, k) * (-b) ** k}$`, `Còn thiếu $${a}^{${n - k}}$.`],
+       [`$${a ** (n - k) * (-b) ** k}$`, `Còn thiếu hệ số $C_{${n}}^{${k}}$.`]],
+      [`Số hạng tổng quát $C_{${n}}^k\\,${a}^{${n}-k}(-${b})^kx^k$.`, `Cho $k=${k}$ được hệ số $${ok}$.`], 'Viết số hạng thứ hai <b>kèm dấu</b> trong ngoặc: $(-bx)^k$.', { a, b, n, k }, { figA });
+  }});
+T({ id: 'th9', tp: 'th', ten: 'Lấy 2 mũ n làm tổng hệ số',
+  hoi: ['Lấy 2 mũ n làm tổng hệ số', 'Cho x bằng 1 nhưng bỏ dấu trừ', 'Nhầm tổng hệ số với hệ số tự do'],
+  gen(r){
+    const a = r.goc ? 4 : r.pick([4, 5]), b = r.goc ? 1 : r.pick([1, 2]), n = r.goc ? 4 : r.pick([4, 5]), ok = (a - b) ** n;
+    const figA = SV(150, [0, 1, 2, 3, 4].map(i => Array.from({ length: i + 1 }, (_, j) => gC(170 - i * 19 + j * 38, 20 + i * 28, 13, i === n ? C.amber : C.blue, .15) + gT(170 - i * 19 + j * 38, 25 + i * 28, String(Cn(i, j)))).join('')).join(''), 'Tam giác Pascal');
+    return Q(z`Tổng tất cả các hệ số trong khai triển $(${a}x-${b})^{${n}}$ là`, `$${ok}$`,
+      [[`$${2 ** n}$`, `$2^n$ là tổng của riêng các $C_n^k$, chỉ đúng cho $(1+x)^n$.`],
+       [`$${(a + b) ** n}$`, `Cho $x=1$ được $(${a}-${b})^{${n}}$, giữ nguyên dấu trừ.`],
+       [`$${(-b) ** n}$`, 'Đó là hệ số tự do (cho $x=0$).']],
+      [`Tổng hệ số là giá trị của đa thức tại $x=1$.`, `$(${a}-${b})^{${n}}=${ok}$.`], 'Tổng hệ số: thay $x=1$. Hệ số tự do: thay $x=0$.', { a, b, n }, { figA, ok: a - b !== 2 });
+  }});
+T({ id: 'xs4', tp: 'xs', ten: 'Coi các tổng của hai xúc xắc là đồng khả năng',
+  hoi: ['Coi các tổng của hai xúc xắc là đồng khả năng', 'Không phân biệt hai con xúc xắc', 'Lấy không gian mẫu là 12'],
+  gen(r){
+    const s = r.goc ? 7 : r.int(5, 8), k = 6 - Math.abs(s - 7);
+    const figA = SV(206, [1, 2, 3, 4, 5, 6].map(i => gT(56 + i * 34, 16, String(i), C.blue) + gT(56, 16 + i * 30, String(i), C.violet) + [1, 2, 3, 4, 5, 6].map(j => gO(41 + j * 34, i * 30, 30, 26, i + j === s ? C.red : C.blue, i + j === s ? .35 : .06) + gT(56 + j * 34, 18 + i * 30, String(i + j))).join('')).join(''), 'Bảng 36 kết quả');
+    return Q(z`Gieo hai con xúc xắc cân đối. Xác suất để tổng số chấm bằng $${s}$ là`, `$${ft(F(k, 36))}$`,
+      [[z`$\dfrac{1}{11}$`, 'Có 11 tổng từ 2 đến 12 nhưng chúng <b>không</b> đồng khả năng.'],
+       [`$${ft(F(Math.ceil(k / 2), 21))}$`, 'Em coi $(1;6)$ và $(6;1)$ là một. Hai con xúc xắc khác nhau, $n(\\Omega)=36$.'],
+       [`$${ft(F(k, 12))}$`, '$n(\\Omega)=6\\cdot 6=36$, không phải $6+6$.']],
+      [`$n(\\Omega)=36$.`, `Có $${k}$ cặp cho tổng $${s}$. $P=${ft(F(k, 36))}$.`], 'Hai con xúc xắc: kẻ bảng $6\\times6$.', { s }, { figA });
+  }});
+T({ id: 'xs5', tp: 'xs', ten: 'Đếm thiếu trường hợp khi hỏi "ít nhất một"',
+  hoi: ['Đếm thiếu trường hợp khi hỏi "ít nhất một"', 'Lấy xác suất của biến cố đối làm đáp số', 'Nghĩ xác suất không đổi theo số lần tung'],
+  gen(r){
+    const n = r.goc ? 3 : r.int(3, 5), N = 2 ** n;
+    const figA = buoc([`Biến cố đối: <b>cả ${n} lần đều sấp</b> (1 kết quả)`, `$P=1-\\dfrac{1}{${N}}=${ft(F(N - 1, N))}$`], 'lấy phần bù');
+    return Q(z`Tung một đồng xu cân đối $${n}$ lần. Xác suất để có <b>ít nhất một</b> lần ngửa là`, `$${ft(F(N - 1, N))}$`,
+      [[`$${ft(F(n, N))}$`, 'Đó là xác suất có <b>đúng</b> một lần ngửa.'],
+       [`$${ft(F(1, N))}$`, 'Đó là xác suất của biến cố đối, còn phải lấy $1$ trừ.'],
+       [z`$\dfrac12$`, 'Đó là xác suất ngửa trong <b>một</b> lần tung.']],
+      [`$n(\\Omega)=2^{${n}}=${N}$.`, `Đối của "ít nhất một ngửa" là "toàn sấp": $P=1-\\dfrac1{${N}}$.`], 'Thấy "ít nhất một": nghĩ ngay đến <b>biến cố đối</b>.', { n }, { figA });
+  }});
+T({ id: 'xs6', tp: 'xs', ten: 'Mỗi đường kính chỉ tính một tam giác vuông',
+  hoi: ['Mỗi đường kính chỉ tính một tam giác vuông', 'Đếm mỗi tam giác vuông hai lần', 'Không gian mẫu tính cả thứ tự chọn đỉnh'],
+  gen(r){
+    const m = r.goc ? 5 : r.int(5, 7), N = 2 * m, T3 = Cn(N, 3), k = m * (N - 2);
+    const P = i => [r1(170 + 85 * Math.cos(2 * Math.PI * i / N)), r1(105 - 85 * Math.sin(2 * Math.PI * i / N))];
+    const figA = SV(210, `<circle cx="170" cy="105" r="85" fill="none" stroke="currentColor" stroke-opacity=".35"/><polygon points="${[0, m, 2].map(i => P(i).join(',')).join(' ')}" fill="${C.amber}" fill-opacity=".3" stroke="${C.amber}" stroke-width="2"/><line x1="${P(0)[0]}" y1="${P(0)[1]}" x2="${P(m)[0]}" y2="${P(m)[1]}" stroke="${C.red}" stroke-width="3"/>` + Array.from({ length: N }, (_, i) => gC(P(i)[0], P(i)[1], 5, C.blue)).join(''), 'Đa giác nội tiếp đường tròn');
+    return Q(z`Chọn ngẫu nhiên $3$ đỉnh của một đa giác đều $${N}$ đỉnh. Xác suất để được tam giác vuông là`, `$${ft(F(k, T3))}$`,
+      [[`$${ft(F(m, T3))}$`, `Mỗi đường kính ghép được với $${N - 2}$ đỉnh còn lại, không phải một.`],
+       [`$${ft(F(2 * k, T3))}$`, `Có $${m}$ đường kính chứ không phải $${N}$.`],
+       [`$${ft(F(k, N * (N - 1) * (N - 2)))}$`, 'Chọn 3 đỉnh không kể thứ tự, dùng tổ hợp $C$.']],
+      [`$n(\\Omega)=C_{${N}}^3=${T3}$.`, `Tam giác vuông có cạnh huyền là đường kính: $${m}\\cdot${N - 2}=${k}$.`, `$P=${ft(F(k, T3))}$.`], 'Tam giác nội tiếp vuông khi có một cạnh là <b>đường kính</b>.', { m }, { figA });
+  }});
+T({ id: 'hl4', tp: 'hl', ten: 'Lấy cos của góc tù mang dấu dương',
+  hoi: ['Lấy cos của góc tù mang dấu dương', 'Tính cos bằng 1 trừ sin', 'Quên khai căn sau khi tính bình phương cos'],
+  gen(r){
+    const [s, c, h] = r.goc ? [3, 4, 5] : r.pick([[3, 4, 5], [4, 3, 5], [5, 12, 13], [8, 15, 17]]);
+    const figA = hinhPhang({ pts: { O: [0, 0], A: [1.15, 0], B: [-1.15, 0], M: [-c / h, s / h] }, H: 190, segs: [['B', 'A', { w: 1.4 }], ['O', 'M', { c: C.red, w: 2.6 }], ['M', [-c / h, 0], { d: 1, w: 1.4 }]], arc: [['O', 'A', 'M', C.amber, 'α', 20, 12]], extra: (X, Y, k) => `<path d="M${X(1)} ${Y(0)} A${k} ${k} 0 0 0 ${X(-1)} ${Y(0)}" fill="none" stroke="${C.blue}" stroke-width="2"/>`, an: ['A', 'B'], lab: { O: [0, 17] }, txt: [[-c / h, -0.13, 'cos α < 0', C.red]] });
+    return Q(z`Cho góc $\alpha$ <b>tù</b> có $\sin\alpha=\dfrac{${s}}{${h}}$. Giá trị $\cos\alpha$ bằng`, z`$-\dfrac{${c}}{${h}}$`,
+      [[z`$\dfrac{${c}}{${h}}$`, 'Góc tù thì $\\cos\\alpha<0$.'],
+       [`$${ft(F(h - s, h))}$`, '$\\cos\\alpha\\ne 1-\\sin\\alpha$. Công thức đúng là $\\sin^2\\alpha+\\cos^2\\alpha=1$.'],
+       [`$${ft(F(-c * c, h * h))}$`, 'Đó là $-\\cos^2\\alpha$, còn phải khai căn.']],
+      [`$\\cos^2\\alpha=1-\\sin^2\\alpha=\\dfrac{${c * c}}{${h * h}}$.`, `$\\alpha$ tù nên $\\cos\\alpha=-\\dfrac{${c}}{${h}}$.`], 'Góc tù: $\\sin>0$ còn $\\cos, \\tan, \\cot<0$.', { s, h }, { figA });
+  }});
+T({ id: 'hl5', tp: 'hl', ten: 'Dùng chu vi thay cho nửa chu vi khi tính bán kính nội tiếp',
+  hoi: ['Dùng chu vi thay cho nửa chu vi khi tính bán kính nội tiếp', 'Nhầm bán kính ngoại tiếp với bán kính nội tiếp', 'Đảo ngược tử và mẫu của công thức S = pr'],
+  gen(r){
+    const [a, b, c] = r.goc ? [13, 14, 15] : r.pick([[13, 14, 15], [5, 12, 13], [6, 8, 10], [9, 10, 17], [7, 15, 20]]), p = (a + b + c) / 2, S = Math.round(Math.sqrt(p * (p - a) * (p - b) * (p - c))), rr = S / p;
+    const Ax = (b * b + c * c - a * a) / (2 * c), Ay = Math.sqrt(b * b - Ax * Ax), I = [(a * 0 + b * c + c * Ax) / (2 * p), c * Ay / (2 * p)];
+    const figA = hinhPhang({ pts: { B: [c, 0], A: [0, 0], C: [Ax, Ay] }, H: 200, segs: [['A', 'B'], ['B', 'C'], ['C', 'A']], lab: { A: [-9, 6], B: [10, 6], C: [0, -9] }, extra: (X, Y, k) => `<circle cx="${X(I[0])}" cy="${Y(I[1])}" r="${r1(k * rr)}" fill="${C.green}" fill-opacity=".18" stroke="${C.green}" stroke-width="2"/><line x1="${X(I[0])}" y1="${Y(I[1])}" x2="${X(I[0])}" y2="${Y(0)}" stroke="${C.red}" stroke-width="2"/>` + gT(X(I[0]) + 9, r1((Y(I[1]) + Y(0)) / 2 + 4), 'r', C.red) });
+    return Q(z`Tam giác có ba cạnh $${a};\,${b};\,${c}$. Bán kính đường tròn <b>nội tiếp</b> bằng`, `$${ft(F(rr))}$`,
+      [[`$${ft(F(S, 2 * p))}$`, `Công thức $S=pr$ dùng <b>nửa</b> chu vi $p=${ft(F(a + b + c, 2))}$.`],
+       [`$${ft(F(a * b * c, 4 * S))}$`, 'Đó là $R=\\dfrac{abc}{4S}$, bán kính <b>ngoại</b> tiếp.'],
+       [`$${ft(F(p, S))}$`, 'Em đảo ngược: $r=\\dfrac{S}{p}$.']],
+      [`$p=${ft(F(a + b + c, 2))}$.`, `Hê-rông: $S=${S}$.`, `$r=\\dfrac Sp=${ft(F(rr))}$.`], '$S=pr$ với $p$ là nửa chu vi; $S=\\dfrac{abc}{4R}$.', { a, b, c }, { figA });
+  }});
+T({ id: 'hl6', tp: 'hl', ten: 'Quên cộng chiều cao tầm mắt',
+  hoi: ['Quên cộng chiều cao tầm mắt', 'Dùng sin thay cho tan', 'Đảo cạnh đối với cạnh kề'],
+  gen(r){
+    const d = r.goc ? 20 : r.pick([15, 20, 24, 30]), g = r.goc ? 30 : r.pick([30, 60]), h = 1.6, t = Math.tan(g * Math.PI / 180), fm = v => v.toFixed(1).replace('.', '{,}');
+    const fig = SV(190, `<line x1="10" y1="170" x2="330" y2="170" stroke="currentColor" stroke-width="1.8"/><rect x="268" y="80" width="10" height="90" fill="#92400E"/><circle cx="273" cy="62" r="34" fill="${C.green}" fill-opacity=".55"/><circle cx="50" cy="128" r="7" fill="${C.blue}"/><path d="M50 135 V156 M50 156 l-7 14 M50 156 l7 14 M50 142 l12 4" stroke="${C.blue}" stroke-width="3" fill="none"/><line x1="58" y1="128" x2="273" y2="30" stroke="${C.red}" stroke-width="2"/><line x1="58" y1="128" x2="268" y2="128" stroke="currentColor" stroke-dasharray="6 4"/>` + gT(98, 122, g + '°', C.red) + gT(165, 186, d + ' m') + gT(28, 153, '1,6 m', null, 'middle', 11), 'Người ngắm ngọn cây');
+    return Q(z`Một người đứng cách gốc cây $${d}$ m, mắt cao $1{,}6$ m so với mặt đất, nhìn thấy ngọn cây dưới góc nâng $${g}^\circ$. Chiều cao cây xấp xỉ`, `$${fm(d * t + h)}$ m`,
+      [[`$${fm(d * t)}$ m`, 'Đó mới là phần cây cao hơn mắt. Cộng thêm $1{,}6$ m.'],
+       [`$${fm(d * Math.sin(g * Math.PI / 180) + h)}$ m`, `$${d}$ m là cạnh <b>kề</b>, không phải cạnh huyền, nên dùng $\\tan$.`],
+       [`$${fm(d / t + h)}$ m`, 'Cạnh đối bằng cạnh kề <b>nhân</b> $\\tan$, không phải chia.']],
+      [`Phần trên tầm mắt: $${d}\\cdot\\tan ${g}^\\circ\\approx${fm(d * t)}$ m.`, `Cả cây: $${fm(d * t)}+1{,}6\\approx${fm(d * t + h)}$ m.`], 'Bài đo đạc: vẽ đường ngang tầm mắt trước, cuối cùng nhớ cộng lại.', { d, g }, { fig });
+  }});
+T({ id: 'vt4', tp: 'vt', ten: 'Viết ngược thứ tự điểm trong hiệu hai vectơ',
+  hoi: ['Viết ngược thứ tự điểm trong hiệu hai vectơ', 'Nhầm hiệu với tổng hai vectơ chung gốc', 'Coi hiệu hai vectơ chung gốc là vectơ không'],
+  gen(r){
+    const [A, B, D] = r.goc ? ['A', 'B', 'C'] : r.pick([['M', 'N', 'P'], ['O', 'A', 'B'], ['D', 'E', 'F'], ['I', 'J', 'K']]), v = s => z`\overrightarrow{${s}}`;
+    const figA = hinhPhang({ pts: { [A]: [0, 0], [B]: [5, 1], [D]: [1.5, 3.5] }, H: 190, segs: [[A, B, { arr: 1, c: C.blue }], [A, D, { arr: 1, c: C.violet }], [D, B, { arr: 1, c: C.red, w: 2.8 }]], lab: { [A]: [-8, 14], [B]: [10, 8], [D]: [0, -8] } });
+    return Q(z`Với ba điểm $${A},${B},${D}$, vectơ $${v(A + B)}-${v(A + D)}$ bằng`, `$${v(D + B)}$`,
+      [[`$${v(B + D)}$`, `Hiệu hai vectơ chung gốc đi từ ngọn của vectơ <b>trừ</b> đến ngọn của vectơ bị trừ.`],
+       [`$${v(A + B)}+${v(A + D)}$`, 'Đổi dấu trừ thành cộng làm đổi hẳn vectơ.'],
+       [z`$\overrightarrow 0$`, 'Chỉ bằng $\\overrightarrow 0$ khi hai điểm ngọn trùng nhau.']],
+      [`$${v(A + B)}-${v(A + D)}=${v(D + A)}+${v(A + B)}=${v(D + B)}$.`], 'Cùng gốc: hiệu = "ngọn sau tới ngọn trước".', { A, B, D }, { figA });
+  }});
+T({ id: 'vt5', tp: 'vt', ten: 'Quên hệ số 3 trong tính chất trọng tâm',
+  hoi: ['Quên hệ số 3 trong tính chất trọng tâm', 'Dùng hệ số 2 của trung điểm cho trọng tâm', 'Đặt hệ số một phần ba sai phía'],
+  gen(r){
+    const k = r.goc ? 4 : r.int(2, 9);
+    const figA = hinhPhang({ pts: { A: [1, 4], B: [0, 0], C: [5, 0], G: [2, 4 / 3], M: [5.5, 3] }, H: 200, segs: [['A', 'B'], ['B', 'C'], ['C', 'A'], ['M', 'G', { c: C.red, w: 2.8 }], ['M', 'A', { d: 1, w: 1.2 }]], lab: { B: [-9, 6], C: [10, 6], G: [-10, 10] } });
+    return Q(z`Cho tam giác $ABC$ trọng tâm $G$ và điểm $M$ với $MG=${k}$. Độ dài $\left|\overrightarrow{MA}+\overrightarrow{MB}+\overrightarrow{MC}\right|$ bằng`, `$${3 * k}$`,
+      [[`$${k}$`, 'Quên hệ số: tổng ba vectơ bằng $3\\overrightarrow{MG}$.'],
+       [`$${2 * k}$`, 'Hệ số $2$ là của trung điểm (hai vectơ).'],
+       [`$${ft(F(k, 3))}$`, 'Ba vectơ cộng lại phải dài gấp 3, không phải chia 3.']],
+      [`$\\overrightarrow{MA}+\\overrightarrow{MB}+\\overrightarrow{MC}=3\\overrightarrow{MG}$.`, `Độ dài: $3\\cdot${k}=${3 * k}$.`], 'Trung điểm: $2\\overrightarrow{MI}$. Trọng tâm: $3\\overrightarrow{MG}$.', { k }, { figA });
+  }});
+T({ id: 'vt6', tp: 'vt', ten: 'Quên chia đôi bán kính khi đưa về trung điểm',
+  hoi: ['Quên chia đôi bán kính khi đưa về trung điểm', 'Lấy tâm đường tròn là đầu đoạn thẳng', 'Nhầm tập hợp điểm với đường trung trực'],
+  gen(r){
+    const k = r.goc ? 6 : 2 * r.int(2, 6);
+    const figA = hinhPhang({ pts: { A: [-1.5, 0], I: [0, 0], B: [1.5, 0], M: [1.5, 2] }, H: 210, segs: [['A', 'B'], ['I', 'M', { c: C.red }]], extra: (X, Y, s) => `<circle cx="${X(0)}" cy="${Y(0)}" r="${r1(2.5 * s)}" fill="none" stroke="${C.blue}" stroke-width="2"/>`, them: [[0, 2.5], [0, -2.5]], lab: { A: [0, 17], I: [0, 17], B: [0, 17], M: [10, -4] } });
+    return Q(z`Cho đoạn $AB$ có trung điểm $I$. Tập hợp điểm $M$ thoả $\left|\overrightarrow{MA}+\overrightarrow{MB}\right|=${k}$ là`, `đường tròn tâm $I$ bán kính $${k / 2}$`,
+      [[`đường tròn tâm $I$ bán kính $${k}$`, '$\\overrightarrow{MA}+\\overrightarrow{MB}=2\\overrightarrow{MI}$ nên $2MI$ mới bằng số đã cho.'],
+       [`đường tròn tâm $A$ bán kính $${k / 2}$`, 'Tâm phải là điểm $I$ xuất hiện sau khi gộp hai vectơ.'],
+       ['đường trung trực của $AB$', 'Đường trung trực là khi $MA=MB$.']],
+      [`Vế trái bằng $2MI$.`, `$2MI=${k}\\Leftrightarrow MI=${k / 2}$.`], 'Gộp vectơ về <b>một</b> vectơ $\\overrightarrow{MI}$ rồi mới đọc bán kính.', { k }, { figA });
+  }});
+T({ id: 'vt7', tp: 'vt', ten: 'Quên dấu âm khi hai vectơ ngược hướng',
+  hoi: ['Quên dấu âm khi hai vectơ ngược hướng', 'Đảo ngược tỉ số hai đoạn thẳng', 'Lấy tỉ số đoạn con trên cả đoạn'],
+  gen(r){
+    const [p, q] = r.goc ? [2, 3] : r.pick([[1, 2], [1, 3], [3, 2], [3, 4], [4, 3], [2, 5]]);
+    const fig = hinhPhang({ pts: { A: [0, 0], M: [p, 0], B: [p + q, 0] }, H: 80, pad: 26, segs: [['A', 'M', { c: C.blue, w: 3, t: p + ' phần', dy: -10 }], ['M', 'B', { c: C.violet, w: 3, t: q + ' phần', dy: -10 }]], lab: { A: [0, 19], M: [0, 19], B: [0, 19] } });
+    return Q(z`Điểm $M$ trên đoạn $AB$ với $MA:MB=${p}:${q}$. Số $k$ thoả $\overrightarrow{MA}=k\,\overrightarrow{MB}$ là`, `$${ft(F(-p, q))}$`,
+      [[`$${ft(F(p, q))}$`, '$M$ nằm giữa nên $\\overrightarrow{MA}$, $\\overrightarrow{MB}$ <b>ngược hướng</b>: $k<0$.'],
+       [`$${ft(F(-q, p))}$`, 'Em đảo tỉ số: $k$ là độ dài $MA$ chia $MB$.'],
+       [`$${ft(F(p, p + q))}$`, 'Đó là tỉ số $MA:AB$.']],
+      [`$|k|=\\dfrac{MA}{MB}=\\dfrac{${p}}{${q}}$.`, `Ngược hướng nên $k=${ft(F(-p, q))}$.`], 'Xét <b>hướng</b> trước, độ dài sau.', { p, q }, { fig });
+  }});
+T({ id: 'dg4', tp: 'dg', ten: 'Lấy tọa độ điểm đầu trừ điểm cuối',
+  hoi: ['Lấy tọa độ điểm đầu trừ điểm cuối', 'Cộng tọa độ hai điểm', 'Nhầm vectơ với trung điểm'],
+  gen(r){
+    const a = r.goc ? [1, 3] : [r.int(-4, 4), r.int(-3, 4)], u = r.goc ? [4, -2] : [r.nz(-5, 5), r.nz(-5, 5)], b = [a[0] + u[0], a[1] + u[1]], t = v => `$(${v[0]};\\,${v[1]})$`;
+    const figA = hinhPhang({ pts: { A: a, B: b }, H: 190, segs: [['A', 'B', { arr: 1, c: C.red, w: 2.8 }], ['A', [b[0], a[1]], { d: 1, c: C.blue, t: um(dvT(u[0])), dy: 16 }], [[b[0], a[1]], 'B', { d: 1, c: C.violet, t: um(dvT(u[1])), dx: 14 }]] });
+    return Q(z`Trong mặt phẳng $Oxy$, cho $A(${a[0]};${a[1]})$, $B(${b[0]};${b[1]})$. Tọa độ $\overrightarrow{AB}$ là`, t(u),
+      [[t([-u[0], -u[1]]), '$\\overrightarrow{AB}$ = tọa độ điểm <b>cuối</b> $B$ trừ điểm đầu $A$.'],
+       [t([a[0] + b[0], a[1] + b[1]]), 'Vectơ lấy hiệu, không lấy tổng.'],
+       [t([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2].map(v => dvT(v))), 'Đó là trung điểm của $AB$.']],
+      [`$\\overrightarrow{AB}=(x_B-x_A;\\,y_B-y_A)=(${u[0]};\\,${u[1]})$.`], '"Cuối trừ đầu".', { a, b }, { figA });
+  }});
+T({ id: 'dg5', tp: 'dg', ten: 'Đổi chỗ điểm và vectơ chỉ phương trong phương trình tham số',
+  hoi: ['Đổi chỗ điểm và vectơ chỉ phương trong phương trình tham số', 'Đổi chỗ hai tọa độ của vectơ chỉ phương', 'Dùng vectơ chỉ phương như vectơ pháp tuyến'],
+  gen(r){
+    const a = r.goc ? 2 : r.nz(-5, 5), b = r.goc ? -1 : r.nz(-5, 5), u = r.goc ? 3 : r.nz(-4, 4), v = r.goc ? 4 : r.nz(-6, 6);
+    const P = (x0, p, y0, q) => `$x=${poly([[x0, ''], [p, 't']])},\\ y=${poly([[y0, ''], [q, 't']])}$`;
+    const figA = hinhPhang({ pts: { M: [a, b], N: [a + u, b + v] }, H: 190, segs: [[[a - u, b - v], [a + 2 * u, b + 2 * v], { c: C.blue }], ['M', 'N', { arr: 1, c: C.red, w: 3.4, t: 'u', dx: 12 }]], an: ['N'], lab: { M: [-12, -4] } });
+    return Q(z`Đường thẳng đi qua $M(${a};${b})$, có vectơ chỉ phương $\overrightarrow u=(${u};${v})$ có phương trình tham số là`, P(a, u, b, v),
+      [[P(u, a, v, b), 'Tọa độ <b>điểm</b> đứng một mình, tọa độ <b>vectơ</b> đi với $t$.'],
+       [P(a, v, b, u), 'Hoành độ của $\\overrightarrow u$ đi với $x$, tung độ đi với $y$.'],
+       [P(a, -v, b, u), 'Đây là đường thẳng vuông góc (nhận $\\overrightarrow u$ làm pháp tuyến).']],
+      [`$x=x_M+u_1t$, $y=y_M+u_2t$.`], 'Điểm đứng trước, vectơ đi với $t$.', { a, b, u, v }, { figA, ok: Math.abs(u) !== Math.abs(v) && (a !== u || b !== v) });
+  }});
+T({ id: 'dg6', tp: 'dg', ten: 'Thấy hệ số x, y tỉ lệ là kết luận song song',
+  hoi: ['Thấy hệ số x, y tỉ lệ là kết luận song song', 'Nhầm điều kiện vuông góc với song song', 'Kết luận cắt nhau vì hai phương trình nhìn khác nhau'],
+  gen(r){
+    const a = r.goc ? 1 : r.int(1, 3), b = r.goc ? -2 : r.nz(-4, 4), c = r.goc ? 3 : r.nz(-5, 5), k = r.goc ? 2 : r.pick([2, 3, -2]);
+    const figA = buoc([`Nhân $d_1$ với $${k}$ được đúng $d_2$`, `$\\dfrac{a_2}{a_1}=\\dfrac{b_2}{b_1}=\\dfrac{c_2}{c_1}=${k}$: <b>trùng nhau</b>`], 'so cả c');
+    return Q(z`Cho $d_1:\,${poly([[a, 'x'], [b, 'y'], [c, '']])}=0$ và $d_2:\,${poly([[k * a, 'x'], [k * b, 'y'], [k * c, '']])}=0$. Vị trí tương đối của $d_1$ và $d_2$ là`, 'trùng nhau',
+      [['song song', 'Song song khi $a,b$ tỉ lệ nhưng $c$ <b>không</b> theo tỉ lệ đó. Ở đây cả $c$ cũng tỉ lệ.'],
+       ['cắt nhau nhưng không vuông góc', 'Hai vectơ pháp tuyến cùng phương nên không thể cắt tại một điểm.'],
+       ['vuông góc', `Vuông góc khi $a_1a_2+b_1b_2=0$, ở đây bằng $${k * (a * a + b * b)}$.`]],
+      [`Hệ số của $d_2$ bằng $${k}$ lần của $d_1$, kể cả hệ số tự do.`, `Hai phương trình tương đương: trùng nhau.`], 'Xét đủ <b>ba</b> tỉ số $a, b, c$.', { a, b, c, k }, { figA });
+  }});
+T({ id: 'dg7', tp: 'dg', ten: 'Cho đường trung trực đi qua đầu đoạn thẳng',
+  hoi: ['Cho đường trung trực đi qua đầu đoạn thẳng', 'Nhầm đường trung trực với đường thẳng AB', 'Sai dấu hệ số tự do'],
+  gen(r){
+    const m = r.goc ? 2 : r.int(-3, 4), n = r.goc ? 1 : r.int(-3, 4), p = r.goc ? 2 : r.nz(-3, 3), q = r.goc ? 1 : r.nz(-3, 3), K = p * m + q * n;
+    const t = e => ptDT(chuan(...e));
+    const figA = hinhPhang({ pts: { A: [m - p, n - q], B: [m + p, n + q], I: [m, n] }, H: 200, segs: [['A', 'B'], [[m + q, n - p], [m - q, n + p], { c: C.red, w: 2.8 }]], vuong: [['I', 'B', [m - q, n + p]]], lab: { A: [-10, 8], B: [10, -4], I: [-10, 14] } });
+    return Q(z`Cho $A(${m - p};${n - q})$, $B(${m + p};${n + q})$. Phương trình đường trung trực của $AB$ là`, t([p, q, -K]),
+      [[t([p, q, -(p * (m - p) + q * (n - q))]), 'Đường này đi qua $A$. Trung trực đi qua <b>trung điểm</b>.'],
+       [t([q, -p, -(q * m - p * n)]), 'Đó là đường thẳng $AB$ (nhận $\\overrightarrow{AB}$ làm chỉ phương).'],
+       [t([p, q, K]), 'Sai dấu hệ số tự do: thay tọa độ trung điểm vào sẽ không thoả.']],
+      [`Trung điểm $I(${m};${n})$, $\\overrightarrow{AB}=(${2 * p};${2 * q})$ là pháp tuyến.`, `${t([p, q, -K])}.`], 'Trung trực: qua <b>trung điểm</b>, vuông góc $AB$.', { m, n, p, q }, { figA, ok: K !== 0 });
+  }});
+T({ id: 'dr4', tp: 'dr', ten: 'Quên chia đôi hệ số khi tìm tâm và bán kính',
+  hoi: ['Quên chia đôi hệ số khi tìm tâm và bán kính', 'Quên khai căn khi tính bán kính', 'Sai dấu của hệ số tự do trong công thức'],
+  gen(r){
+    const a = r.goc ? 2 : r.nz(-4, 4), b = r.goc ? -3 : r.nz(-4, 4), R = r.goc ? 4 : r.int(2, 6), c = a * a + b * b - R * R;
+    const figA = hinhPhang({ pts: { I: [a, b], M: [a + R, b] }, H: 200, segs: [['I', 'M', { c: C.red, t: 'R = ' + R, dy: -8 }]], them: [[a, b + R], [a, b - R]], extra: (X, Y, k) => `<circle cx="${X(a)}" cy="${Y(b)}" r="${r1(k * R)}" fill="${C.blue}" fill-opacity=".1" stroke="${C.blue}" stroke-width="2"/>`, an: ['M'], lab: { I: [-10, 14] } });
+    return Q(z`Bán kính đường tròn $x^2+y^2${poly([[-2 * a, 'x'], [-2 * b, 'y'], [c, '']]).replace(/^(?=[^-])/, ' + ').replace(/^-/, ' - ')}=0$ là`, `$${R}$`,
+      [[`$${texR(rq(4 * a * a + 4 * b * b - c))}$`, 'Tâm $(a;b)$ với $a, b$ bằng <b>nửa</b> hệ số (đổi dấu).'],
+       [`$${R * R}$`, 'Đó là $R^2$, còn khai căn.'],
+       [`$${texR(rq(a * a + b * b + c))}$`, '$R=\\sqrt{a^2+b^2-c}$, trừ $c$ chứ không cộng.']],
+      [`Tâm $I(${a};${b})$, hệ số tự do $c=${c}$.`, `$R=\\sqrt{${a * a}+${b * b}-(${c})}=${R}$.`], 'Lấy hệ số của $x, y$ chia $-2$ ra tâm, rồi $R=\\sqrt{a^2+b^2-c}$.', { a, b, c }, { figA, ok: c !== 0 && a * a + b * b + c > 0 });
+  }});
+T({ id: 'dr5', tp: 'dr', ten: 'Viết tiếp tuyến đi qua tâm đường tròn',
+  hoi: ['Viết tiếp tuyến đi qua tâm đường tròn', 'Nhầm tiếp tuyến với đường thẳng đi qua tâm và tiếp điểm', 'Dùng tọa độ tiếp điểm làm vectơ pháp tuyến'],
+  gen(r){
+    const [p, q] = r.goc ? [3, 4] : r.pick([[3, 4], [4, 3], [6, 8], [5, 12]]), a = r.goc ? 1 : r.nz(-3, 3), b = r.goc ? 2 : r.nz(-3, 3), x = a + p, y = b + q, R = Math.hypot(p, q);
+    const t = e => ptDT(chuan(...e)), O = [p, q, -(p * x + q * y)];
+    const figA = hinhPhang({ pts: { I: [a, b], M: [x, y] }, H: 220, segs: [['I', 'M', { c: C.blue }], [[x - q * .8, y + p * .8], [x + q * .8, y - p * .8], { c: C.red, w: 2.8 }]], vuong: [['M', 'I', [x + q, y - p]]], them: [[a - R, b], [a, b - R]], extra: (X, Y, k) => `<circle cx="${X(a)}" cy="${Y(b)}" r="${r1(k * R)}" fill="none" stroke="${C.blue}" stroke-width="2"/>`, lab: { I: [-10, 12], M: [10, -6] } });
+    return Q(z`Tiếp tuyến của đường tròn $(${lin(a)})^2+(${lin(b, 'y')})^2=${R * R}$ tại điểm $M(${x};${y})$ có phương trình`, t(O),
+      [[t([p, q, -(p * a + q * b)]), 'Đường này đi qua tâm $I$. Tiếp tuyến đi qua $M$.'],
+       [t([q, -p, -(q * x - p * y)]), 'Đó là đường thẳng $IM$. Tiếp tuyến <b>vuông góc</b> với $IM$.'],
+       [t([x, y, -R * R]), 'Pháp tuyến phải là $\\overrightarrow{IM}$, không phải $\\overrightarrow{OM}$.']],
+      [`$\\overrightarrow{IM}=(${p};${q})$ là pháp tuyến, qua $M$.`, `${t(O)}.`], 'Tiếp tuyến: qua $M$, pháp tuyến $\\overrightarrow{IM}$.', { a, b, p, q }, { figA });
+  }});
+T({ id: 'dr6', tp: 'dr', ten: 'Dùng công thức của elip để tính tiêu cự hypebol',
+  hoi: ['Dùng công thức của elip để tính tiêu cự hypebol', 'Quên nhân đôi khi hỏi tiêu cự', 'Quên khai căn khi tính c'],
+  gen(r){
+    const [a, b, c] = r.goc ? [4, 3, 5] : r.pick([[4, 3, 5], [12, 5, 13], [8, 6, 10], [15, 8, 17]]);
+    const f = x => b * Math.sqrt(Math.max(x * x / (a * a) - 1, 0));
+    const figA = plot({ xmin: -c - 3, xmax: c + 3, ymin: -b - 3, ymax: b + 3, ystep: 3, grid: false, curves: [{ f, a, b: c + 3 }, { f: x => -f(x), a, b: c + 3 }, { f, a: -c - 3, b: -a }, { f: x => -f(x), a: -c - 3, b: -a }], pts: [{ x: c, y: 0, t: 'F₂' }, { x: -c, y: 0, t: 'F₁', dx: -20 }] });
+    return Q(z`Tiêu cự của hypebol $\dfrac{x^2}{${a * a}}-\dfrac{y^2}{${b * b}}=1$ bằng`, `$${2 * c}$`,
+      [[`$${texR(rq(4 * (a * a - b * b)))}$`, 'Hypebol: $c^2=a^2+b^2$. Công thức $a^2-b^2$ là của elip.'],
+       [`$${c}$`, 'Đó là $c$; tiêu cự là $2c$.'],
+       [`$${2 * c * c}$`, 'Còn phải khai căn $c^2$.']],
+      [`$c^2=${a * a}+${b * b}=${c * c}$.`, `Tiêu cự $2c=${2 * c}$.`], 'Hypebol <b>cộng</b>, elip <b>trừ</b>.', { a, b }, { figA });
+  }});
+T({ id: 'dr7', tp: 'dr', ten: 'Đọc mẫu số làm độ dài trục lớn',
+  hoi: ['Đọc mẫu số làm độ dài trục lớn', 'Nhầm trục lớn với trục nhỏ', 'Quên nhân đôi bán trục'],
+  gen(r){
+    const a = r.goc ? 5 : r.int(5, 9), b = r.goc ? 3 : r.int(2, a - 1);
+    const figA = hinhPhang({ pts: { A: [-a, 0], A_: [a, 0], B: [0, b], O: [0, 0] }, H: 190, segs: [['A', 'A_', { c: C.red, w: 2.8, t: '2a = ' + 2 * a, dy: 18, dx: 40 }], ['O', 'B', { d: 1, t: 'b = ' + b, dx: 26 }]], them: [[0, -b]], extra: (X, Y, k) => `<ellipse cx="${X(0)}" cy="${Y(0)}" rx="${r1(k * a)}" ry="${r1(k * b)}" fill="${C.blue}" fill-opacity=".1" stroke="${C.blue}" stroke-width="2"/>`, an: ['A_'], lab: { A: [-9, -4], B: [0, -8], O: [-9, 14] } });
+    return Q(z`Độ dài trục lớn của elip $\dfrac{x^2}{${a * a}}+\dfrac{y^2}{${b * b}}=1$ bằng`, `$${2 * a}$`,
+      [[`$${a * a}$`, 'Mẫu số là $a^2$, phải khai căn.'],
+       [`$${a}$`, 'Đó là bán trục $a$; trục lớn dài $2a$.'],
+       [`$${2 * b}$`, 'Đó là trục nhỏ $2b$.']],
+      [`$a^2=${a * a}\\Rightarrow a=${a}$.`, `Trục lớn $2a=${2 * a}$.`], 'Khai căn mẫu rồi <b>nhân đôi</b>.', { a, b }, { figA, ok: a !== 2 * b });
+  }});
+T({ id: 'he1', tp: 'cde', ten: 'Trả lời số lượng của loại khác với loại đề hỏi',
+  hoi: ['Trả lời số lượng của loại khác với loại đề hỏi', 'Lập thiếu phương trình thứ ba', 'Chia đều tổng số cho ba loại'],
+  gen(r){
+    const x = r.goc ? 50 : 10 * r.int(3, 9), d = r.goc ? 20 : 10 * r.int(1, 3), y = x + d, w = r.goc ? 30 : 10 * r.int(2, 9), N = x + y + w, T3 = 50 * x + 80 * y + 100 * w;
+    const figA = buoc([`$x+y+z=${N}$`, `$50x+80y+100z=${T3}$`, `$y-x=${d}$`, `$x=${x},\\ y=${y},\\ z=${w}$`], ['và', 'và', 'giải']);
+    return Q(z`Một rạp bán $${N}$ vé gồm ba loại giá $50$, $80$, $100$ nghìn đồng, thu được $${T3}$ nghìn đồng. Vé loại $80$ nghìn nhiều hơn vé loại $50$ nghìn là $${d}$ vé. Số vé loại $50$ nghìn là`, `$${x}$`,
+      [[`$${y}$`, 'Đó là số vé $80$ nghìn. Đề hỏi loại $50$ nghìn.'],
+       [`$${w}$`, 'Đó là số vé $100$ nghìn.'],
+       [`$${ft(F(N, 3))}$`, 'Không có điều kiện ba loại bằng nhau.']],
+      [`Gọi $x,y,z$ là số vé ba loại.`, `Lập hệ ba phương trình và giải bằng máy tính cầm tay: $x=${x}$.`], 'Đặt ẩn xong, ghi rõ <b>ẩn nào là câu trả lời</b>.', { N, T: T3, d }, { figA, ok: w !== x && w !== y && N / 3 !== x });
+  }});
+T({ id: 'qn1', tp: 'cde', ten: 'Lấy nhầm số hạng thứ k làm số hạng thứ k + 1',
+  hoi: ['Lấy nhầm số hạng thứ k làm số hạng thứ k + 1', 'Quên giả thiết quy nạp', 'Chỉ kiểm tra vài giá trị rồi kết luận'],
+  gen(r){
+    const p = r.goc ? 2 : r.int(2, 5), L = m => p * m - 1, t = (s, c) => `$${poly([[s, 'k'], [c, '']])}$`;
+    const figA = buoc([`Giả thiết $n=k$: $S_k$ kết thúc ở $${p}k-1$`, `Bước $n=k+1$: $S_{k+1}=S_k+\\big(${p}(k+1)-1\\big)$`], 'thêm đúng một số hạng');
+    return Q(z`Chứng minh bằng quy nạp đẳng thức với $S_n=${L(1)}+${L(2)}+\dots+(${p}n-1)$. Khi chuyển từ $n=k$ sang $n=k+1$, ta cộng thêm vào vế trái số hạng`, t(p, p - 1),
+      [[t(p, -1), 'Đó là số hạng cuối của $S_k$, đã có rồi.'],
+       [t(p, 0), `Phải thay $n$ bằng $k+1$ vào cả biểu thức $${p}n-1$.`],
+       [t(1, 1), 'Đó là số thứ tự, không phải giá trị số hạng.']],
+      [`Số hạng thứ $k+1$ là $${p}(k+1)-1=${p}k+${p - 1}$.`], 'Thay <b>cả cụm</b> $n$ bằng $(k+1)$ rồi khai triển.', { p }, { figA });
+  }});
+T({ id: 'tt4', tp: 'tt', ten: 'Trả lời số tiền tăng thêm thay cho giá bán',
+  hoi: ['Trả lời số tiền tăng thêm thay cho giá bán', 'Lấy giá làm doanh thu lớn nhất mà quên tiền vốn', 'Lấy giá không còn khách mua'],
+  gen(r){
+    const a = r.goc ? 30 : r.pick([30, 32, 34]), v = r.goc ? 18 : r.pick([16, 18, 20]), x = r.goc ? 4 : r.int(2, 6), d = 10, N = d * (2 * x + a - v);
+    const figA = plot({ xmin: -1, xmax: 2 * x + 3, ymin: -(x + a - v) * (N - d * x) * .12, ymax: (x + a - v) * (N - d * x) * 1.25, grid: false, curves: [{ f: t => (a + t - v) * (N - d * t), a: 0, b: 2 * x + 2 }], guides: [[x, 0, x, (x + a - v) * (N - d * x)]], xl: [[x, x]], pts: [{ x, y: (x + a - v) * (N - d * x), t: 'lãi lớn nhất' }], yn: 'lãi', xn: 'tăng' });
+    const fig = buoc([`Giá ${a} nghìn: bán <b>${N}</b> ly mỗi ngày`, `Tăng 1 nghìn: bán ít đi <b>${d}</b> ly`], 'nếu');
+    return Q(z`Một quán bán trà sữa giá $${a}$ nghìn đồng một ly thì mỗi ngày bán $${N}$ ly; vốn mỗi ly $${v}$ nghìn. Cứ tăng giá $1$ nghìn thì bán ít đi $${d}$ ly. Để lãi mỗi ngày lớn nhất, giá bán một ly (nghìn đồng) là`, `$${a + x}$`,
+      [[`$${x}$`, 'Đó là số nghìn <b>tăng thêm</b>. Giá bán còn cộng giá cũ.'],
+       [`$${dv(a * d + N, 2 * d)}$`, 'Đó là giá cho doanh thu lớn nhất. Lãi phải trừ vốn.'],
+       [`$${a + N / d}$`, 'Ở giá này không còn ai mua, lãi bằng $0$.']],
+      [`Tăng $t$ nghìn: lãi $(${a}+t-${v})(${N}-${d}t)$.`, `Đỉnh parabol tại $t=${x}$.`, `Giá bán $${a}+${x}=${a + x}$.`], 'Đọc lại câu hỏi: hỏi <b>giá</b>, <b>số tiền tăng</b> hay <b>tiền lãi</b>.', { a, v, N, d }, { fig, figA });
+  }});
+
 
 const FX = {};
 
@@ -1341,6 +2089,23 @@ function make(trap, seed, goc){
   }
   throw new Error('Không sinh được câu ' + trap.id);
 }
+/* ---------- xếp bẫy theo danh mục ID của kho đề: chương → bài → dạng.
+   Mã bẫy giữ nguyên. Bẫy mới: thêm mã vào MAP, hoặc ghi dang: '0D8-2.6' ngay trong T({...}). ---------- */
+(() => {
+const CHUONG = [["0D1", "Chương 1. Mệnh đề. Tập hợp", "🧩", "#2563EB", "§1 Mệnh đề · §2 Tập hợp · §3 Các phép toán tập hợp"], ["0D2", "Chương 2. BPT và hệ BPT bậc nhất hai ẩn", "📐", "#7C3AED", "§1 Bất phương trình bậc nhất hai ẩn · §2 Hệ bất phương trình bậc nhất hai ẩn"], ["0D3", "Chương 3. Hàm số bậc hai và đồ thị", "📈", "#0D9488", "§1 Hàm số và đồ thị · §2 Hàm số bậc hai"], ["0H4", "Chương 4. Hệ thức lượng trong tam giác", "🔺", "#D97706", "§1 Giá trị lượng giác của góc (0 − 180°) · §2 Định lý sin và định lý côsin · §3 Giải tam giác và ứng dụng thực tế"], ["0H5", "Chương 5. Véctơ (chưa xét tọa độ)", "➡️", "#DC2626", "§1 Khái niệm véctơ · §2 Tổng và hiệu của hai véctơ · §3 Tích của một số với véctơ · §4 Tích vô hướng (chưa xét tọa độ)"], ["0D6", "Chương 6. Thống kê", "📊", "#16A34A", "§1 Số gần đúng. Sai số · §2 Mô tả và biểu diễn dữ liệu trên các bảng và biểu đồ · §3 Các số đặc trưng đo xu thế trung tâm của mẫu số liệu · §4 Các số đặc trưng đo mức độ phân tán của mẫu số liệu"], ["0D7", "Chương 7. Bất phương trình bậc 2 một ẩn", "⚖️", "#DB2777", "§1 Dấu của tam thức bậc 2 · §2 Giải bất phương trình bậc 2 một ẩn · §3 Phương trình quy về phương trình bậc hai"], ["0D8", "Chương 8. Đại số tổ hợp", "🧮", "#0284C7", "§1 Quy tắc cộng-quy tắc nhân · §2 Hoán vị. Chỉnh hợp. Tổ hợp · §3 Nhị thức Newton"], ["0H9", "Chương 9. Phương pháp toạ độ trong mặt phẳng (Oxy)", "📍", "#9333EA", "§1 Toạ độ của véctơ · §2 Tích vô hướng (theo tọa độ) · §3 Đường thẳng trong mặt phẳng toạ độ · §4 Đường tròn trong mặt phẳng toạ độ · §5 Ba đường conic trong mặt phẳng toạ độ"], ["0D0", "Chương 10. Xác suất", "🎲", "#CA8A04", "§1 Không gian mẫu và biến cố · §2 Xác suất của biến cố"], ["0C1", "Chuyên đề 1. Hệ phương trình bậc nhất 3 ẩn và ứng dụng", "🔗", "#4F46E5", "§1 Hệ phương trình bậc nhất 3 ẩn và ứng dụng"], ["0C2", "Chuyên đề 2. Phương pháp quy nạp toán học", "🪜", "#059669", "§1 Phương pháp quy nạp toán học"]];
+const DANG = {"0D1-1.1": "§1 · Dạng 1. Xác định mệnh đề, mệnh đề chứa biến", "0D1-1.2": "§1 · Dạng 2. Tính đúng-sai của mệnh đề", "0D1-1.3": "§1 · Dạng 3. Phủ định của một mệnh đề", "0D1-1.4": "§1 · Dạng 4. Mệnh đề kéo theo, mệnh đề đảo, mệnh đề tương đương", "0D1-1.5": "§1 · Dạng 5. Mệnh đề với mọi, tồn tại (và phủ định chúng)", "0D1-1.6": "§1 · Dạng 6. Áp dụng mệnh đề vào suy luận có lí", "0D1-2.1": "§2 · Dạng 1. Tập hợp và phần tử của tập hợp", "0D1-2.2": "§2 · Dạng 2. Tập hợp con. Hai tập hợp bằng nhau", "0D1-2.3": "§2 · Dạng 3. Ký hiệu khoảng, đoạn, nửa khoảng", "0D1-3.1": "§3 · Dạng 1. Giao và hợp của hai tập hợp (rời rạc)", "0D1-3.2": "§3 · Dạng 2. Hiệu và phần bù của hai tập hợp (rời rạc)", "0D1-3.3": "§3 · Dạng 3. Giao và hợp (dùng đoạn, khoảng)", "0D1-3.4": "§3 · Dạng 4. Hiệu và phần bù (dùng đoạn, khoảng)", "0D1-3.5": "§3 · Dạng 5. Toán thực tế ứng dụng của tập hợp", "0D2-1.1": "§1 · Dạng 1. Các khái niệm về BPT bậc nhất hai ẩn", "0D2-1.2": "§1 · Dạng 2. Miền nghiệm của BPT bậc nhất hai ẩn", "0D2-1.3": "§1 · Dạng 3. Toán thực tế về BPT bậc nhất hai ẩn", "0D2-2.1": "§2 · Dạng 1. Các khái niệm về Hệ BPT bậc nhất hai ẩn", "0D2-2.2": "§2 · Dạng 2. Miền nghiệm của Hệ BPT bậc nhất hai ẩn", "0D2-2.3": "§2 · Dạng 3. Toán thực tế về Hệ BPT bậc nhất hai ẩn", "0D3-1.1": "§1 · Dạng 1. Xác định một hàm số", "0D3-1.2": "§1 · Dạng 2. Tập xác định của hàm số", "0D3-1.3": "§1 · Dạng 3. Giá trị của hàm số", "0D3-1.4": "§1 · Dạng 4. Đồ thị của hàm số", "0D3-1.5": "§1 · Dạng 5. Tính đồng biến, nghịch biến", "0D3-1.6": "§1 · Dạng 6. Tính chẵn, lẻ", "0D3-1.7": "§1 · Dạng 7. Toán thực tế về hàm số", "0D3-2.1": "§2 · Dạng 1. Xác định hàm số bậc hai", "0D3-2.2": "§2 · Dạng 2. Bảng biến thiên, tính đơn điệu, max, min", "0D3-2.3": "§2 · Dạng 3. Đồ thị của hàm số bậc hai", "0D3-2.4": "§2 · Dạng 4. Bài toán về sự tương giao", "0D3-2.5": "§2 · Dạng 5. Hàm số chứa dấu giá trị tuyệt đối", "0D3-2.6": "§2 · Dạng 6. Toán thực tế ứng dụng hàm số bậc hai", "0D6-1.1": "§1 · Dạng 1. Tính và ước lượng sai số tuyệt đối, tương đối", "0D6-1.2": "§1 · Dạng 2. Tính và xác định độ chính xác của kết quả", "0D6-1.3": "§1 · Dạng 3. Quy tròn số gần đúng", "0D6-1.4": "§1 · Dạng 4. Viết số gần đúng cho số đúng biết độ chính xác", "0D6-2.1": "§2 · Dạng 1. Đọc và phân tích thông tin trên bảng số liệu", "0D6-2.2": "§2 · Dạng 2. Đọc và phân tích thông tin trên biểu đồ", "0D6-2.3": "§2 · Dạng 3. Số liệu bất thường trên bảng số liệu", "0D6-2.4": "§2 · Dạng 4. Số liệu bất thường trên biểu đồ", "0D6-3.1": "§3 · Dạng 1. Câu hỏi lý thuyết", "0D6-3.2": "§3 · Dạng 2. Số trung bình cộng", "0D6-3.3": "§3 · Dạng 3. Số trung vị", "0D6-3.4": "§3 · Dạng 4. Tứ phân vị", "0D6-3.5": "§3 · Dạng 5. Mốt", "0D6-4.1": "§4 · Dạng 1. Câu hỏi lý thuyết", "0D6-4.2": "§4 · Dạng 2. Khoảng biến thiên, khoảng tứ phân vị", "0D6-4.3": "§4 · Dạng 3. Giá trị bất thường của mẫu số liệu", "0D6-4.4": "§4 · Dạng 4. Phương sai, độ lệch chuẩn của mẫu số liệu", "0D7-1.1": "§1 · Dạng 1. Xác định tam thức bậc 2", "0D7-1.2": "§1 · Dạng 2. Dấu của tam thức bậc 2 và ứng dụng", "0D7-1.3": "§1 · Dạng 3. Bài toán xét dấu biết BXD, đồ thị", "0D7-1.4": "§1 · Dạng 4. Xét dấu biểu thức dạng tích, thương", "0D7-1.5": "§1 · Dạng 5. Toán thực tế ứng dụng dấu tam thức bậc 2", "0D7-2.1": "§2 · Dạng 1. Bất phương trình bậc 2 và ứng dụng", "0D7-2.2": "§2 · Dạng 2. Giải bất phương trình bậc hai biết BXD, đồ thị", "0D7-2.3": "§2 · Dạng 3. Bất phương trình dạng tích, thương", "0D7-2.4": "§2 · Dạng 4. Hệ bất phương trình BPT bậc 2", "0D7-2.5": "§2 · Dạng 5. Bất phương trình chứa căn, | · |", "0D7-2.6": "§2 · Dạng 6. Bài toán có tham số m", "0D7-2.7": "§2 · Dạng 7. Toán thực tế ứng dụng bất phương trình bậc 2 một ẩn", "0D7-3.1": "§3 · Dạng 1. Phương trình căn √f(x) = √g(x) và mở rộng", "0D7-3.2": "§3 · Dạng 2. Phương trình căn √f(x) = g(x) và mở rộng", "0D7-3.3": "§3 · Dạng 3. Phương trình căn thức có tham số", "0D7-3.4": "§3 · Dạng 4. Phương trình căn thức (dạng khác)", "0D7-3.5": "§3 · Dạng 5. Phương trình khác quy về phương trình bậc 2", "0D7-3.6": "§3 · Dạng 6. Toán hình, toán thực tế ứng dụng phương trình quy về bậc 2", "0D8-1.1": "§1 · Dạng 1. Bài toán chỉ sử dụng quy tắc cộng", "0D8-1.2": "§1 · Dạng 2. Bài toán chỉ sử dụng quy tắc nhân", "0D8-1.3": "§1 · Dạng 3. Bài toán kết hợp quy tắc cộng và quy tắc nhân", "0D8-1.4": "§1 · Dạng 4. Bài toán dùng quy tắc bù trừ", "0D8-1.5": "§1 · Dạng 5. Bài toán đếm số tự nhiên", "0D8-1.6": "§1 · Dạng 6. Sơ đồ hình cây", "0D8-1.7": "§1 · Dạng 7. Đếm bằng cây điều kiện, dãy truy hồi", "0D8-2.1": "§2 · Dạng 1. Lý thuyết tổng hợp về P, C, A", "0D8-2.2": "§2 · Dạng 2. Bài toán có biểu thức P, C, A", "0D8-2.3": "§2 · Dạng 3. Bài toán đếm số tự nhiên", "0D8-2.4": "§2 · Dạng 4. Bài toán chọn người", "0D8-2.5": "§2 · Dạng 5. Bài toán chọn đối tượng khác", "0D8-2.6": "§2 · Dạng 6. Bài toán có yếu tố hình học", "0D8-2.7": "§2 · Dạng 7. Bài toán xếp chỗ (không tròn, không lặp)", "0D8-2.8": "§2 · Dạng 8. Hoán vị bàn tròn", "0D8-2.9": "§2 · Dạng 9. Hoán vị lặp", "0D8-2.0": "§2 · Dạng 0. Đếm đường đi trên lưới không xuống dưới trục (bổ đề xoay vòng)", "0D8-3.1": "§3 · Dạng 1. Các câu hỏi lý thuyết tổng hợp", "0D8-3.2": "§3 · Dạng 2. Khai triển một nhị thức Newton", "0D8-3.3": "§3 · Dạng 3. Tìm hệ số, số hạng trong khai triển bằng tam giác Pascal", "0D8-3.4": "§3 · Dạng 4. Tìm hệ số, số hạng trong khai triển", "0D8-3.5": "§3 · Dạng 5. Tính tổng nhờ khai triển nhị thức Newton", "0D8-3.6": "§3 · Dạng 6. Toán tổ hợp có dùng nhị thức Newton", "0D0-1.1": "§1 · Dạng 1. Các câu hỏi lý thuyết tổng hợp", "0D0-1.2": "§1 · Dạng 2. Mô tả không gian mẫu, biến cố", "0D0-1.3": "§1 · Dạng 3. Đếm phần tử không gian mẫu, biến cố", "0D0-2.1": "§2 · Dạng 1. Các câu hỏi lý thuyết tổng hợp", "0D0-2.2": "§2 · Dạng 2. Liên quan xúc xắc, đồng tiền (PP liệt kê)", "0D0-2.3": "§2 · Dạng 3. Liên quan việc sắp xếp chỗ", "0D0-2.4": "§2 · Dạng 4. Liên quan việc chọn người", "0D0-2.5": "§2 · Dạng 5. Liên quan việc chọn đối tượng khác", "0D0-2.6": "§2 · Dạng 6. Liên quan hình học", "0D0-2.7": "§2 · Dạng 7. Liên quan việc đếm số", "0D0-2.8": "§2 · Dạng 8. Liên quan bàn tròn hoặc hoán vị lặp", "0D0-2.9": "§2 · Dạng 9. Liên quan vấn đề khác", "0D0-2.0": "§2 · Dạng 0. Xác suất liên quan cấp số cộng khi chọn ngẫu nhiên các số", "0H4-1.1": "§1 · Dạng 1. Xét dấu của biểu thức lượng giác", "0H4-1.2": "§1 · Dạng 2. Tính các giá trị lượng giác", "0H4-1.3": "§1 · Dạng 3. Biến đổi, rút gọn biểu thức lượng giác", "0H4-2.1": "§2 · Dạng 1. Bài toán chỉ dùng định lý Sin, Côsin", "0H4-2.2": "§2 · Dạng 2. Bài toán có dùng công thức diện tích", "0H4-2.3": "§2 · Dạng 3. Biến đổi, rút gọn biểu thức", "0H4-2.4": "§2 · Dạng 4. Nhận dạng tam giác", "0H4-3.1": "§3 · Dạng 1. Giải tam giác", "0H4-3.2": "§3 · Dạng 2. Các ứng dụng thực tế", "0H5-1.1": "§1 · Dạng 1. Xác định một véctơ", "0H5-1.2": "§1 · Dạng 2. Xét phương và hướng của các véctơ", "0H5-1.3": "§1 · Dạng 3. Hai véctơ bằng nhau", "0H5-1.4": "§1 · Dạng 4. Hai véctơ đối nhau", "0H5-1.5": "§1 · Dạng 5. Độ dài của một véctơ", "0H5-1.6": "§1 · Dạng 6. Toán thực tế áp dụng véctơ", "0H5-2.1": "§2 · Dạng 1. Tính toán, thu gọn hiệu các véctơ", "0H5-2.2": "§2 · Dạng 2. Tính đúng-sai của 1 đẳng thức véctơ", "0H5-2.3": "§2 · Dạng 3. Tìm điểm nhờ đẳng thức véctơ", "0H5-2.4": "§2 · Dạng 4. Tính độ dài của véctơ tổng, hiệu", "0H5-2.5": "§2 · Dạng 5. Cực trị hình học", "0H5-2.6": "§2 · Dạng 6. Toán thực tế áp dụng tổng hiệu véctơ", "0H5-3.1": "§3 · Dạng 1. Xác định k.a⃗ và độ dài của nó", "0H5-3.2": "§3 · Dạng 2. Biến đổi, thu gọn 1 đẳng thức véctơ", "0H5-3.3": "§3 · Dạng 3. Tìm điểm nhờ đẳng thức véctơ", "0H5-3.4": "§3 · Dạng 4. Sự cùng phương của 2 véctơ và ứng dụng", "0H5-3.5": "§3 · Dạng 5. Phân tích 1 véctơ theo 2 véctơ không cùng phương", "0H5-3.6": "§3 · Dạng 6. Tính độ dài của véctơ tổng, hiệu", "0H5-3.7": "§3 · Dạng 7. Tập hợp điểm", "0H5-3.8": "§3 · Dạng 8. Cực trị hình học", "0H5-3.9": "§3 · Dạng 9. Toán thực tế áp dụng tích 1 số với véctơ", "0H5-4.1": "§4 · Dạng 1. Tích vô hướng, góc giữa 2 véctơ", "0H5-4.2": "§4 · Dạng 2. Tìm góc nhờ tích vô hướng", "0H5-4.3": "§4 · Dạng 3. Đẳng thức về tích vô hướng hoặc độ dài", "0H5-4.4": "§4 · Dạng 4. Điều kiện vuông góc", "0H5-4.5": "§4 · Dạng 5. Các bài toán tìm điểm và tập hợp điểm", "0H5-4.6": "§4 · Dạng 6. Cực trị và chứng minh bất đẳng thức", "0H5-4.7": "§4 · Dạng 7. Toán thực tế áp dụng tích vô hướng", "0H9-1.1": "§1 · Dạng 1. Tọa độ điểm, độ dài đại số của véctơ trên 1 trục", "0H9-1.2": "§1 · Dạng 2. Phép toán véctơ (tổng, hiệu, tích với số) trong Oxy", "0H9-1.3": "§1 · Dạng 3. Tọa độ điểm và véctơ trên hệ trục Oxy", "0H9-1.4": "§1 · Dạng 4. Sự cùng phương của 2 véctơ và ứng dụng", "0H9-1.5": "§1 · Dạng 5. Phân tích một véctơ theo 2 véctơ không cùng phương", "0H9-1.6": "§1 · Dạng 6. Toán thực tế dùng hệ toạ độ", "0H9-2.1": "§2 · Dạng 1. Tích vô hướng, góc giữa 2 véctơ", "0H9-2.2": "§2 · Dạng 2. Tìm góc nhờ tích vô hướng", "0H9-2.3": "§2 · Dạng 3. Đẳng thức về tích vô hướng hoặc độ dài", "0H9-2.4": "§2 · Dạng 4. Điều kiện vuông góc", "0H9-2.5": "§2 · Dạng 5. Các bài toán tìm điểm và tập hợp điểm", "0H9-2.6": "§2 · Dạng 6. Cực trị và chứng minh bất đẳng thức", "0H9-2.7": "§2 · Dạng 7. Toán thực tế, liên môn", "0H9-3.1": "§3 · Dạng 1. Điểm, véctơ, hệ số góc của đường thẳng", "0H9-3.2": "§3 · Dạng 2. Phương trình đường thẳng", "0H9-3.3": "§3 · Dạng 3. Vị trí tương đối giữa hai đường thẳng", "0H9-3.4": "§3 · Dạng 4. Bài toán về góc giữa hai đường thẳng", "0H9-3.5": "§3 · Dạng 5. Bài toán về khoảng cách", "0H9-3.6": "§3 · Dạng 6. Bài toán tìm điểm", "0H9-3.7": "§3 · Dạng 7. Bài toán dùng cho tam giác, tứ giác", "0H9-3.8": "§3 · Dạng 8. Bài toán thực tế, PP tọa độ hóa", "0H9-3.9": "§3 · Dạng 9. Bài toán có dùng PT chính tắc", "0H9-4.1": "§4 · Dạng 1. Tìm tâm, bán kính và điều kiện là đường tròn", "0H9-4.2": "§4 · Dạng 2. Phương trình đường tròn", "0H9-4.3": "§4 · Dạng 3. Phương trình tiếp tuyến của đường tròn", "0H9-4.4": "§4 · Dạng 4. Vị trí tương đối liên quan đường tròn", "0H9-4.5": "§4 · Dạng 5. Toán tổng hợp đường thẳng và đường tròn", "0H9-4.6": "§4 · Dạng 6. Bài toán dùng cho tam giác, tứ giác", "0H9-4.7": "§4 · Dạng 7. Bài toán thực tế, PP tọa độ hóa", "0H9-4.8": "§4 · Dạng 8. GTNN tổng khoảng cách có hệ số khi điểm di động trên đường tròn", "0H9-5.1": "§5 · Dạng 1. Xác định các yếu tố của elip", "0H9-5.2": "§5 · Dạng 2. Phương trình chính tắc của elip", "0H9-5.3": "§5 · Dạng 3. Bài toán điểm trên elip", "0H9-5.4": "§5 · Dạng 4. Xác định các yếu tố của hypebol", "0H9-5.5": "§5 · Dạng 5. Phương trình chính tắc của hypebol", "0H9-5.6": "§5 · Dạng 6. Bài toán điểm trên hypebol", "0H9-5.7": "§5 · Dạng 7. Xác định các yếu tố của parabol", "0H9-5.8": "§5 · Dạng 8. Phương trình chính tắc của parabol", "0H9-5.9": "§5 · Dạng 9. Bài toán điểm trên parabol", "0H9-5.0": "§5 · Dạng 0. Bài toán tổng hợp/thực tế, PP tọa độ hóa 3 đường conic", "0C1-1.1": "§1 · Dạng 1. Các khái niệm về Hệ PT bậc nhất 3 ẩn", "0C1-1.2": "§1 · Dạng 2. Giải Hệ PT bậc nhất 3 ẩn", "0C1-1.3": "§1 · Dạng 3. Toán thực tế ứng dụng Hệ PT bậc nhất 3 ẩn", "0C2-1.1": "§1 · Dạng 1. Quy nạp chứng minh các đẳng thức/công thức/chia hết", "0C2-1.2": "§1 · Dạng 2. Quy nạp chứng minh các bất đẳng thức"};
+const MAP = {"0D1-1.4": "mt4", "0D1-1.5": "mt1", "0D1-2.2": "mt5", "0D1-3.3": "mt6", "0D1-3.4": "mt2", "0D1-3.5": "mt3", "0D2-1.2": "bp1 bp3", "0D2-1.3": "bp4", "0D2-2.2": "bp2", "0D2-2.3": "tt3", "0D3-1.2": "hs1 hs4", "0D3-1.3": "hs7", "0D3-2.2": "hs2 hs3", "0D3-2.3": "hs5", "0D3-2.4": "hs6", "0D3-2.6": "tt1 tt2 tt4", "0H4-1.2": "hl4", "0H4-2.1": "hl1 hl3", "0H4-2.2": "hl2 hl5", "0H4-3.2": "hl6", "0H5-2.1": "vt4", "0H5-2.4": "vt1", "0H5-3.4": "vt7", "0H5-3.5": "vt3", "0H5-3.6": "vt5", "0H5-3.7": "vt6", "0H5-4.1": "vt2", "0D6-1.3": "tk6", "0D6-3.2": "tk4", "0D6-3.3": "tk1", "0D6-3.4": "tk3", "0D6-3.5": "tk5", "0D6-4.2": "tk8", "0D6-4.3": "tk7", "0D6-4.4": "tk2", "0D7-2.1": "dt1 dt3", "0D7-2.3": "dt4", "0D7-2.6": "dt2 dt5", "0D7-3.1": "pc3", "0D7-3.2": "pc1 pc2", "0D7-3.4": "pc4", "0D8-1.1": "th10", "0D8-1.2": "th11", "0D8-1.3": "th7", "0D8-1.4": "th13", "0D8-1.5": "th12", "0D8-1.6": "th14", "0D8-2.1": "th33", "0D8-2.2": "th16 th17", "0D8-2.3": "th1 th29", "0D8-2.4": "th2 th15 th18 th19", "0D8-2.5": "th27 th28", "0D8-2.6": "th6 th20 th21 th22", "0D8-2.7": "th23 th24", "0D8-2.8": "th4", "0D8-2.9": "th5", "0D8-3.1": "th32", "0D8-3.2": "th30", "0D8-3.3": "th31", "0D8-3.4": "th3 th8 th25", "0D8-3.5": "th9 th26", "0D8-3.6": "th34", "0H9-1.3": "dg4", "0H9-3.2": "dg2 dg5 dg7", "0H9-3.3": "dg6", "0H9-3.4": "dg3", "0H9-3.5": "dg1", "0H9-4.1": "dr1 dr4", "0H9-4.3": "dr5", "0H9-5.1": "dr2 dr7", "0H9-5.4": "dr6", "0H9-5.7": "dr3", "0D0-2.2": "xs1 xs4 xs5", "0D0-2.3": "xs3", "0D0-2.5": "xs2", "0D0-2.6": "xs6", "0C1-1.3": "he1", "0C2-1.1": "qn1"};
+const of = {}; Object.entries(MAP).forEach(([d, s]) => s.split(' ').forEach(id => of[id] = d));
+const key = d => 'd' + d.replace(/\W/g, '_'), sec = d => 'c' + d.split('-')[0];
+const pos = {}; Object.keys(DANG).forEach((d, i) => pos[d] = i);
+const cu = TOPICS.splice(0, TOPICS.length), nha = {};
+TRAPS.forEach(t => { const d = of[t.id] || t.dang; if (!DANG[d]) return; if (!nha[t.tp]) nha[t.tp] = sec(d); t.dang = d; t.tp = key(d); });
+Object.keys(DANG).forEach(d => TOPICS.push({ k: key(d), s: sec(d), ten: DANG[d] }));
+cu.forEach(x => TOPICS.push({ k: x.k, s: nha[x.k] || 'c' + CHUONG[0][0], ten: x.ten }));
+const cua = t => TOPICS.find(x => x.k === t.tp).s, thu = {}; CHUONG.forEach((c, i) => thu['c' + c[0]] = i);
+TRAPS.sort((a, b) => thu[cua(a)] - thu[cua(b)] || (pos[a.dang] ?? 1e6) - (pos[b.dang] ?? 1e6));
+SECTIONS.splice(0, SECTIONS.length, ...CHUONG.map(([k, ten, ic, c, mo]) => ({ k: 'c' + k, ten, ic, mo, c })).filter(s => TRAPS.some(t => cua(t) === s.k)));
+})();
 return { SECTIONS, TOPICS, TRAPS, make, rng, plot, bbt };
 })();
 if (typeof module !== 'undefined') module.exports = BS;
@@ -1572,7 +2337,7 @@ function home(){
   ${THAY ? '<button class="btn primary wide thay" data-go="thay">📊 Thầy xem tiến độ cả lớp</button>' : ''}
   <div class="secs">${SECTIONS.map(S => { const ts = trapsOf(S.k), n = ts.length, d = ts.reduce((s, x) => s + diem(x.id), 0);
     return `<button class="sec" style="--c:${S.c}" data-go="p=${S.k}"><span class="ic">${S.ic}</span><b>${S.ten}</b><span class="mo">${S.mo}</span>
-      <span class="cnt"><b>${n}</b> dạng bẫy · <b>${4 * n}</b> câu</span><span class="bar"><i style="width:${(100 * d / (4 * n)).toFixed(1)}%"></i></span><span class="mo">Đúng ${d}/${4 * n} câu</span></button>`; }).join('')}</div>
+      <span class="cnt"><b>${n}</b> bẫy · <b>${4 * n}</b> câu</span><span class="bar"><i style="width:${(100 * d / (4 * n)).toFixed(1)}%"></i></span><span class="mo">Đúng ${d}/${4 * n} câu</span></button>`; }).join('')}</div>
   <button class="btn primary wide" data-go="tron">🎲 Trộn 10 câu ngẫu nhiên</button>
   <p class="foot"><span id="fbst">${FB.msg()}</span> Chúc em tránh hết bẫy! 💪</p>`;
 }
@@ -1584,7 +2349,7 @@ function section(sk){
   for (const tp of TOPICS.filter(x => x.s === sk)){
     const ts = TRAPS.filter(t => t.tp === tp.k); if (!ts.length) continue;
     h += `<section class="topic" style="--c:${S.c}"><h3>${tp.ten}</h3>${ts.map((t, i) => { const d = diem(t.id), q = qua(t.id), p = P[t.id];
-      return `<a class="trap" href="#b=${t.id}"><span class="no">${i + 1}</span><span class="tt">${t.kho ? '📌 ' : ''}${p ? esc(t.ten) : 'Dạng ' + (i + 1) + ': ' + esc(tp.ten.toLowerCase())}<small>${p ? 'Đúng ' + d + '/4 câu' : 'Chưa làm'}</small></span><span class="st ${q ? 'ok' : p ? 'mid' : ''}">${q ? '✓' : p ? d + '/4' : '›'}</span></a>`; }).join('')}</section>`;
+      return `<a class="trap" href="#b=${t.id}"><span class="no">${i + 1}</span><span class="tt">${t.kho ? '📌 ' : ''}${p ? esc(t.ten) : 'Bẫy số ' + (i + 1)}<small>${p ? 'Đúng ' + d + '/4 câu' : 'Chưa làm'}</small></span><span class="st ${q ? 'ok' : p ? 'mid' : ''}">${q ? '✓' : p ? d + '/4' : '›'}</span></a>`; }).join('')}</section>`;
   }
   app.innerHTML = h; scrollTo(0, 0);
 }
