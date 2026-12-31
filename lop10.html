@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toán Lớp 10 · Thầy Nguyễn Mộng Hùng</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%}[hidden]{display:none!important}
+body{font-family:"Be Vietnam Pro",system-ui,"Segoe UI",Arial,sans-serif;background:#F5F7FF;color:#1B1F3B;line-height:1.5}
+body.khung{display:flex;flex-direction:column}
+nav{display:flex;gap:8px;justify-content:center;align-items:center;padding:7px 8px;background:#fff;border-bottom:1px solid #DCE1F0;flex-wrap:wrap}
+nav a{margin-right:auto;font-weight:700;color:#4F46E5;text-decoration:none;font-size:14px}
+nav button{font:inherit;font-weight:700;font-size:15px;color:inherit;border:1.5px solid #DCE1F0;background:#fff;border-radius:99px;padding:6px 16px;cursor:pointer}
+nav button[aria-selected=true]{background:linear-gradient(135deg,#0891B2,#1D4ED8);border-color:transparent;color:#fff}
+#o{flex:1;position:relative;min-height:0}#o iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+header{background:linear-gradient(135deg,#4F46E5,#0EA5E9);color:#fff;padding:16px 20px}h1{margin:0;font-size:22px}header p{margin:4px 0 0;opacity:.95;font-size:14px}
+main{max-width:860px;margin:0 auto;padding:18px 14px 40px;display:grid;gap:14px}
+main a{display:flex;gap:14px;align-items:center;background:#fff;border:1.5px solid #DCE1F0;border-radius:18px;padding:16px;text-decoration:none;color:inherit;box-shadow:0 8px 24px rgba(39,45,110,.08)}
+main a:hover,main a:focus-visible{border-color:#4F46E5}
+.so{flex:none;width:58px;height:58px;border-radius:16px;display:grid;place-items:center;font-size:26px;font-weight:800;color:#fff;background:linear-gradient(135deg,#FB7185,#E11D48)}
+.nd{flex:1;min-width:0}.nd b{font-size:18px}.nd small{display:block;color:#5B6385;font-size:14px}
+.vach{display:block;height:10px;border-radius:9px;background:#DCE1F0;overflow:hidden;margin-top:8px}.vach i{display:block;height:100%;background:#16A34A}
+.pt{display:block;font-size:14px;margin-top:4px}
+h2{font-size:17px;margin:6px 0 0}.luoi{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}.luoi a{font-weight:700;border-radius:14px;padding:13px 14px}
+@media (max-width:480px){nav a span{display:none}nav{gap:4px;padding:6px 4px}nav button{font-size:12.5px;padding:6px 7px}}
+@media (max-width:400px){nav button{font-size:11.5px;padding:6px 5px}nav a{font-size:13px}}
+</style>
+</head>
+<body>
+<script>
+'use strict';
+/* Thêm chương mới: thêm một dòng [số chương, tên, tổng số câu bài tập + thực tế]. */
+const CHUONG=[[6,'Hàm số, đồ thị và ứng dụng',74],[7,'Phương pháp tọa độ trong mặt phẳng',62]];
+/* Bài học thêm (trang bài giảng lẻ). Thêm bài mới: thêm một dòng [file, tên] vào đúng chương. */
+const BAI=[
+ ['Chương 1. Mệnh đề và tập hợp',[['TapHop_HocSinhGioi_VanToan','Đếm học sinh bằng biểu đồ Ven']]],
+ ['Chương 4. Vectơ',[['TongHop_Luc_CanBang_Vecto10','Tổng các lực và lực cân bằng'],['do_dai_vecto_tong','Độ dài của tổng hai vectơ'],['tam_ti_cu_lop10','Tâm tỉ cự: tìm điểm thăng bằng']]],
+ ['Chương 6. Hàm số bậc hai và ứng dụng',[['cong_parabol_lop10','Cổng parabol và hàm số bậc hai'],['10_Parabol_QuyDaoBongRo_6cot','Quỹ đạo parabol trong thực tế'],['10_ToiUu_MangNuoc','Tìm giá trị lớn nhất bằng parabol'],['10_BPT_BacHai_LoiNhuan_6cot','Bất phương trình bậc hai: lợi nhuận vượt ngưỡng'],['10_DuongOng_RaDao_PTChuaCan_6cot','Đường ống ra đảo: phương trình chứa căn']]],
+ ['Chương 8. Đại số tổ hợp',[['10_DemHinhChuNhat_6cot','Đếm hình chữ nhật trong bảng ô vuông']]]];
+/* Bốn nút của Lớp 10 */
+const MUC={chuong:['✏️ Bài tập','lop10.html#chuong'],bay:['🪤 Bẫy sai','bay-sai-10.html'],cd:['📗 Chuyên đề','chuyen-de-10.html'],bai:['💡 Bài học','lop10.html#bai']};
+const doc=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+const nho=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+
+function dsChuong(){
+ document.body.innerHTML='<header><h1>Bài tập Toán 10 theo chương</h1><p>Thầy Nguyễn Mộng Hùng · Làm bài trước, xem lời giải sau</p></header><main>'
+  +CHUONG.map(([c,t])=>`<a href="Toan10_Chuong${c}.html"><span class="so">${c}</span><span class="nd"><b>Chương ${c}. ${t}</b><small>Lý thuyết · Bài tập · Toán thực tế · 2 đề ôn chương</small><span id="c${c}"></span></span></a>`).join('')+'</main>';
+ let gv=false;try{gv=!!sessionStorage.getItem('ct_teacher_ok')}catch(e){}
+ const me=doc('mt_me')||doc('ct_student'); if(gv||!me||!me.name)return;
+ const key=me.key||String(me.name).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/đ/g,'d').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,80);
+ const hien=(c,lam,tong)=>{const p=Math.round(Math.min(lam,tong)*100/tong);document.getElementById('c'+c).innerHTML=`<span class="vach"><i style="width:${p}%"></i></span><span class="pt">Em đã làm <b>${lam}/${tong}</b> câu (${p}%)</span>`};
+ CHUONG.forEach(([c,,tong])=>{const l=doc(`t10c${c}_p_${key}`);const lam=l&&l.p?Object.keys(l.p).length:0;hien(c,lam,tong);
+  fetch(`https://firestore.googleapis.com/v1/projects/thi-online-toan-thayhung/databases/(default)/documents/bay_sai/ct10_${c}_${encodeURIComponent(key)}?mask.fieldPaths=lam&key=AIzaSyBlSLK8KP6TpgMp72FyOSWuE262dfn9vgk`)
+   .then(r=>r.ok?r.json():null).then(j=>{const n=j&&j.fields&&j.fields.lam?+j.fields.lam.integerValue:0;if(n>lam)hien(c,n,tong)}).catch(()=>{})})}
+
+function dsBai(){
+ document.body.innerHTML='<header><h1>Bài học Toán 10</h1><p>Thầy Nguyễn Mộng Hùng · Bấm nút 💡 Bài học để quay lại danh sách</p></header><main>'
+  +BAI.map(([ch,l])=>`<h2>${ch}</h2><div class="luoi">${l.map(([f,t])=>`<a href="${f}.html">${t}</a>`).join('')}</div>`).join('')+'</main>'}
+
+function khung(){
+ const trongThi=(()=>{try{return window.top!==window}catch(e){return true}})();
+ document.body.className='khung';
+ document.body.innerHTML='<nav role="tablist" aria-label="Toán lớp 10">'+(trongThi?'':'<a href="cong.html" title="Trang chính">←<span> Trang chính</span></a>')
+  +Object.entries(MUC).map(([k,[t]])=>`<button role="tab" data-muc="${k}">${t}</button>`).join('')+'</nav><div id="o"></div>';
+ const F={};
+ const mo=(k,lai)=>{if(!MUC[k])k='chuong';
+  if(!F[k]){const f=F[k]=document.createElement('iframe');f.title=MUC[k][0];f.setAttribute('allow','fullscreen; clipboard-write; autoplay');f.setAttribute('allowfullscreen','');
+   f.addEventListener('load',()=>{if(k!=='bay'&&k!=='cd')return;try{const d=f.contentDocument,st=d.createElement('style');st.textContent='#topbar [data-act="home"]{display:none!important} #sang{display:none!important}';d.head.appendChild(st)}catch(e){}});
+   f.src=MUC[k][1];document.getElementById('o').appendChild(f)}
+  else if(lai)F[k].src=MUC[k][1];          // bấm lại nút đang mở: về trang đầu của phần đó
+  for(const x in F)F[x].hidden=x!==k;
+  document.querySelectorAll('[data-muc]').forEach(b=>b.setAttribute('aria-selected',b.dataset.muc===k));
+  nho('l10_muc',k)};
+ document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('[data-muc]');if(b)mo(b.dataset.muc,b.getAttribute('aria-selected')==='true')});
+ mo(nho('l10_muc')||'chuong')}
+
+location.hash==='#chuong'?dsChuong():location.hash==='#bai'?dsBai():khung();
+</script>
+</body>
+</html>
