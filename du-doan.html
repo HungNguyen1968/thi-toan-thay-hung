@@ -1892,7 +1892,10 @@ function typeSummary(E){ const c = { mc: 0, tf: 0, sa: 0, es: 0 }; E.questions.f
 function examInfoHTML(E){
   const sess = loadSess(E.code), done = LS.getJSON('ttdd_done_' + E.code), used = usedLogins(E);
   let action;
-  if (sess && sess.status === 'doing'){
+  if (sess && sess.status === 'submitting' && !sess.preview){
+    action = `<div class="notice bad"><strong>${esc(sess.name)}</strong> đã nộp bài${sess.submittedAt ? ' lúc ' + fmtDate(sess.submittedAt) : ''} nhưng bài chưa gửi được lên máy chủ. Bài làm vẫn lưu trên máy này, em bấm Gửi lại bài khi có mạng.</div>
+      <button class="btn primary big wide" data-act="resend-saved">Gửi lại bài</button>`;
+  } else if (sess && sess.status === 'doing'){
     const left = E.maxLogins > 0 ? Math.max(0, E.maxLogins - used) : Infinity;
     const expired = Date.now() >= sess.endAt + extraFor(E, sess.subId) * 60000 + graceMs(E);
     const canRe = !expired && (!E.preventReload || left > 0);
@@ -1932,6 +1935,7 @@ async function checkCode(){
 const subDoc = (s, E) => ({ vlog: s.vlog || [], multi: !!(s.flags && s.flags.multi), awayNow: !!(S.x && S.x.sess === s && (S.x.away || S.x.fsEntry)), code: s.code, name: s.name, nameKey: normName(s.name), cls: s.cls, status: 'doing', answers: s.answers, answered: countAnswered(E, s.answers), total: E.questions.length, violations: s.violations, startedAt: s.startedAt, endAt: s.endAt, extraMin: +s.extraMin || 0, updatedAt: Date.now(), device: s.device });
 async function begin(){
   const E = S.st.exam; if (!E) return;
+  { const old = loadSess(E.code); if (old && old.status === 'submitting' && !old.preview) return render(); }
   const name = $('#st-name').value.trim().replace(/\s+/g, ' ');
   const err = $('#st-err');
   if (!name){ err.textContent = rosterOn() ? 'Chọn tên em trong danh sách để bắt đầu.' : 'Nhập họ và tên để bắt đầu.'; $('#st-name').focus(); return; }
@@ -4504,6 +4508,7 @@ document.addEventListener('click', async e => {
     case 'goto': if (x) moveTo(+el.dataset.i); break;
     case 'submit': submitExam(); break;
     case 'resend': S.done.state = 'sending'; render(); sendResult(); break;
+    case 'resend-saved': { const E = S.st && S.st.exam, s = E && loadSess(E.code); if (!s || s.status !== 'submitting') { render(); break; } LS.set('ttdd_active', E.code); S.role = 'student'; S.x = null; S.done = { exam: E, sess: s, reason: s.reason || 'manual', state: 'sending' }; go('result'); sendResult(); break; }
     case 'cmt': editComment(el.dataset.id); break;
     case 'sub-view': viewSub(el.dataset.id); break;
     case 'exam-edit': editExam(el.dataset.code); break;
@@ -4662,7 +4667,7 @@ window.addEventListener('beforeunload', e => { if (!SIM && S.view === 'exam' && 
   if (SIM) return simBoot();
   const active = LS.get('ttdd_active');
   if (active){
-    let E = null; try { E = await S.be.get('exams', active); } catch(e){}
+    let E = null, netErr = false; try { E = await S.be.get('exams', active); } catch(e){ netErr = true; }
     const sess = loadSess(active);
     if (E && sess){
       S.role = 'student'; S.st = { code: active, exam: E };
@@ -4672,10 +4677,25 @@ window.addEventListener('beforeunload', e => { if (!SIM && S.view === 'exam' && 
       if ((!E.preventReload || camBack) && Date.now() < sess.endAt + extraFor(E, sess.subId) * 60000 + graceMs(E)){ enterExam(E, sess); if (camBack) toast('Trang vừa tải lại khi mở máy ảnh. Nếu ảnh chưa hiện, em chụp lại nhé.'); return; }
       go('student'); return;
     }
+    if (netErr && sess){
+      go('home');
+      if (sess.status === 'submitting') toast('Bài em nộp lúc mất mạng chưa gửi được, vẫn lưu trên máy này. Có mạng trang sẽ tự gửi, hoặc em nhập lại mã đề rồi bấm “Gửi lại bài”.', 'err');
+      return;
+    }
     LS.del('ttdd_active');
   }
   go('home');
 })();
+/* có mạng lại: tự gửi bài đang chờ gửi */
+window.addEventListener('online', async () => {
+  if (SIM || !S.be || S.x || !['home', 'student'].includes(S.view)) return;
+  const code = LS.get('ttdd_active'), sess = code && loadSess(code);
+  if (!sess || sess.status !== 'submitting' || sess.preview) return;
+  let E = null; try { E = await S.be.get('exams', code); } catch(e){ return; }
+  if (!E || S.x || !['home', 'student'].includes(S.view)) return;
+  S.role = 'student'; S.st = { code, exam: E };
+  S.done = { exam: E, sess, reason: sess.reason || 'manual', state: 'sending' }; go('result'); sendResult();
+});
 </script>
 </body>
 </html>
