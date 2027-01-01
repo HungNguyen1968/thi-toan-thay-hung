@@ -395,6 +395,10 @@ function makeLocalBackend(){
     async list(col, field, value){
       const rows = await tx('readonly', s => s.getAll(IDBKeyRange.bound(col + '/', col + '/￿'))) || [];
       return rows.map(r => ({ ...r.data, id: r.id })).filter(d => field === undefined || d[field] === value);
+    },
+    async listSince(col, field, min){
+      const rows = await tx('readonly', s => s.getAll(IDBKeyRange.bound(col + '/', col + '/￿'))) || [];
+      return rows.map(r => ({ ...r.data, id: r.id })).filter(d => (d[field] || 0) > min);
     }
   };
 }
@@ -410,7 +414,8 @@ async function makeFirebaseBackend(cfg){
     async get(col, id){ if (SHARED_COLS.includes(col)) return sharedGet(col, id); const s = await fs.collection(col).doc(id).get(); return s.exists ? s.data() : null; },
     async set(col, id, data){ await fs.collection(col).doc(id).set(JSON.parse(JSON.stringify(data))); },
     async del(col, id){ await fs.collection(col).doc(id).delete(); },
-    async list(col, field, value){ const s = await q(col, field, value).get(); return s.docs.map(d => ({ ...d.data(), id: d.id })); }
+    async list(col, field, value){ const s = await q(col, field, value).get(); return s.docs.map(d => ({ ...d.data(), id: d.id })); },
+    async listSince(col, field, min){ const s = await fs.collection(col).where(field, '>', min).get(); return s.docs.map(d => ({ ...d.data(), id: d.id })); }
   };
 }
 
@@ -859,17 +864,50 @@ function tExams(){
       <button class="btn small ghost danger" data-act="t-del" data-id="${esc(e.id)}">Xoá</button></div>`;
   }).join('')}</div>` : '<div class="empty">Chưa có đề. Bấm “Chọn file đề…” để thêm.</div>'}`;
 }
-async function refreshLive(){
+/* ---- theo dõi làm bài (tự cập nhật 8 giây/lần) ----
+   Tiết kiệm lượt đọc Firebase: mỗi lần chỉ tải bài ĐANG LÀM + bài mới nộp gần đây (không tải lại toàn bộ bài cũ);
+   tạm dừng khi thầy chuyển sang thẻ/cửa sổ khác hoặc thu nhỏ trình duyệt; để yên 60 phút không đụng tới trang thì tạm dừng;
+   không có em nào đang làm thì 30 giây mới kiểm một lần. */
+const LIVE_IDLE = 60 * 60000, LIVE_SLOW = 30000, LIVE_SKEW = 15 * 60000;
+S.liveAct = Date.now();
+['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => document.addEventListener(ev, () => { S.liveAct = Date.now(); }, { passive: true }));
+function livePaused(){ return document.hidden ? 'hidden' : S.livePause ? 'idle' : ''; }
+async function refreshLive(force){
   if (S.view !== 'teacher' || S.tab !== 'live') return clearInterval(S.liveT);
-  try { S.subs = await S.be.list('vn_subs'); } catch(e){ return; }
-  try { const xs = await S.be.list('vn_extra'); S.extra = {}; xs.forEach(x => { if (x.subId) S.extra[x.subId] = +x.min || 0; }); } catch(e){}
+  if (document.hidden) return;
+  if (!force && Date.now() - S.liveAct > LIVE_IDLE){ if (!S.livePause){ S.livePause = true; const el = $('#live-box'); if (el) el.innerHTML = liveInner(); } return; }
+  if (S.livePause) return;
+  const now = Date.now();
+  if (!force && S.liveNone && now - (S.liveAt || 0) < LIVE_SLOW) return;
+  if (S.liveBusy) return; S.liveBusy = true;
+  try {
+    const since = (S.liveAt || now) - LIVE_SKEW;
+    const [doing, fresh] = await Promise.all([S.be.list('vn_subs', 'status', 'doing'), S.be.listSince('vn_subs', 'submittedAt', since)]);
+    const got = new Map(); doing.concat(fresh).forEach(d => got.set(d.id, d));
+    /* bài trước đó đang làm mà nay không còn trong danh sách "đang làm" → tải riêng bài đó (đã nộp hoặc bị xoá) */
+    const gone = S.subs.filter(s => s.status === 'doing' && !got.has(s.id));
+    for (const s of gone){ try { const d = await S.be.get('vn_subs', s.id); if (d) got.set(s.id, { ...d, id: s.id }); else got.set(s.id, null); } catch(_){} }
+    const byId = new Map(S.subs.map(s => [s.id, s]));
+    got.forEach((d, id) => d ? byId.set(id, d) : byId.delete(id));
+    S.subs = [...byId.values()];
+    S.liveAt = now; S.liveNone = !doing.length;
+    /* giờ cộng thêm chỉ thầy ghi, nên chỉ tải khi mở thẻ, khi thầy cộng giờ hoặc quay lại xem */
+    if (force || !S.extra){ try { const xs = await S.be.list('vn_extra'); S.extra = {}; xs.forEach(x => { if (x.subId) S.extra[x.subId] = +x.min || 0; }); } catch(e){} }
+  } catch(e){ return; }
+  finally { S.liveBusy = false; }
   const el = $('#live-box'); if (el) el.innerHTML = liveInner();
 }
+document.addEventListener('visibilitychange', () => {
+  if (S.view !== 'teacher' || S.tab !== 'live') return;
+  const el = $('#live-box'); if (el) el.innerHTML = liveInner();
+  if (!document.hidden && !S.livePause) refreshLive(true);
+});
 function liveInner(){
   const now = Date.now(); const day = now - 12 * 3600000;
   const rows = S.subs.filter(s => s.status !== 'done' ? (s.at || s.startedAt || 0) > day - 12 * 3600000 : (s.submittedAt || 0) > day).sort((a, b) => (a.status === 'done') - (b.status === 'done') || (b.at || b.submittedAt || 0) - (a.at || a.submittedAt || 0));
   const doing = rows.filter(s => s.status !== 'done');
-  const head = `<p>Đang làm: <b>${doing.length}</b> · Đã nộp trong 12 giờ qua: <b>${rows.length - doing.length}</b> · <span class="hint">tự cập nhật 8 giây/lần</span></p>`;
+  const pz = livePaused();
+  const head = `<p>Đang làm: <b>${doing.length}</b> · Đã nộp trong 12 giờ qua: <b>${rows.length - doing.length}</b> · <span class="hint">${S.liveAt ? `cập nhật lúc ${fmtDate(S.liveAt).slice(0, 5)} ` : ''}${pz ? '' : `(tự cập nhật ${S.liveNone ? '30' : '8'} giây/lần)`}</span></p>${pz === 'idle' ? '<p class="row" style="gap:8px"><span class="chip amber">Đã tạm dừng cập nhật</span><span class="hint">Trang để yên lâu nên tạm dừng để đỡ tốn lượt đọc.</span><button class="btn small primary" data-act="live-go">Cập nhật tiếp</button></p>' : pz === 'hidden' ? '<p><span class="chip gray">Tạm dừng khi thầy không xem trang</span></p>' : ''}`;
   if (!rows.length) return head + '<div class="empty">Chưa có học sinh nào làm bài trong 12 giờ qua.</div>';
   return head + `<table class="t"><thead><tr><th>Học sinh</th><th>Mã đề</th><th>Trạng thái</th><th>Đã làm</th><th>Còn lại</th><th>Rời trang</th><th>Bắt đầu</th><th></th></tr></thead><tbody>${rows.map(s => {
     const E = S.exams.find(e => e.id === s.examId) || {}; const nQ = (E.questions || []).length || s.total || 7;
@@ -983,12 +1021,13 @@ document.addEventListener('click', async e => {
     case 'go-teacher': return goTeacher();
     case 'logout': if (S.role === 'student') LS.del('tv_me'); else { try { sessionStorage.removeItem('tv_t'); } catch(e){} } S.role = null; S.me = null; return go('home');
     case 'stab': S.tab = b.dataset.k; if (S.tab === 'progress') await Promise.all(doneSubs().map(s => getExam(s.examId).catch(() => null))); return render();
-    case 'ttab': S.tab = b.dataset.k; if (S.tab === 'live') setTimeout(refreshLive, 50); return render();
+    case 'ttab': S.tab = b.dataset.k; if (S.tab === 'live'){ S.livePause = false; S.liveAct = Date.now(); setTimeout(() => refreshLive(true), 50); } return render();
+    case 'live-go': S.livePause = false; S.liveAct = Date.now(); return refreshLive(true);
     case 't-addtime': { const sub = S.subs.find(x => x.id === b.dataset.id); if (!sub) return;
       const v = await modal({ title: `Thêm giờ cho ${sub.student}`, body: 'Nhập số phút cộng thêm. Máy của em nhận trong khoảng 20 giây, đồng hồ tăng ngay. Nếu em đang trong lúc nộp ảnh, ô gõ chữ mở lại.', input: 'number', value: '10', ok: 'Cộng thêm giờ', validate: v => (+v >= 1 && +v <= 120) ? '' : 'Nhập từ 1 đến 120 phút.' });
       if (!v) return; const old = (S.extra && S.extra[sub.id]) || 0;
       try { await S.be.set('vn_extra', sub.id, { subId: sub.id, min: old + Math.round(+v), at: Date.now() }); toast(`Đã cộng ${Math.round(+v)} phút cho ${sub.student}.`); } catch(e){ return toast('Không lưu được: ' + e.message, 'err'); }
-      return refreshLive(); }
+      return refreshLive(true); }
     case 'x-start': return startExam(b.dataset.id);
     case 'x-code': return enterCode();
     case 't-copy': { const c = b.dataset.c; try { await navigator.clipboard.writeText(c); toast('Đã chép mã đề ' + c); } catch(_){ toast('Mã đề: ' + c); } return; }
