@@ -560,11 +560,35 @@ async function goTeacher(){
 /* ---------------- HỌC SINH ---------------- */
 async function loadStudent(){
   go('student');
-  try {
-    const [exams, subs] = await Promise.all([S.be.list('en_exams'), S.be.list('en_subs', 'studentKey', S.me.key)]);
-    S.exams = exams; S.subs = subs;
-  } catch(e){ toast('Lỗi tải dữ liệu: ' + e.message, 'err'); }
+  if (S.me && S.me.key === '_demo'){
+    try {
+      const [exams, subs] = await Promise.all([S.be.list('en_exams'), S.be.list('en_subs', 'studentKey', S.me.key)]);
+      S.exams = exams; S.subs = subs;
+    } catch(e){ toast('Lỗi tải dữ liệu: ' + e.message, 'err'); }
+    if (S.view === 'student') render();
+    return;
+  }
+  /* chỉ tải bài làm của em; đề nào em đã làm / đang làm dở mới tải (1 lần, giữ trong bộ nhớ) */
+  const me = S.me.key;
+  S.exams = S.exams.filter(e => S.stuIds && S.stuIds.has(e.id));
+  try { S.subs = await S.be.list('en_subs', 'studentKey', me); }
+  catch(e){ toast('Lỗi tải dữ liệu: ' + e.message, 'err'); }
+  if (!S.me || S.me.key !== me) return;
+  flushReview();
+  await loadStudentExams();
   if (S.view === 'student') render();
+}
+function doingIds(){
+  const me = S.me ? S.me.key : '', pre = 'ta_sess_', suf = '_' + me, ids = [];
+  try { for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if (k && k.startsWith(pre) && k.endsWith(suf)){ const d = LS.getJSON(k); if (d && !d.done) ids.push(k.slice(pre.length, -suf.length)); } } } catch(e){}
+  return ids;
+}
+async function loadStudentExams(){
+  S.gone = S.gone || new Set();
+  const ids = [...new Set(S.subs.map(s => s.examId).concat(doingIds()))].filter(id => id && !S.gone.has(id));
+  await Promise.all(ids.filter(id => !S.cache[id]).map(id => getExam(id).catch(e => { if (/Không tìm thấy/.test(e.message)) S.gone.add(id); })));
+  S.stuIds = new Set(ids.filter(id => S.cache[id]));
+  S.exams = [...S.stuIds].map(id => S.cache[id]);
 }
 const doneSubs = () => S.subs.filter(s => s.status === 'done').sort((a, b) => a.submittedAt - b.submittedAt);
 function demoBar(){ return S.me && S.me.key === '_demo' ? `<div class="notice" style="margin-top:12px"><b>Chế độ xem thử giao diện học sinh.</b> Bài làm ở đây không được lưu và không gửi cho thầy. <button class="btn small" data-act="demo-exit" style="margin-left:8px">Quay lại trang giáo viên</button><div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">Làm thử ngay (không cần giờ mở): ${S.exams.map(e => `<button class="btn small primary" data-act="x-start" data-id="${esc(e.id)}">${esc(e.code || '')} · ${esc(e.title)}</button>`).join('')}</div></div>` : ''; }
@@ -591,7 +615,7 @@ async function enterCode(){
   const c = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (!c){ err.textContent = 'Nhập mã đề thầy đã gửi.'; return inp.focus(); }
   let e = S.exams.find(x => x.code === c);
-  if (!e){ try { const l = await S.be.list('en_exams', 'code', c); e = l[0]; if (e) S.exams.push(e); } catch(_){} }
+  if (!e){ try { const l = await S.be.list('en_exams', 'code', c); e = l[0]; if (e){ S.cache[e.id] = indexExam(e); S.exams = S.exams.filter(x => x.id !== e.id).concat([e]); (S.stuIds = S.stuIds || new Set()).add(e.id); } } catch(_){} }
   const demo = S.me && S.me.key === '_demo';
   if (!e || (!e.open && !demo)){ err.textContent = 'Mã đề không đúng hoặc đề chưa mở. Kiểm tra lại với thầy.'; return; }
   const tb = timeBlock(e); const d = LS.getJSON(sessKey(e.id));
@@ -775,7 +799,7 @@ async function resendUnsent(){
   }
   } finally { resending = false; }
 }
-window.addEventListener('online', () => resendUnsent());
+window.addEventListener('online', () => { resendUnsent(); flushReview(); });
 
 /* ---- kết quả & xem lại ---- */
 async function openResult(sub, preview){
@@ -826,7 +850,37 @@ function paintResultBlanks(){
 }
 
 /* ---- ôn câu sai & luyện theo dạng ---- */
-async function loadReview(){ if (!S.review){ try { S.review = (await S.be.get('en_review', S.me.key)) || { items: {} }; } catch(e){ S.review = { items: {} }; } } return S.review; }
+/* tiến độ ôn lưu trên máy trước (ta_rv_wait_<em>), gửi lên mạng sau; mất mạng không bị kẹt */
+const rvKey = k => 'ta_rv_wait_' + k;
+function mergeReview(rv, d){ rv.items = rv.items || {}; for (const [k, v] of Object.entries((d && d.items) || {})){ const o = rv.items[k]; if (!o || (v.t || 0) > (o.t || 0)) rv.items[k] = v; } return rv; }
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('Hết thời gian chờ mạng')), ms))]);
+async function loadReview(){
+  if (!S.review){
+    const me = S.me.key, wait = LS.getJSON(rvKey(me));
+    let rv = null, merge = false;
+    try { rv = mergeReview(wait || { items: {} }, await withTimeout(S.be.get('en_review', me), 15000)); } catch(e){ rv = wait || { items: {} }; merge = true; }
+    if (S.me && S.me.key === me && !S.review){ S.review = rv; S.rvMerge = merge; if (wait) pushReview(); }
+  }
+  return S.review;
+}
+let rvBusy = false, rvAgain = false;
+async function pushReview(){
+  if (!S.be || !S.me || !S.review) return;
+  const me = S.me.key, rv = S.review;
+  LS.setJSON(rvKey(me), rv);
+  if (rvBusy){ rvAgain = true; return; }
+  rvBusy = true;
+  try {
+    do {
+      rvAgain = false;
+      if (S.rvMerge){ mergeReview(rv, await withTimeout(S.be.get('en_review', me), 15000)); S.rvMerge = false; LS.setJSON(rvKey(me), rv); }
+      await withTimeout(S.be.set('en_review', me, rv), 20000);
+    } while (rvAgain && S.review === rv);
+    if (!rvAgain) LS.del(rvKey(me));
+  } catch(e){} finally { rvBusy = false; }
+  if (rvAgain && S.review && S.me) pushReview();
+}
+function flushReview(){ if (!S.be || !S.me || !LS.get(rvKey(S.me.key))) return; if (S.review) pushReview(); else loadReview(); }
 function wrongItems(){
   const m = new Map();
   for (const s of doneSubs()) for (const n of (s.wrong || [])) m.set(`${s.examId}:${n}`, { examId: s.examId, n, title: subName(s), at: s.submittedAt });
@@ -889,8 +943,8 @@ async function practicePick(l){
   P.ans = l; P.done++; const ok = l === K.key[it.n]; if (ok) P.right++;
   const k = `${it.examId}:${it.n}`; const rv = S.review.items[k] || { streak: 0 };
   S.review.items[k] = { streak: ok ? (rv.streak || 0) + 1 : 0, t: Date.now() };
-  try { await S.be.set('en_review', S.me.key, S.review); } catch(e){}
   paintPractice(); $('#pnext').disabled = false;
+  pushReview();
 }
 
 /* ---- sổ từ vựng ---- */
